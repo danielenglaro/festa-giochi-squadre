@@ -43,7 +43,7 @@ Test della logica di calcolo: `npm test`.
    - Scegli un `ADMIN_SECRET` lungo e strano.
 3. **Regole di sicurezza**: `npx firebase login`, poi `npx firebase deploy --only firestore:rules --project <id-progetto>`. In alternativa incolla [firestore.rules](firestore.rules) in *Firestore → Regole*.
 4. **Crea l'evento**: metti le credenziali reali in `.env.local` (senza le righe dell'emulatore) e lancia `npm run seed -- karaoke-beppe "Karaoke di Beppe"`.
-5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente → Deploy.
+5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente (aggiungi anche `DEFAULT_EVENT_SLUG=karaoke-beppe`, così il link principale del sito porta dritto alla festa senza chiedere un codice) → Deploy.
 6. Il giorno della festa apri `https://<tuo-sito>.vercel.app/e/karaoke-beppe/screen` sulla TV, entra in regia dal telefono e fai inquadrare il QR agli ospiti.
 
 ## Durante la serata
