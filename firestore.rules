@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// I client possono solo LEGGERE evento, partecipanti ed esibizioni (per il tempo reale).
+// Tutte le scritture passano dalle API del server (Firebase Admin SDK, che ignora queste regole).
+// I voti non sono mai leggibili dal browser: l'anonimato è garantito qui.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /events/{slug} {
+      allow read: if true;
+      allow write: if false;
+
+      match /participants/{key} {
+        allow read: if true;
+        allow write: if false;
+      }
+      match /performances/{id} {
+        allow read: if true;
+        allow write: if false;
+      }
+      match /votes/{id} {
+        allow read, write: if false;
+      }
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

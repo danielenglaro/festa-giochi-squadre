@@ -1,0 +1,192 @@
+import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { adminDb } from "@/lib/firebase/admin";
+import { ADMIN_COOKIE, isAdminRequest } from "@/lib/identity";
+import { cleanDisplayName, nameKey } from "@/lib/names";
+import { buildResults, buildRevealSlides } from "@/lib/results";
+import { ApiError, handle } from "@/lib/server/http";
+import { loadAll, loadEvent, performanceAverage } from "@/lib/server/data";
+import { eventRef, participantsCol, performancesCol, votesCol } from "@/lib/server/paths";
+import type { EventDoc, Performance, PerformanceDoc, VoteDoc } from "@/lib/types";
+
+const Action = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("addParticipant"), name: z.string().max(100) }),
+  z.object({ action: z.literal("removeParticipant"), key: z.string().min(1) }),
+  z.object({ action: z.literal("lockJoin"), locked: z.boolean() }),
+  z.object({
+    action: z.literal("addPerformance"),
+    title: z.string().max(120),
+    performerKeys: z.array(z.string().min(1)).min(1).max(20),
+  }),
+  z.object({ action: z.literal("deletePerformance"), id: z.string().min(1) }),
+  z.object({ action: z.literal("movePerformance"), id: z.string().min(1), dir: z.enum(["up", "down"]) }),
+  z.object({ action: z.literal("openVoting"), id: z.string().min(1) }),
+  z.object({ action: z.literal("closeVoting") }),
+  z.object({ action: z.literal("finish") }),
+  z.object({ action: z.literal("resume") }),
+  z.object({ action: z.literal("startReveal") }),
+  z.object({ action: z.literal("revealStep"), delta: z.union([z.literal(1), z.literal(-1)]) }),
+  z.object({ action: z.literal("logout") }),
+]);
+export type AdminAction = z.infer<typeof Action>;
+
+/** Il browser è il regista? */
+export async function GET(req: NextRequest) {
+  return NextResponse.json({ admin: isAdminRequest(req) });
+}
+
+export async function POST(req: NextRequest, ctx: RouteContext<"/api/events/[slug]/admin">) {
+  return handle(async () => {
+    if (!isAdminRequest(req)) throw new ApiError(401, "Solo il regista può farlo");
+    const { slug } = await ctx.params;
+    const body = Action.parse(await req.json());
+
+    if (body.action === "logout") {
+      const res = NextResponse.json({ ok: true });
+      res.cookies.delete(ADMIN_COOKIE);
+      return res;
+    }
+
+    await run(slug, body);
+    return NextResponse.json({ ok: true });
+  });
+}
+
+async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }>) {
+  const db = adminDb();
+  const ev = eventRef(slug);
+  const perfs = performancesCol(slug);
+
+  switch (body.action) {
+    case "addParticipant": {
+      // Per chi non ha il telefono ma si esibisce.
+      const key = nameKey(body.name);
+      if (key.length < 2) throw new ApiError(400, "Nome troppo corto");
+      await loadEvent(slug);
+      await participantsCol(slug)
+        .doc(key)
+        .create({ displayName: cleanDisplayName(body.name), createdAt: Date.now() })
+        .catch(() => {
+          throw new ApiError(409, "Esiste già qualcuno con questo nome");
+        });
+      return;
+    }
+
+    case "removeParticipant": {
+      const performing = await perfs.where("performerKeys", "array-contains", body.key).limit(1).get();
+      if (!performing.empty) throw new ApiError(409, "Prima toglilo dalle esibizioni in cui compare");
+      const votes = await votesCol(slug).where("voterKey", "==", body.key).get();
+      const batch = db.batch();
+      for (const d of votes.docs) {
+        batch.delete(d.ref);
+        batch.update(perfs.doc((d.data() as VoteDoc).performanceId), { voteCount: FieldValue.increment(-1) });
+      }
+      batch.delete(participantsCol(slug).doc(body.key));
+      await batch.commit();
+      return;
+    }
+
+    case "lockJoin":
+      await ev.update({ joinLocked: body.locked });
+      return;
+
+    case "addPerformance": {
+      const { participants, performances } = await loadAll(slug);
+      const known = new Set(participants.map((p) => p.key));
+      const keys = [...new Set(body.performerKeys)];
+      if (keys.some((k) => !known.has(k))) throw new ApiError(400, "Uno degli esibenti non è tra i partecipanti");
+      const position = Math.max(0, ...performances.map((p) => p.position)) + 1;
+      await perfs.add({
+        title: body.title.trim(),
+        position,
+        performerKeys: keys,
+        status: "pending",
+        openedAt: null,
+        closedAt: null,
+        voteCount: 0,
+      } satisfies PerformanceDoc);
+      return;
+    }
+
+    case "deletePerformance": {
+      const event = await loadEvent(slug);
+      const votes = await votesCol(slug).where("performanceId", "==", body.id).get();
+      const batch = db.batch();
+      votes.docs.forEach((d) => batch.delete(d.ref));
+      batch.delete(perfs.doc(body.id));
+      if (event.currentPerformanceId === body.id) batch.update(ev, { currentPerformanceId: null });
+      await batch.commit();
+      return;
+    }
+
+    case "movePerformance": {
+      const { performances } = await loadAll(slug);
+      const i = performances.findIndex((p) => p.id === body.id);
+      const j = body.dir === "up" ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= performances.length) return;
+      const batch = db.batch();
+      batch.update(perfs.doc(performances[i].id), { position: performances[j].position });
+      batch.update(perfs.doc(performances[j].id), { position: performances[i].position });
+      await batch.commit();
+      return;
+    }
+
+    case "openVoting": {
+      const event = await loadEvent(slug);
+      if (event.status === "finished" || event.status === "revealing") {
+        throw new ApiError(409, "La gara è finita: riaprila prima");
+      }
+      const target = await perfs.doc(body.id).get();
+      if (!target.exists) throw new ApiError(404, "Esibizione non trovata");
+      // Una sola votazione aperta alla volta.
+      await closeOpen(slug, event);
+      await db.batch()
+        .update(perfs.doc(body.id), { status: "open", openedAt: Date.now(), closedAt: null, revealedAvg: null })
+        .update(ev, { status: "running", currentPerformanceId: body.id })
+        .commit();
+      return;
+    }
+
+    case "closeVoting":
+      await closeOpen(slug, await loadEvent(slug));
+      return;
+
+    case "finish": {
+      await closeOpen(slug, await loadEvent(slug));
+      await ev.update({ status: "finished", currentPerformanceId: null });
+      return;
+    }
+
+    case "resume":
+      await ev.update({ status: "running", revealStep: 0 });
+      return;
+
+    case "startReveal": {
+      const event = await loadEvent(slug);
+      if (event.status === "running" || event.status === "lobby") await closeOpen(slug, event);
+      await ev.update({ status: "revealing", revealStep: 0, currentPerformanceId: null });
+      return;
+    }
+
+    case "revealStep": {
+      const { event, performances, participants, votes } = await loadAll(slug);
+      if (event.status !== "revealing") throw new ApiError(409, "Il reveal non è iniziato");
+      const total = buildRevealSlides(buildResults(event, performances, participants, votes)).length;
+      const step = Math.min(total - 1, Math.max(0, event.revealStep + body.delta));
+      await ev.update({ revealStep: step });
+      return;
+    }
+  }
+}
+
+/** Chiude l'eventuale votazione aperta; se richiesto salva la media da mostrare subito. */
+async function closeOpen(slug: string, event: EventDoc) {
+  const open = await performancesCol(slug).where("status", "==", "open").get();
+  for (const d of open.docs) {
+    const perf = { id: d.id, ...(d.data() as PerformanceDoc) } as Performance;
+    const update: Partial<PerformanceDoc> = { status: "closed", closedAt: Date.now() };
+    if (event.settings.showScoreAfterEach) update.revealedAvg = await performanceAverage(slug, perf);
+    await (d.ref as DocumentReference).update(update);
+  }
+}
