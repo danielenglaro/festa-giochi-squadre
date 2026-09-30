@@ -43,7 +43,7 @@ Test della logica di calcolo: `npm test`.
    - *Impostazioni progetto → Account di servizio → Genera nuova chiave privata* → dal JSON copia `project_id`, `client_email`, `private_key` in `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
    - Scegli un `ADMIN_SECRET` lungo e strano.
 3. **Regole di sicurezza**: `npx firebase login`, poi `npx firebase deploy --only firestore:rules --project <id-progetto>`. In alternativa incolla [firestore.rules](firestore.rules) in *Firestore → Regole*.
-4. **Crea l'evento**: metti le credenziali reali in `.env.local` (senza le righe dell'emulatore) e lancia `npm run seed -- calzekissima-2026 "CALZEKISSIMA KARAOKE 2026"`.
+4. **Crea l'evento**: metti le credenziali reali in `.env.local` (senza le righe dell'emulatore) e lancia `npm run seed -- calzekissima-2026 "Calzekissima Karaoke" --edition=2026`.
 5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente → Deploy. Il link principale del sito porta dritto alla festa indicata in `MAIN_EVENT_SLUG` ([src/config/defaultEvent.ts](src/config/defaultEvent.ts)).
 6. Il giorno della festa apri `https://<tuo-sito>.vercel.app/e/calzekissima-2026/screen` sulla TV, entra in regia dal telefono e fai inquadrare il QR agli ospiti.
 
@@ -52,9 +52,10 @@ Test della logica di calcolo: `npm test`.
 1. Prima della festa, in regia, riempi la **lista invitati** (nome + canzone facoltativa). La canzone si può cambiare in qualsiasi momento toccandola.
 2. Gli ospiti entrano dal QR e toccano il proprio nome: in regia passano da ⚪ a 🟢. Chi non ha il telefono può comunque cantare, ma non vota.
 3. In **"Chi tocca adesso?"** tocca uno o più nomi (duetto/gruppo): il titolo si riempie con la canzone in lista e puoi correggerlo. **🎤 Mostra sul palco** → TV e telefoni mostrano chi canta e cosa, senza ancora far votare.
-4. A fine canzone **▶️ Apri il voto**, poi **⏹ Chiudi votazione**. Solo allora ricompare "Chi tocca adesso?" per il prossimo. Se hai sbagliato persona prima di aprire il voto, **✕ Annulla**. Un'esibizione chiusa per sbaglio si può riaprire dallo storico.
+4. A fine canzone **▶️ Apri il voto**. Quando premi **⏹ Chiudi votazione** parte un conto alla rovescia di 10 secondi sui telefoni ("Sbrigati a votare!"), poi il voto si chiude da solo (o premi *Chiudi subito*). Solo allora ricompare "Chi tocca adesso?" per il prossimo: chi si è già esibito non compare più, e puoi cercare un nome scrivendolo. Se hai sbagliato persona prima di aprire il voto, **✕ Annulla**. Un'esibizione chiusa per sbaglio si può riaprire dallo storico.
 5. Puoi aggiungere invitati anche a gara iniziata. Togliere qualcuno si può finché non ha cantato e, a gara iniziata, finché non ha votato.
 6. **Termina la gara** → i telefoni dicono "guarda lo schermo".
+   Per ricominciare, nel riquadro Finale apri **⚠️ Azzera**: *Azzera la gara* cancella esibizioni e voti ma tiene gli invitati; *Azzera tutto* cancella anche la lista (va confermato scrivendo AZZERA).
 7. **🎬 Inizia il reveal** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
 
 ## Riusarla per un'altra festa

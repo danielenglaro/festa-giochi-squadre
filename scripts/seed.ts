@@ -1,8 +1,9 @@
 /**
  * Crea (o azzera) un evento.
- *   npm run seed -- <slug> "<Titolo>" [--reset] [--demo]
+ *   npm run seed -- <slug> "<Titolo>" [--edition=2026] [--reset] [--demo]
  * --reset  cancella partecipanti, esibizioni e voti esistenti
- * --demo   aggiunge partecipanti ed esibizioni di prova (utile con l'emulatore)
+ * --edition  riga piccola sotto il titolo (es. l'anno)
+ * --demo     aggiunge una lista invitati di prova (utile con l'emulatore)
  */
 import { defaultEvent } from "../src/config/defaultEvent";
 import { adminDb } from "../src/lib/firebase/admin";
@@ -10,6 +11,7 @@ import { adminDb } from "../src/lib/firebase/admin";
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
 const [slug, title] = args.filter((a) => !a.startsWith("--"));
+const edition = args.find((a) => a.startsWith("--edition="))?.slice("--edition=".length);
 
 if (!slug || !/^[a-z0-9-]{3,40}$/.test(slug)) {
   console.error('Uso: npm run seed -- <slug> "<Titolo>" [--reset] [--demo]   (slug: minuscole, numeri e trattini)');
@@ -29,8 +31,8 @@ async function main() {
   const existing = await ev.get();
   await ev.set(
     existing.exists && !flags.has("--reset")
-      ? { ...defaultEvent(title ?? existing.data()!.title), ...existing.data(), ...(title ? { title } : {}) }
-      : defaultEvent(title ?? "Karaoke Party"),
+      ? { ...defaultEvent(title ?? existing.data()!.title), ...existing.data(), ...(title ? { title } : {}), ...(edition ? { edition } : {}) }
+      : { ...defaultEvent(title ?? "Karaoke Party"), ...(edition ? { edition } : {}) },
   );
 
   if (flags.has("--demo")) {

@@ -7,10 +7,12 @@ import { postJson } from "@/lib/client/api";
 import { useEventData } from "@/lib/client/useEventData";
 import { useResults } from "@/lib/client/useResults";
 import { joinNames } from "@/lib/format";
-import { eligibleVoters, isJoined, suggestTitle } from "@/lib/participants";
+import { useNow } from "@/lib/client/useNow";
+import { eligibleVoters, isJoined, matchParticipants, suggestTitle } from "@/lib/participants";
 import { buildRevealSlides, type RevealSlide } from "@/lib/results";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
+import { secondsLeft } from "@/lib/voting";
 import { FinalRanking, StatList } from "./ResultsViews";
 import { Button, Card, ErrorText, EventGate, Notice, Shell, Spinner } from "./ui";
 
@@ -70,13 +72,14 @@ export default function AdminApp({ slug }: { slug: string }) {
           <>
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm uppercase tracking-widest text-muted">🎬 Regia</p>
-                <h1 className="text-3xl font-extrabold">{data.event.title}</h1>
+                <h1 className="text-3xl font-extrabold">
+                  {data.event.title}
+                  {data.event.edition && <span className="ml-2 text-xl font-bold text-muted">{data.event.edition}</span>}
+                </h1>
                 <p className="text-muted">{STATUS_LABEL[data.event.status]}</p>
               </div>
               <nav className="flex flex-wrap gap-2 text-sm">
                 <a href={`/e/${slug}/screen`} target="_blank" className="rounded-xl bg-white/5 px-3 py-2 hover:bg-white/10">📺 Apri schermo TV</a>
-                <a href={`/e/${slug}`} target="_blank" className="rounded-xl bg-white/5 px-3 py-2 hover:bg-white/10">📱 Pagina partecipanti</a>
                 <button
                   onClick={async () => (await actions.act({ action: "logout" })) && setIsAdmin(false)}
                   className="rounded-xl bg-white/5 px-3 py-2 text-muted hover:bg-white/10"
@@ -112,6 +115,13 @@ const inputClass = "rounded-2xl border border-line bg-night px-4 py-3 outline-no
 function OnAir({ event, performances, participants, act, busy }: Props) {
   const L = event.settings.labels;
   const current = performances.find((p) => p.id === event.currentPerformanceId && p.status !== "closed");
+  const now = useNow(!!current?.closesAt);
+  const left = current ? secondsLeft(current, now) : null;
+  // Allo zero del conto alla rovescia la votazione si chiude da sola.
+  useEffect(() => {
+    if (left === 0) act({ action: "closeVoting", immediate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scatta una volta sola, quando arriva a zero
+  }, [left === 0]);
   if (!current || event.status === "finished" || event.status === "revealing") return null;
   const open = current.status === "open";
   return (
@@ -127,9 +137,18 @@ function OnAir({ event, performances, participants, act, busy }: Props) {
             <p className="text-lg">
               Voti: <b className="tabular-nums">{current.voteCount}</b> / {eligibleVoters(current.performerKeys, participants)}
             </p>
-            <Button onClick={() => act({ action: "closeVoting" })} disabled={busy} className="self-start">
-              ⏹ Chiudi votazione
-            </Button>
+            {left === null ? (
+              <Button onClick={() => act({ action: "closeVoting" })} disabled={busy} className="self-start">
+                ⏹ Chiudi votazione
+              </Button>
+            ) : (
+              <div className="flex items-center gap-3">
+                <span className="text-3xl font-extrabold tabular-nums text-yellow">⏳ {left}s</span>
+                <Button variant="ghost" onClick={() => act({ action: "closeVoting", immediate: true })} disabled={busy}>
+                  Chiudi subito
+                </Button>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -154,12 +173,17 @@ function WhoIsNext({ event, performances, participants, act, busy }: Props) {
   const L = event.settings.labels;
   const [selected, setSelected] = useState<string[]>([]);
   const [typedTitle, setTypedTitle] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   // Nascosto finché c'è qualcuno sul palco o un voto aperto: si sceglie il prossimo solo a voto chiuso.
   const onStage = performances.some((p) => p.id === event.currentPerformanceId && p.status !== "closed");
   if (onStage || event.status === "finished" || event.status === "revealing") return null;
 
   const title = typedTitle ?? suggestTitle(selected, participants);
-  const sungCount = (k: string) => performances.filter((p) => p.performerKeys.includes(k)).length;
+  // Chi si è già esibito non si può più scegliere (per rifarlo, elimina la sua esibizione dallo storico).
+  const performed = new Set(performances.flatMap((p) => p.performerKeys));
+  const available = participants.filter((p) => !performed.has(p.key));
+  const matching = search.trim() ? matchParticipants(search, available, available.length) : available;
+  const shown = [...available.filter((p) => selected.includes(p.key) && !matching.includes(p)), ...matching];
   const toggle = (k: string) => {
     const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
     setSelected(next);
@@ -172,6 +196,8 @@ function WhoIsNext({ event, performances, participants, act, busy }: Props) {
       <p className="mb-3 text-sm text-muted">Tocca un nome, o più nomi per un duetto o un gruppo.</p>
       {participants.length === 0 ? (
         <p className="text-muted">Prima aggiungi gli invitati nella lista qui a fianco.</p>
+      ) : available.length === 0 ? (
+        <p className="text-muted">Si sono esibiti tutti! 🎉 Quando vuoi, termina la gara dal riquadro Finale.</p>
       ) : (
         <form
           className="flex flex-col gap-3"
@@ -180,25 +206,31 @@ function WhoIsNext({ event, performances, participants, act, busy }: Props) {
             if (await act({ action: "announcePerformance", title, performerKeys: selected })) {
               setSelected([]);
               setTypedTitle(null);
+              setSearch("");
             }
           }}
         >
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="🔍 Cerca un nome…"
+            aria-label="Cerca chi si esibisce"
+            className={inputClass}
+          />
           <div className="flex flex-wrap gap-2">
-            {participants.map((p) => {
-              const n = sungCount(p.key);
-              return (
-                <button
-                  type="button"
-                  key={p.key}
-                  onClick={() => toggle(p.key)}
-                  aria-pressed={selected.includes(p.key)}
-                  className={`rounded-full px-4 py-2 font-bold transition ${selected.includes(p.key) ? "bg-yellow text-night" : "border border-line bg-night-2"}`}
-                >
-                  {p.displayName}
-                  {n > 0 && <span className="ml-1 text-xs font-normal opacity-70">{L.emoji}{n > 1 ? `×${n}` : ""}</span>}
-                </button>
-              );
-            })}
+            {shown.map((p) => (
+              <button
+                type="button"
+                key={p.key}
+                onClick={() => toggle(p.key)}
+                aria-pressed={selected.includes(p.key)}
+                className={`rounded-full px-4 py-2 font-bold transition ${selected.includes(p.key) ? "bg-yellow text-night" : "border border-line bg-night-2"}`}
+              >
+                {p.displayName}
+              </button>
+            ))}
+            {shown.length === 0 && <p className="text-sm text-muted">Nessuno da far esibire con questo nome.</p>}
           </div>
           {selected.length > 0 && (
             <>
@@ -225,10 +257,14 @@ function History({ event, performances, participants, act, busy }: Props) {
   if (performances.length === 0) return null;
   return (
     <Card>
-      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">
-        {L.performances} · {performances.length}
-      </h2>
-      <ol className="flex flex-col gap-2">
+      <details className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-sm uppercase tracking-widest text-muted">
+        <span>
+          {L.performances} · {performances.length}
+        </span>
+        <span className="transition group-open:rotate-180" aria-hidden>▾</span>
+      </summary>
+      <ol className="mt-3 flex flex-col gap-2">
         {[...performances].reverse().map((p) => (
           <li key={p.id} className={`flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 ${p.status === "open" ? "bg-pink/15" : "bg-white/5"}`}>
             <span className="min-w-0 flex-1">
@@ -259,6 +295,7 @@ function History({ event, performances, participants, act, busy }: Props) {
           </li>
         ))}
       </ol>
+      </details>
     </Card>
   );
 }
@@ -411,6 +448,36 @@ function Finale({ slug, event, performances, act, busy }: { slug: string; event:
           <StatList stats={results.stats} />
         </div>
       )}
+
+      <details className="group mt-6 rounded-2xl border border-pink/30 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm text-pink">
+          <span>⚠️ Azzera</span>
+          <span className="transition group-open:rotate-180" aria-hidden>▾</span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-2">
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() =>
+              confirm("Azzerare la gara?\n\nSi cancellano tutte le esibizioni e tutti i voti. La lista invitati resta.") &&
+              act({ action: "reset", keepGuests: true })
+            }
+          >
+            🧹 Azzera la gara (tieni gli invitati)
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() =>
+              prompt("Cancelli TUTTO: esibizioni, voti e lista invitati. Non si può annullare.\n\nScrivi AZZERA per confermare:")
+                ?.trim()
+                .toUpperCase() === "AZZERA" && act({ action: "reset", keepGuests: false })
+            }
+          >
+            🗑 Azzera tutto (anche gli invitati)
+          </Button>
+        </div>
+      </details>
     </Card>
   );
 }

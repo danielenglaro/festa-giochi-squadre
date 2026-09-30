@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { ADMIN_COOKIE, isAdminRequest } from "@/lib/identity";
 import { cleanDisplayName, nameKey } from "@/lib/names";
 import { buildResults, buildRevealSlides } from "@/lib/results";
+import { CLOSE_COUNTDOWN_MS } from "@/lib/voting";
 import { ApiError, handle } from "@/lib/server/http";
 import { loadAll, loadEvent, performanceAverage } from "@/lib/server/data";
 import { eventRef, participantsCol, performancesCol, votesCol } from "@/lib/server/paths";
@@ -24,7 +25,10 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("deletePerformance"), id: z.string().min(1) }),
   /** Apre il voto dell'esibizione sul palco, o riapre una già votata (es. chiusa per sbaglio). */
   z.object({ action: z.literal("openVoting"), id: z.string().min(1) }),
-  z.object({ action: z.literal("closeVoting") }),
+  /** Prima pressione: parte il conto alla rovescia. Con immediate (o a conto già partito) chiude subito. */
+  z.object({ action: z.literal("closeVoting"), immediate: z.boolean().optional() }),
+  /** Azzera la gara (esibizioni e voti); con keepGuests=false anche la lista invitati. */
+  z.object({ action: z.literal("reset"), keepGuests: z.boolean() }),
   z.object({ action: z.literal("finish") }),
   z.object({ action: z.literal("resume") }),
   z.object({ action: z.literal("startReveal") }),
@@ -155,15 +159,39 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       // Una sola votazione aperta alla volta.
       await closeOpen(slug, event);
       await db.batch()
-        .update(perfs.doc(body.id), { status: "open", openedAt: Date.now(), closedAt: null, revealedAvg: null })
+        .update(perfs.doc(body.id), { status: "open", openedAt: Date.now(), closedAt: null, closesAt: null, revealedAvg: null })
         .update(ev, { status: "running", currentPerformanceId: body.id })
         .commit();
       return;
     }
 
-    case "closeVoting":
-      await closeOpen(slug, await loadEvent(slug));
+    case "closeVoting": {
+      const event = await loadEvent(slug);
+      const open = await perfs.where("status", "==", "open").get();
+      const countdownStarted = open.docs.some((d) => (d.data() as PerformanceDoc).closesAt);
+      if (body.immediate || countdownStarted) {
+        await closeOpen(slug, event);
+      } else {
+        const closesAt = Date.now() + CLOSE_COUNTDOWN_MS;
+        await Promise.all(open.docs.map((d) => d.ref.update({ closesAt })));
+      }
       return;
+    }
+
+    case "reset": {
+      const subs = body.keepGuests ? ["performances", "votes"] : ["performances", "votes", "participants"];
+      for (const sub of subs) {
+        const snap = await ev.collection(sub).get();
+        // I batch di Firestore accettano al massimo 500 operazioni.
+        for (let i = 0; i < snap.docs.length; i += 450) {
+          const batch = db.batch();
+          snap.docs.slice(i, i + 450).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+      }
+      await ev.update({ status: "lobby", currentPerformanceId: null, revealStep: 0 });
+      return;
+    }
 
     case "finish": {
       await closeOpen(slug, await loadEvent(slug));

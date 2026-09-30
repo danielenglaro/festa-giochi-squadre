@@ -6,6 +6,7 @@ import type { JoinResponse } from "@/app/api/events/[slug]/join/route";
 import { postJson } from "@/lib/client/api";
 import { getMyVotes, getSavedName, saveMyVote, saveName } from "@/lib/client/session";
 import { useEventData } from "@/lib/client/useEventData";
+import { useNow } from "@/lib/client/useNow";
 import { useResults } from "@/lib/client/useResults";
 import { fmtScore, joinNames, scoreEmoji } from "@/lib/format";
 import { nameKey } from "@/lib/names";
@@ -13,6 +14,8 @@ import { isJoined, matchParticipants } from "@/lib/participants";
 import { buildRevealSlides } from "@/lib/results";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
+import { secondsLeft } from "@/lib/voting";
+import { NeonTitle } from "./NeonTitle";
 import { FinalRanking, StatList } from "./ResultsViews";
 import { Button, Card, ErrorText, EventGate, Notice, Shell, Spinner } from "./ui";
 
@@ -54,9 +57,8 @@ export default function PhoneApp({ slug }: { slug: string }) {
       <EventGate {...data}>
         {data.event && (
           <>
-            <header className="text-center">
-              <p className="text-sm uppercase tracking-widest text-muted">{data.event.settings.labels.emoji} Punteggi Festa</p>
-              <h1 className="text-3xl font-extrabold leading-tight">{data.event.title}</h1>
+            <header className="py-3">
+              <NeonTitle title={data.event.title} edition={data.event.edition} emoji={data.event.settings.labels.emoji} />
             </header>
             {restoring ? (
               <Spinner label="Ti riconosco…" />
@@ -331,6 +333,14 @@ function VotePad({
     [event.scoreMin, event.scoreMax],
   );
   const shown = pending ?? sent;
+  const now = useNow(!!performance.closesAt);
+  const left = secondsLeft(performance, now);
+  const expired = left === 0;
+
+  // Il regista ha chiuso il voto: parte il conto alla rovescia, una vibrazione per avvisare.
+  useEffect(() => {
+    if (performance.closesAt) navigator.vibrate?.([80, 60, 80]);
+  }, [performance.closesAt]);
 
   const vote = async (score: number) => {
     navigator.vibrate?.(score === event.scoreMax ? [30, 40, 30] : 20);
@@ -363,12 +373,23 @@ function VotePad({
         )}
       </div>
 
+      {left !== null && (
+        <div
+          role="status"
+          className={`mb-3 rounded-2xl px-4 py-3 text-center text-2xl font-extrabold ${
+            expired ? "bg-white/10 text-muted" : "bg-yellow text-night animate-countdown"
+          }`}
+        >
+          {expired ? "⏱️ Tempo scaduto" : sent == null ? `⏳ Sbrigati a votare! ${left}s` : `⏳ Si chiude tra ${left}s`}
+        </div>
+      )}
+
       <div className="grid grid-cols-5 gap-2">
         {scores.map((s) => (
           <button
             key={s}
             onClick={() => vote(s)}
-            disabled={pending !== null}
+            disabled={pending !== null || expired}
             aria-pressed={shown === s}
             className={`aspect-square rounded-2xl text-2xl font-extrabold transition active:scale-90 ${
               shown === s

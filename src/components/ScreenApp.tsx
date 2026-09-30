@@ -9,6 +9,7 @@ import { buildRevealSlides } from "@/lib/results";
 import { eligibleVoters, isJoined } from "@/lib/participants";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
+import { NeonTitle } from "./NeonTitle";
 import { RevealSlideView } from "./RevealView";
 import { EventGate, Notice } from "./ui";
 
@@ -147,9 +148,8 @@ function LiveView({
         <p className="text-2xl text-muted">Inquadra e vota!</p>
         <p className="text-lg text-muted break-all">{joinUrl.replace(/^https?:\/\//, "")}</p>
       </div>
-      <div className="flex flex-col gap-6">
-        <p className="text-3xl font-bold uppercase tracking-[0.3em] text-pink">{L.emoji} Punteggi Festa</p>
-        <h1 className="text-7xl font-extrabold leading-tight">{event.title}</h1>
+      <div className="flex flex-col items-center gap-6 text-center">
+        <NeonTitle title={event.title} edition={event.edition} emoji={L.emoji} size="xl" />
         {next && event.status === "running" && (
           <p className="text-3xl text-muted">
             Prossimo sul palco: <b className="text-ink">{joinNames(namesFor(next.performerKeys, participants))}</b>
@@ -160,7 +160,7 @@ function LiveView({
             Entrati: <b className="text-ink tabular-nums">{participants.filter(isJoined).length}</b>
             {participants.some((p) => !isJoined(p)) && <> su {participants.length}</>}
           </p>
-          <ul className="flex flex-wrap gap-3">
+          <ul className="flex flex-wrap justify-center gap-3">
             {participants.map((p) =>
               isJoined(p) ? (
                 <li key={p.key} className="rounded-full bg-card px-5 py-2 text-2xl font-bold animate-pop">

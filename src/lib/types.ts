@@ -35,6 +35,8 @@ export interface EventSettings {
 
 export interface EventDoc {
   title: string;
+  /** Riga piccola sotto il titolo, es. "2026". */
+  edition?: string;
   subtitle?: string;
   scoreMin: number;
   scoreMax: number;
@@ -69,6 +71,8 @@ export interface PerformanceDoc {
   openedAt: number | null;
   closedAt: number | null;
   voteCount: number;
+  /** Il regista ha chiesto di chiudere: si vota ancora fino a questo istante (conto alla rovescia). */
+  closesAt?: number | null;
   /** Valorizzato alla chiusura solo se settings.showScoreAfterEach. */
   revealedAvg?: number | null;
 }

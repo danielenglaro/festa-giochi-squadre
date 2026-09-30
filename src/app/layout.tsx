@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Bricolage_Grotesque, Yellowtail } from "next/font/google";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"] });
+const neon = Yellowtail({ variable: "--font-neon", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Punteggi Festa",
@@ -17,7 +18,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="it" className={`${display.variable} h-full antialiased`}>
+    <html lang="it" className={`${display.variable} ${neon.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

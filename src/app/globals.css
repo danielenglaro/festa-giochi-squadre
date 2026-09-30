@@ -54,6 +54,33 @@ body {
 .animate-wiggle { animation: wiggle 1.2s ease-in-out infinite; }
 .animate-glow { animation: pulse-glow 2s infinite; }
 
+/* Scritta al neon: corsivo, tubo chiaro con alone rosa, sfarfallio come un'insegna che si accende. */
+.neon-title {
+  font-family: var(--font-neon), cursive;
+  font-weight: 400;
+  color: #fff4fb;
+  text-shadow:
+    0 0 4px #fff,
+    0 0 10px #ff4fa3,
+    0 0 22px #ff4fa3,
+    0 0 42px #ff4fa3,
+    0 0 80px #ff4fa399;
+}
+.neon-emoji { text-shadow: none; }
+.neon-edition { text-shadow: 0 0 8px #3ee6ff99; color: #bff7ff; }
+@keyframes neon-flicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24%, 55% { opacity: 0.35; text-shadow: none; }
+}
+.neon-flicker { animation: neon-flicker 4s linear infinite; }
+
+@keyframes countdown-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.animate-countdown { animation: countdown-pulse 1s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .neon-flicker, .animate-countdown { animation: none; }
   .animate-pop, .animate-slide-up, .animate-wiggle, .animate-glow { animation: none; }
 }

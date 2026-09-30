@@ -6,6 +6,7 @@ import { participantKeyFrom } from "@/lib/identity";
 import { ApiError, handle } from "@/lib/server/http";
 import { eventRef, participantsCol, performancesCol, voteId, votesCol } from "@/lib/server/paths";
 import type { EventDoc, PerformanceDoc, VoteDoc } from "@/lib/types";
+import { acceptsVotes } from "@/lib/voting";
 
 const Body = z.object({
   name: z.string().max(100),
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/events/[slu
       if (!voterSnap.exists) throw new ApiError(401, "Non ti trovo tra i partecipanti: rientra col tuo nome");
       if (!perfSnap.exists) throw new ApiError(404, "Esibizione non trovata");
       const perf = perfSnap.data() as PerformanceDoc;
-      if (event.status !== "running" || perf.status !== "open") throw new ApiError(409, "La votazione è chiusa");
+      if (event.status !== "running" || !acceptsVotes(perf, now)) throw new ApiError(409, "La votazione è chiusa ⏱️");
       if (perf.performerKeys.includes(voterKey)) throw new ApiError(403, "Non puoi votare te stesso 😉");
       if (body.score < event.scoreMin || body.score > event.scoreMax) {
         throw new ApiError(400, `Il voto va da ${event.scoreMin} a ${event.scoreMax}`);
