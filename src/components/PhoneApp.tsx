@@ -188,7 +188,7 @@ function JoinForm({
             ))}
           </ul>
         )}
-        {event.joinLocked && nameKey(name).length >= 2 && suggestions.length === 0 && (
+        {event.joinLocked && nameKey(name).length >= 2 && suggestions.length === 0 && !error && (
           <p className="text-sm text-muted">Non trovo questo nome nella lista 🤔 Prova a scriverlo diversamente o chiedi al regista.</p>
         )}
         <ErrorText>{error}</ErrorText>
