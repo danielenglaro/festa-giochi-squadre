@@ -9,6 +9,7 @@ import { useEventData } from "@/lib/client/useEventData";
 import { useResults } from "@/lib/client/useResults";
 import { fmtScore, joinNames, scoreEmoji } from "@/lib/format";
 import { nameKey } from "@/lib/names";
+import { isJoined, matchParticipants } from "@/lib/participants";
 import { buildRevealSlides } from "@/lib/results";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
@@ -72,7 +73,7 @@ export default function PhoneApp({ slug }: { slug: string }) {
                 <PartyView slug={slug} me={me} event={data.event} performances={data.performances} participants={data.participants} />
               </>
             ) : (
-              <JoinForm slug={slug} event={data.event} onJoined={setMe} />
+              <JoinForm slug={slug} event={data.event} participants={data.participants} onJoined={setMe} />
             )}
           </>
         )}
@@ -81,18 +82,30 @@ export default function PhoneApp({ slug }: { slug: string }) {
   );
 }
 
-function JoinForm({ slug, event, onJoined }: { slug: string; event: EventDoc; onJoined: (me: Me) => void }) {
+function JoinForm({
+  slug,
+  event,
+  participants,
+  onJoined,
+}: {
+  slug: string;
+  event: EventDoc;
+  participants: Participant[];
+  onJoined: (me: Me) => void;
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [existing, setExisting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const suggestions = matchParticipants(name, participants);
+  const exactMatch = suggestions.some((p) => p.key === nameKey(name));
 
-  const join = async (confirm: boolean) => {
+  const join = async (confirm: boolean, asName = name) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await postJson<JoinResponse>(`/api/events/${slug}/join`, { name, confirm });
+      const r = await postJson<JoinResponse>(`/api/events/${slug}/join`, { name: asName, confirm });
       if (r.role === "admin") return router.push(`/e/${slug}/admin`);
       if (r.role === "exists") return setExisting(r.displayName);
       saveName(slug, r.displayName);
@@ -146,11 +159,37 @@ function JoinForm({ slug, event, onJoined }: { slug: string; event: EventDoc; on
           autoFocus
           autoComplete="given-name"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
           maxLength={30}
-          placeholder="Es. Zio Beppe"
+          placeholder="Inizia a scrivere il tuo nome…"
           className="rounded-2xl border border-line bg-night px-4 py-4 text-xl outline-none focus:border-pink"
         />
+        {suggestions.length > 0 && !exactMatch && (
+          <ul className="-mt-1 flex flex-col gap-1" aria-label="Nomi in lista">
+            {suggestions.map((p) => (
+              <li key={p.key}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setName(p.displayName);
+                    join(false, p.displayName);
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl bg-night-2 px-4 py-3 text-left text-lg font-bold hover:bg-white/10"
+                >
+                  {p.displayName}
+                  <span className="text-sm font-normal text-muted">{isJoined(p) ? "già entrato" : "sono io 👉"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {event.joinLocked && nameKey(name).length >= 2 && suggestions.length === 0 && (
+          <p className="text-sm text-muted">Non trovo questo nome nella lista 🤔 Prova a scriverlo diversamente o chiedi al regista.</p>
+        )}
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={busy || nameKey(name).length < 2} className="py-4 text-lg">
           {busy ? "Un attimo…" : "Entra nella festa 🎉"}
@@ -182,7 +221,7 @@ function PartyView({
   if (event.status === "lobby") {
     return (
       <Notice emoji="🥳" title={`Ciao ${me.displayName}!`}>
-        La gara sta per iniziare. Siete già in <b className="text-ink">{participants.length}</b>. Tieni il telefono a portata di mano!
+        La gara sta per iniziare. Siete già in <b className="text-ink">{participants.filter(isJoined).length}</b>. Tieni il telefono a portata di mano!
       </Notice>
     );
   }

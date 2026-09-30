@@ -6,6 +6,7 @@ import { useEventData } from "@/lib/client/useEventData";
 import { useResults } from "@/lib/client/useResults";
 import { fmtScore, joinNames } from "@/lib/format";
 import { buildRevealSlides } from "@/lib/results";
+import { eligibleVoters, isJoined } from "@/lib/participants";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
 import { RevealSlideView } from "./RevealView";
@@ -73,7 +74,7 @@ function LiveView({
   }
 
   if (current?.status === "open") {
-    const eligible = participants.filter((p) => !current.performerKeys.includes(p.key)).length;
+    const eligible = eligibleVoters(current.performerKeys, participants);
     const pct = eligible ? Math.min(100, (current.voteCount / eligible) * 100) : 0;
     return (
       <>
@@ -140,14 +141,21 @@ function LiveView({
         )}
         <div>
           <p className="mb-3 text-2xl text-muted">
-            In gara: <b className="text-ink tabular-nums">{participants.length}</b>
+            Entrati: <b className="text-ink tabular-nums">{participants.filter(isJoined).length}</b>
+            {participants.some((p) => !isJoined(p)) && <> su {participants.length}</>}
           </p>
           <ul className="flex flex-wrap gap-3">
-            {participants.map((p) => (
-              <li key={p.key} className="rounded-full bg-card px-5 py-2 text-2xl font-bold animate-pop">
-                {p.displayName}
-              </li>
-            ))}
+            {participants.map((p) =>
+              isJoined(p) ? (
+                <li key={p.key} className="rounded-full bg-card px-5 py-2 text-2xl font-bold animate-pop">
+                  {p.displayName}
+                </li>
+              ) : (
+                <li key={p.key} className="rounded-full border border-dashed border-line px-5 py-2 text-2xl text-muted">
+                  {p.displayName}
+                </li>
+              ),
+            )}
           </ul>
         </div>
       </div>

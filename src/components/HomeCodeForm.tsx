@@ -24,7 +24,7 @@ export default function HomeCodeForm() {
           id="code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="es. karaoke-beppe"
+          placeholder="es. calzekissima-2026"
           autoCapitalize="none"
           className="rounded-2xl border border-line bg-night px-4 py-3 text-lg outline-none focus:border-pink"
         />

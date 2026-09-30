@@ -3,20 +3,21 @@
 Web app per far votare da 1 a 10 le esibizioni di una festa (karaoke, gara di costumi, torte…) dal proprio telefono, con un regista che guida la serata e uno schermo TV che alla fine svela il vincitore e qualche statistica simpatica.
 
 - **Telefono** (`/e/<codice>`): entri col nome, voti l'esibizione in corso su un tastierino 1–10 e puoi cambiare idea finché il voto è aperto.
-- **Regia** (`/e/<codice>/admin`): scaletta (anche duetti e gruppi), apri/chiudi voto, partecipanti, reveal passo passo.
+- **Regia** (`/e/<codice>/admin`): lista invitati con canzone, "chi tocca adesso?" (anche duetti e gruppi), apri/chiudi voto, reveal passo passo.
 - **TV** (`/e/<codice>/screen`): QR per entrare, chi è sul palco, quanti hanno votato, reveal finale con coriandoli.
 
 Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel. Tutto gratuito.
 
 ## Regole del gioco
 
-- **Chi sei = il tuo nome.** "Mario", "mario " e "MARIO" sono la stessa persona. Se il nome esiste già, l'app chiede "Sei già Mario?" per rientrare (cambio telefono, pagina ricaricata).
+- **Lista invitati.** Il regista prepara prima i nomi, ognuno con la sua canzone se la sa già. Chi apre l'app inizia a scrivere e tocca il proprio nome tra i suggerimenti (compaiono solo i nomi che iniziano con quelle lettere). Si evitano così doppioni come "Dani" e "Daniele".
+- **Chi sei = il tuo nome.** "Mario", "mario " e "MARIO" sono la stessa persona. Se il nome è già entrato, l'app chiede "Sei già Mario?" per rientrare (cambio telefono, pagina ricaricata). Con "Solo nomi in lista" spento, chiunque può entrare anche con un nome nuovo.
 - **Il regista** entra scrivendo il **nome segreto** (`ADMIN_SECRET`) al posto del proprio nome. Per votare anche lui, entra col suo nome vero da un altro telefono o scheda.
 - **Voti anonimi**: le regole di Firestore impediscono al browser di leggere i voti. Si vedono solo il contatore e, alla fine, i risultati aggregati.
 - **Niente autovoto**: chi si esibisce (anche in un duetto) non può votare quella esibizione.
 - **Classifica**: media dei voti. A parità contano più voti massimi, poi la mediana, poi più voti. Se ci sono duetti o bis c'è anche una classifica per persona.
 
-Il nome non è una password: chi scrive il nome di un altro entra come lui. Va benissimo per una festa. Il regista può rimuovere partecipanti e bloccare nuovi ingressi. Il login con Google è predisposto: basta cambiare [src/lib/identity.ts](src/lib/identity.ts).
+Il nome non è una password: chi tocca il nome di un altro entra come lui. Va benissimo per una festa tra amici. Il login con Google è predisposto: basta cambiare [src/lib/identity.ts](src/lib/identity.ts).
 
 ## Provarla in locale (senza account)
 
@@ -26,7 +27,7 @@ Serve Node 20+ e Java (per l'emulatore di Firestore).
 npm install
 cp .env.example .env.local      # poi scommenta il blocco "emulatore" in fondo
 npm run emulators                # terminale 1: Firestore finto su :8080 (UI su :4000)
-npm run seed -- karaoke "Karaoke di Beppe" --demo   # terminale 2: crea l'evento con dati di prova
+npm run seed -- karaoke "Karaoke di prova" --demo   # terminale 2: crea l'evento con dati di prova
 npm run dev                      # terminale 2: http://localhost:3000/e/karaoke
 ```
 
@@ -42,17 +43,18 @@ Test della logica di calcolo: `npm test`.
    - *Impostazioni progetto → Account di servizio → Genera nuova chiave privata* → dal JSON copia `project_id`, `client_email`, `private_key` in `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
    - Scegli un `ADMIN_SECRET` lungo e strano.
 3. **Regole di sicurezza**: `npx firebase login`, poi `npx firebase deploy --only firestore:rules --project <id-progetto>`. In alternativa incolla [firestore.rules](firestore.rules) in *Firestore → Regole*.
-4. **Crea l'evento**: metti le credenziali reali in `.env.local` (senza le righe dell'emulatore) e lancia `npm run seed -- karaoke-beppe "Karaoke di Beppe"`.
-5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente (aggiungi anche `DEFAULT_EVENT_SLUG=karaoke-beppe`, così il link principale del sito porta dritto alla festa senza chiedere un codice) → Deploy.
-6. Il giorno della festa apri `https://<tuo-sito>.vercel.app/e/karaoke-beppe/screen` sulla TV, entra in regia dal telefono e fai inquadrare il QR agli ospiti.
+4. **Crea l'evento**: metti le credenziali reali in `.env.local` (senza le righe dell'emulatore) e lancia `npm run seed -- calzekissima-2026 "CALZEKISSIMA KARAOKE 2026"`.
+5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente (aggiungi anche `DEFAULT_EVENT_SLUG=calzekissima-2026`, così il link principale del sito porta dritto alla festa senza chiedere un codice) → Deploy.
+6. Il giorno della festa apri `https://<tuo-sito>.vercel.app/e/calzekissima-2026/screen` sulla TV, entra in regia dal telefono e fai inquadrare il QR agli ospiti.
 
 ## Durante la serata
 
-1. Gli ospiti entrano dal QR. Chi canta ma non ha il telefono lo aggiungi a mano in regia.
-2. In regia crei la scaletta: tocca uno o più nomi (duetto/gruppo) e scrivi il titolo della canzone, se vuoi.
-3. **▶️ Apri il voto** quando parte la canzone e **⏹ Chiudi** alla fine (oppure *Chiudi e apri la prossima*). Un'esibizione chiusa per sbaglio si può riaprire.
-4. **Termina la gara** → i telefoni dicono "guarda lo schermo".
-5. **🎬 Inizia il reveal** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
+1. Prima della festa, in regia, riempi la **lista invitati** (nome + canzone facoltativa). La canzone si può cambiare in qualsiasi momento toccandola.
+2. Gli ospiti entrano dal QR e toccano il proprio nome: in regia passano da ⚪ a 🟢. Chi non ha il telefono può comunque cantare, ma non vota.
+3. In **"Chi tocca adesso?"** tocca uno o più nomi (duetto/gruppo): il titolo si riempie con la canzone in lista e puoi correggerlo. Poi **▶️ Apri il voto**, e **⏹ Chiudi** alla fine. Se apri il voto di qualcun altro, quello in corso si chiude da solo. Un'esibizione chiusa per sbaglio si può riaprire.
+4. Puoi aggiungere invitati anche a gara iniziata. Togliere qualcuno si può finché non ha cantato e, a gara iniziata, finché non ha votato.
+5. **Termina la gara** → i telefoni dicono "guarda lo schermo".
+6. **🎬 Inizia il reveal** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
 
 ## Riusarla per un'altra festa
 

@@ -41,6 +41,7 @@ export interface EventDoc {
   status: EventStatus;
   currentPerformanceId: string | null;
   revealStep: number;
+  /** true = si entra solo con un nome della lista invitati. */
   joinLocked: boolean;
   settings: EventSettings;
 }
@@ -48,6 +49,13 @@ export interface EventDoc {
 export interface ParticipantDoc {
   displayName: string;
   createdAt: number;
+  /**
+   * Quando è entrato dal proprio telefono. null = in lista ma non ancora entrato.
+   * Assente nei partecipanti creati prima della lista invitati: contano come entrati.
+   */
+  joinedAt?: number | null;
+  /** Canzone prevista (facoltativa): precompila il titolo quando il regista apre il voto. */
+  song?: string;
 }
 export interface Participant extends ParticipantDoc {
   key: string;

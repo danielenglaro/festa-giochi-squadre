@@ -34,19 +34,21 @@ async function main() {
   );
 
   if (flags.has("--demo")) {
-    const names = ["Beppe", "Anna", "Luca", "Sara", "Marco", "Giulia"];
-    for (const [i, n] of names.entries()) {
-      await ev.collection("participants").doc(n.toLowerCase()).set({ displayName: n, createdAt: Date.now() + i });
-    }
-    const songs: [string, string[]][] = [
-      ["Volare", ["beppe"]],
-      ["Vita spericolata", ["luca"]],
-      ["Felicità", ["anna", "marco"]],
+    // Lista invitati di prova: alcuni già "entrati", altri no; qualcuno ha già la sua canzone.
+    const guests: [string, string, boolean][] = [
+      ["Beppe", "Volare", true],
+      ["Anna", "Felicità", true],
+      ["Luca", "Vita spericolata", true],
+      ["Sara", "", true],
+      ["Marco", "Felicità", false],
+      ["Giulia", "", false],
     ];
-    for (const [i, [t, keys]] of songs.entries()) {
-      await ev.collection("performances").add({
-        title: t, position: i + 1, performerKeys: keys, status: "pending", openedAt: null, closedAt: null, voteCount: 0,
-      });
+    for (const [i, [n, song, joined]] of guests.entries()) {
+      const now = Date.now() + i;
+      await ev
+        .collection("participants")
+        .doc(n.toLowerCase())
+        .set({ displayName: n, createdAt: now, joinedAt: joined ? now : null, ...(song ? { song } : {}) });
     }
   }
   console.log(`✅ Evento "${slug}" pronto. Partecipanti: /e/${slug}  ·  TV: /e/${slug}/screen  ·  Regista: /e/${slug}/admin`);

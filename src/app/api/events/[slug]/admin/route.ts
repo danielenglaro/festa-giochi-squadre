@@ -8,19 +8,21 @@ import { buildResults, buildRevealSlides } from "@/lib/results";
 import { ApiError, handle } from "@/lib/server/http";
 import { loadAll, loadEvent, performanceAverage } from "@/lib/server/data";
 import { eventRef, participantsCol, performancesCol, votesCol } from "@/lib/server/paths";
-import type { EventDoc, Performance, PerformanceDoc, VoteDoc } from "@/lib/types";
+import type { EventDoc, ParticipantDoc, Performance, PerformanceDoc, VoteDoc } from "@/lib/types";
 
 const Action = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("addParticipant"), name: z.string().max(100) }),
+  z.object({ action: z.literal("addParticipant"), name: z.string().max(100), song: z.string().max(120).optional() }),
+  z.object({ action: z.literal("updateParticipant"), key: z.string().min(1), song: z.string().max(120) }),
   z.object({ action: z.literal("removeParticipant"), key: z.string().min(1) }),
   z.object({ action: z.literal("lockJoin"), locked: z.boolean() }),
+  /** "Chi canta adesso?": crea l'esibizione e apre subito il voto. */
   z.object({
-    action: z.literal("addPerformance"),
+    action: z.literal("startPerformance"),
     title: z.string().max(120),
     performerKeys: z.array(z.string().min(1)).min(1).max(20),
   }),
   z.object({ action: z.literal("deletePerformance"), id: z.string().min(1) }),
-  z.object({ action: z.literal("movePerformance"), id: z.string().min(1), dir: z.enum(["up", "down"]) }),
+  /** Riapre un'esibizione già votata (es. chiusa per sbaglio). */
   z.object({ action: z.literal("openVoting"), id: z.string().min(1) }),
   z.object({ action: z.literal("closeVoting") }),
   z.object({ action: z.literal("finish") }),
@@ -60,23 +62,37 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
   switch (body.action) {
     case "addParticipant": {
-      // Per chi non ha il telefono ma si esibisce.
+      // Lista invitati: il nome resta "non entrato" finché la persona non lo sceglie dal telefono.
       const key = nameKey(body.name);
       if (key.length < 2) throw new ApiError(400, "Nome troppo corto");
       await loadEvent(slug);
+      const doc: ParticipantDoc = { displayName: cleanDisplayName(body.name), createdAt: Date.now(), joinedAt: null };
+      const song = body.song?.trim();
+      if (song) doc.song = song;
       await participantsCol(slug)
         .doc(key)
-        .create({ displayName: cleanDisplayName(body.name), createdAt: Date.now() })
+        .create(doc)
         .catch(() => {
           throw new ApiError(409, "Esiste già qualcuno con questo nome");
         });
       return;
     }
 
+    case "updateParticipant": {
+      const ref = participantsCol(slug).doc(body.key);
+      if (!(await ref.get()).exists) throw new ApiError(404, "Partecipante non trovato");
+      const song = body.song.trim();
+      await ref.update({ song: song || FieldValue.delete() });
+      return;
+    }
+
     case "removeParticipant": {
+      const event = await loadEvent(slug);
       const performing = await perfs.where("performerKeys", "array-contains", body.key).limit(1).get();
-      if (!performing.empty) throw new ApiError(409, "Prima toglilo dalle esibizioni in cui compare");
+      if (!performing.empty) throw new ApiError(409, "Si è già esibito: non si può più togliere dalla gara");
       const votes = await votesCol(slug).where("voterKey", "==", body.key).get();
+      // A gara iniziata togliere chi ha votato cambierebbe la classifica.
+      if (event.status !== "lobby" && !votes.empty) throw new ApiError(409, "Ha già votato: non si può più togliere dalla gara");
       const batch = db.batch();
       for (const d of votes.docs) {
         batch.delete(d.ref);
@@ -91,21 +107,30 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       await ev.update({ joinLocked: body.locked });
       return;
 
-    case "addPerformance": {
-      const { participants, performances } = await loadAll(slug);
+    case "startPerformance": {
+      const { event, participants, performances } = await loadAll(slug);
+      if (event.status === "finished" || event.status === "revealing") {
+        throw new ApiError(409, "La gara è finita: riaprila prima");
+      }
       const known = new Set(participants.map((p) => p.key));
       const keys = [...new Set(body.performerKeys)];
       if (keys.some((k) => !known.has(k))) throw new ApiError(400, "Uno degli esibenti non è tra i partecipanti");
-      const position = Math.max(0, ...performances.map((p) => p.position)) + 1;
-      await perfs.add({
-        title: body.title.trim(),
-        position,
-        performerKeys: keys,
-        status: "pending",
-        openedAt: null,
-        closedAt: null,
-        voteCount: 0,
-      } satisfies PerformanceDoc);
+      // Una sola votazione aperta alla volta.
+      await closeOpen(slug, event);
+      const ref = perfs.doc();
+      await db
+        .batch()
+        .create(ref, {
+          title: body.title.trim(),
+          position: Math.max(0, ...performances.map((p) => p.position)) + 1,
+          performerKeys: keys,
+          status: "open",
+          openedAt: Date.now(),
+          closedAt: null,
+          voteCount: 0,
+        } satisfies PerformanceDoc)
+        .update(ev, { status: "running", currentPerformanceId: ref.id })
+        .commit();
       return;
     }
 
@@ -116,18 +141,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       votes.docs.forEach((d) => batch.delete(d.ref));
       batch.delete(perfs.doc(body.id));
       if (event.currentPerformanceId === body.id) batch.update(ev, { currentPerformanceId: null });
-      await batch.commit();
-      return;
-    }
-
-    case "movePerformance": {
-      const { performances } = await loadAll(slug);
-      const i = performances.findIndex((p) => p.id === body.id);
-      const j = body.dir === "up" ? i - 1 : i + 1;
-      if (i < 0 || j < 0 || j >= performances.length) return;
-      const batch = db.batch();
-      batch.update(perfs.doc(performances[i].id), { position: performances[j].position });
-      batch.update(perfs.doc(performances[j].id), { position: performances[i].position });
       await batch.commit();
       return;
     }

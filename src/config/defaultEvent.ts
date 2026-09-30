@@ -13,7 +13,8 @@ export function defaultEvent(title: string): EventDoc {
     status: "lobby",
     currentPerformanceId: null,
     revealStep: 0,
-    joinLocked: false,
+    // Lista invitati chiusa: si entra scegliendo il proprio nome tra quelli preparati dal regista.
+    joinLocked: true,
     settings: {
       labels: {
         performance: "esibizione",

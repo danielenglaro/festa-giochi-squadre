@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminCookie, isAdminName } from "@/lib/identity";
 import { cleanDisplayName, nameKey } from "@/lib/names";
+import { isJoined } from "@/lib/participants";
 import { ApiError, handle } from "@/lib/server/http";
 import { loadEvent } from "@/lib/server/data";
 import { participantsCol } from "@/lib/server/paths";
@@ -38,12 +39,21 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/events/[slu
     const snap = await ref.get();
     if (snap.exists) {
       const existing = snap.data() as ParticipantDoc;
+      // Primo ingresso di un nome della lista invitati: entra subito.
+      if (!isJoined(existing)) {
+        await ref.update({ joinedAt: Date.now() });
+        return NextResponse.json<JoinResponse>({ role: "participant", key, displayName: existing.displayName });
+      }
+      // Nome già entrato da un altro telefono (o da questo, dopo aver ricaricato): chiediamo conferma.
       if (!confirm) return NextResponse.json<JoinResponse>({ role: "exists", displayName: existing.displayName });
       return NextResponse.json<JoinResponse>({ role: "participant", key, displayName: existing.displayName });
     }
 
-    if (event.joinLocked) throw new ApiError(403, "Le iscrizioni sono chiuse: chiedi al regista di farti entrare");
-    await ref.create({ displayName, createdAt: Date.now() } satisfies ParticipantDoc);
+    if (event.joinLocked) {
+      throw new ApiError(403, "Non ti trovo nella lista degli invitati: scegli il tuo nome tra i suggerimenti o chiedi al regista di aggiungerti");
+    }
+    const now = Date.now();
+    await ref.create({ displayName, createdAt: now, joinedAt: now } satisfies ParticipantDoc);
     return NextResponse.json<JoinResponse>({ role: "participant", key, displayName });
   });
 }

@@ -7,6 +7,7 @@ import { postJson } from "@/lib/client/api";
 import { useEventData } from "@/lib/client/useEventData";
 import { useResults } from "@/lib/client/useResults";
 import { joinNames } from "@/lib/format";
+import { eligibleVoters, isJoined, suggestTitle } from "@/lib/participants";
 import { buildRevealSlides, type RevealSlide } from "@/lib/results";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
@@ -88,12 +89,12 @@ export default function AdminApp({ slug }: { slug: string }) {
             <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
               <div className="flex flex-col gap-4">
                 <OnAir event={data.event} performances={data.performances} participants={data.participants} {...actions} />
-                <Performances event={data.event} performances={data.performances} participants={data.participants} {...actions} />
-                <AddPerformance event={data.event} participants={data.participants} {...actions} />
+                <WhoIsNext event={data.event} performances={data.performances} participants={data.participants} {...actions} />
+                <History event={data.event} performances={data.performances} participants={data.participants} {...actions} />
               </div>
               <div className="flex flex-col gap-4">
+                <Guests event={data.event} performances={data.performances} participants={data.participants} {...actions} />
                 <Finale slug={slug} event={data.event} performances={data.performances} {...actions} />
-                <People event={data.event} performances={data.performances} participants={data.participants} {...actions} />
               </div>
             </div>
           </>
@@ -104,86 +105,125 @@ export default function AdminApp({ slug }: { slug: string }) {
 }
 
 type Actions = ReturnType<typeof useAdminActions>;
+type Props = { event: EventDoc; performances: Performance[]; participants: Participant[] } & Actions;
 
-function OnAir({ event, performances, participants, act, busy }: { event: EventDoc; performances: Performance[]; participants: Participant[] } & Actions) {
-  const current = performances.find((p) => p.id === event.currentPerformanceId);
-  const next = performances.find((p) => p.status === "pending");
+const inputClass = "rounded-2xl border border-line bg-night px-4 py-3 outline-none focus:border-pink";
+
+function OnAir({ event, performances, participants, act, busy }: Props) {
+  const open = performances.find((p) => p.id === event.currentPerformanceId && p.status === "open");
+  if (!open || event.status === "finished" || event.status === "revealing") return null;
+  return (
+    <Card className="border-pink animate-glow">
+      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">🔴 In onda</h2>
+      <div className="flex flex-col gap-3">
+        <p className="text-2xl font-extrabold">
+          {joinNames(namesFor(open.performerKeys, participants))}
+          {open.title && <span className="ml-2 text-lg font-normal text-cyan">“{open.title}”</span>}
+        </p>
+        <p className="text-lg">
+          Voti: <b className="tabular-nums">{open.voteCount}</b> / {eligibleVoters(open.performerKeys, participants)}
+        </p>
+        <Button onClick={() => act({ action: "closeVoting" })} disabled={busy} className="self-start">
+          ⏹ Chiudi votazione
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/** "Chi canta adesso?": tocchi uno o più nomi, il titolo si riempie con la canzone in lista, apri il voto. */
+function WhoIsNext({ event, performances, participants, act, busy }: Props) {
+  const L = event.settings.labels;
+  const [selected, setSelected] = useState<string[]>([]);
+  const [typedTitle, setTypedTitle] = useState<string | null>(null);
   if (event.status === "finished" || event.status === "revealing") return null;
 
-  const open = current?.status === "open" ? current : null;
-  const eligible = open ? participants.filter((p) => !open.performerKeys.includes(p.key)).length : 0;
+  const title = typedTitle ?? suggestTitle(selected, participants);
+  const sungCount = (k: string) => performances.filter((p) => p.performerKeys.includes(k)).length;
+  const somethingOpen = performances.some((p) => p.status === "open");
+  const toggle = (k: string) => {
+    const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
+    setSelected(next);
+    if (next.length === 0) setTypedTitle(null);
+  };
 
   return (
-    <Card className={open ? "border-pink animate-glow" : ""}>
-      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">In onda</h2>
-      {open ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-2xl font-extrabold">
-            {joinNames(namesFor(open.performerKeys, participants))}
-            {open.title && <span className="ml-2 text-lg font-normal text-cyan">“{open.title}”</span>}
-          </p>
-          <p className="text-lg">
-            Voti: <b className="tabular-nums">{open.voteCount}</b> / {eligible}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => act({ action: "closeVoting" })} disabled={busy}>⏹ Chiudi votazione</Button>
-            {next && (
-              <Button variant="secondary" onClick={() => act({ action: "openVoting", id: next.id })} disabled={busy}>
-                ⏭ Chiudi e apri la prossima ({joinNames(namesFor(next.performerKeys, participants))})
-              </Button>
-            )}
-          </div>
-        </div>
-      ) : next ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-muted">Nessuna votazione aperta. Prossima in scaletta:</p>
-          <p className="text-2xl font-extrabold">
-            {joinNames(namesFor(next.performerKeys, participants))}
-            {next.title && <span className="ml-2 text-lg font-normal text-cyan">“{next.title}”</span>}
-          </p>
-          <Button onClick={() => act({ action: "openVoting", id: next.id })} disabled={busy} className="py-4 text-lg">
-            ▶️ Apri il voto
-          </Button>
-        </div>
+    <Card>
+      <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">{L.emoji} Chi tocca adesso?</h2>
+      <p className="mb-3 text-sm text-muted">Tocca un nome, o più nomi per un duetto o un gruppo.</p>
+      {participants.length === 0 ? (
+        <p className="text-muted">Prima aggiungi gli invitati nella lista qui a fianco.</p>
       ) : (
-        <p className="text-muted">
-          {performances.length ? "Scaletta terminata! Quando vuoi, chiudi la gara dal riquadro Finale." : "Aggiungi la prima esibizione qui sotto 👇"}
-        </p>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await act({ action: "startPerformance", title, performerKeys: selected })) {
+              setSelected([]);
+              setTypedTitle(null);
+            }
+          }}
+        >
+          <div className="flex flex-wrap gap-2">
+            {participants.map((p) => {
+              const n = sungCount(p.key);
+              return (
+                <button
+                  type="button"
+                  key={p.key}
+                  onClick={() => toggle(p.key)}
+                  aria-pressed={selected.includes(p.key)}
+                  className={`rounded-full px-4 py-2 font-bold transition ${selected.includes(p.key) ? "bg-yellow text-night" : "border border-line bg-night-2"}`}
+                >
+                  {p.displayName}
+                  {n > 0 && <span className="ml-1 text-xs font-normal opacity-70">{L.emoji}{n > 1 ? `×${n}` : ""}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {selected.length > 0 && (
+            <>
+              <label className="flex flex-col gap-1 text-sm text-muted">
+                Titolo {L.performanceTitle} (facoltativo)
+                <input value={title} onChange={(e) => setTypedTitle(e.target.value)} maxLength={120} className={`${inputClass} text-base text-ink`} />
+              </label>
+              <Button type="submit" disabled={busy} className="py-4 text-lg">
+                {somethingOpen ? "⏭ Chiudi il voto in corso e apri questo" : "▶️ Apri il voto"}
+              </Button>
+            </>
+          )}
+        </form>
       )}
     </Card>
   );
 }
 
-const PERF_STATUS: Record<Performance["status"], string> = { pending: "in scaletta", open: "🔴 voto aperto", closed: "✓ votata" };
+const PERF_STATUS: Record<Performance["status"], string> = { pending: "in attesa", open: "🔴 voto aperto", closed: "✓ votata" };
 
-function Performances({ event, performances, participants, act, busy }: { event: EventDoc; performances: Performance[]; participants: Participant[] } & Actions) {
+function History({ event, performances, participants, act, busy }: Props) {
   const L = event.settings.labels;
   const locked = event.status === "finished" || event.status === "revealing";
+  if (performances.length === 0) return null;
   return (
     <Card>
       <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">
-        Scaletta · {performances.length} {L.performances}
+        {L.performances} · {performances.length}
       </h2>
-      {performances.length === 0 && <p className="text-muted">Ancora vuota.</p>}
       <ol className="flex flex-col gap-2">
-        {performances.map((p, i) => (
+        {[...performances].reverse().map((p) => (
           <li key={p.id} className={`flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 ${p.status === "open" ? "bg-pink/15" : "bg-white/5"}`}>
-            <span className="w-6 text-muted tabular-nums">{i + 1}.</span>
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{joinNames(namesFor(p.performerKeys, participants))}</span>
               <span className="block text-sm text-muted">
-                {p.title || "—"} · {PERF_STATUS[p.status]}
-                {p.status !== "pending" && ` · ${p.voteCount} ${p.voteCount === 1 ? "voto" : "voti"}`}
+                {p.title || "—"} · {PERF_STATUS[p.status]} · {p.voteCount} {p.voteCount === 1 ? "voto" : "voti"}
               </span>
             </span>
             <span className="flex gap-1">
-              {!locked && p.status !== "open" && (
+              {!locked && p.status === "closed" && (
                 <Button variant="ghost" className="px-3 py-2 text-sm" disabled={busy} onClick={() => act({ action: "openVoting", id: p.id })}>
-                  {p.status === "closed" ? "Riapri" : "Apri"}
+                  Riapri
                 </Button>
               )}
-              <Button variant="ghost" className="px-3 py-2 text-sm" disabled={busy || i === 0} onClick={() => act({ action: "movePerformance", id: p.id, dir: "up" })} aria-label="Sposta su">↑</Button>
-              <Button variant="ghost" className="px-3 py-2 text-sm" disabled={busy || i === performances.length - 1} onClick={() => act({ action: "movePerformance", id: p.id, dir: "down" })} aria-label="Sposta giù">↓</Button>
               <Button
                 variant="danger"
                 className="px-3 py-2 text-sm"
@@ -204,107 +244,83 @@ function Performances({ event, performances, participants, act, busy }: { event:
   );
 }
 
-function AddPerformance({ event, participants, act, busy }: { event: EventDoc; participants: Participant[] } & Actions) {
-  const L = event.settings.labels;
-  const [title, setTitle] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const toggle = (k: string) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
-
+/** Canzone modificabile in linea: salva quando esci dal campo. */
+function SongField({ participant, placeholder, act }: { participant: Participant; placeholder: string } & Actions) {
+  const [value, setValue] = useState(participant.song ?? "");
+  const save = () => {
+    if (value.trim() !== (participant.song ?? "")) act({ action: "updateParticipant", key: participant.key, song: value });
+  };
   return (
-    <Card>
-      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">➕ Nuova {L.performance}</h2>
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (await act({ action: "addPerformance", title, performerKeys: selected })) {
-            setTitle("");
-            setSelected([]);
-          }
-        }}
-      >
-        <div>
-          <p className="mb-2 text-sm text-muted">
-            Chi si esibisce? (tocca più nomi per un duetto o un gruppo)
-          </p>
-          {participants.length === 0 ? (
-            <p className="text-sm text-muted">Nessun partecipante: aspetta che entrino o aggiungili a mano a destra.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {participants.map((p) => (
-                <button
-                  type="button"
-                  key={p.key}
-                  onClick={() => toggle(p.key)}
-                  aria-pressed={selected.includes(p.key)}
-                  className={`rounded-full px-4 py-2 font-bold transition ${selected.includes(p.key) ? "bg-yellow text-night" : "border border-line bg-night-2"}`}
-                >
-                  {p.displayName}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={120}
-          placeholder={`Titolo ${L.performanceTitle} (facoltativo)`}
-          className="rounded-2xl border border-line bg-night px-4 py-3 outline-none focus:border-pink"
-        />
-        <Button type="submit" variant="secondary" disabled={busy || selected.length === 0}>
-          Aggiungi in scaletta{selected.length > 1 ? ` (gruppo di ${selected.length})` : ""}
-        </Button>
-      </form>
-    </Card>
+    <input
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      maxLength={120}
+      placeholder={placeholder}
+      aria-label={`Canzone di ${participant.displayName}`}
+      className="min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 py-1 text-sm text-muted outline-none hover:border-line focus:border-pink focus:text-ink"
+    />
   );
 }
 
-function People({ event, performances, participants, act, busy }: { event: EventDoc; performances: Performance[]; participants: Participant[] } & Actions) {
+function Guests({ event, performances, participants, act, busy }: Props) {
+  const L = event.settings.labels;
   const [name, setName] = useState("");
+  const [song, setSong] = useState("");
+  const joined = participants.filter(isJoined).length;
   const performing = new Set(performances.flatMap((p) => p.performerKeys));
+
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm uppercase tracking-widest text-muted">👥 Partecipanti · {participants.length}</h2>
-        <label className="flex items-center gap-2 text-sm">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm uppercase tracking-widest text-muted">
+          👥 Invitati · <span className="text-ink">{joined}</span>/{participants.length} entrati
+        </h2>
+        <label className="flex items-center gap-2 text-sm" title="Se lo togli, chiunque può entrare scrivendo un nome nuovo">
           <input type="checkbox" checked={event.joinLocked} disabled={busy} onChange={(e) => act({ action: "lockJoin", locked: e.target.checked })} />
-          Blocca nuovi ingressi
+          Solo nomi in lista
         </label>
       </div>
-      <ul className="flex flex-wrap gap-2">
-        {participants.map((p) => (
-          <li key={p.key} className="flex items-center gap-1 rounded-full bg-white/5 py-1 pl-3 pr-1">
-            <span>{p.displayName}</span>
-            <button
-              disabled={busy}
-              title={performing.has(p.key) ? "Compare in scaletta: toglilo prima da lì" : "Rimuovi (cancella anche i suoi voti)"}
-              onClick={() => confirm(`Rimuovere ${p.displayName}? I suoi voti verranno cancellati.`) && act({ action: "removeParticipant", key: p.key })}
-              className="rounded-full px-2 text-muted hover:bg-pink/20 hover:text-pink"
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
+
       <form
-        className="mt-3 flex gap-2"
+        className="mb-3 flex flex-col gap-2 rounded-2xl bg-white/5 p-3"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await act({ action: "addParticipant", name })) setName("");
+          if (await act({ action: "addParticipant", name, song })) {
+            setName("");
+            setSong("");
+          }
         }}
       >
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={30}
-          placeholder="Aggiungi chi non ha il telefono"
-          className="min-w-0 flex-1 rounded-2xl border border-line bg-night px-3 py-2 outline-none focus:border-pink"
-        />
-        <Button type="submit" variant="ghost" disabled={busy || name.trim().length < 2} className="py-2">
-          Aggiungi
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Nome" className={inputClass} />
+        <input value={song} onChange={(e) => setSong(e.target.value)} maxLength={120} placeholder={`${L.performanceTitle[0].toUpperCase()}${L.performanceTitle.slice(1)} (facoltativa)`} className={inputClass} />
+        <Button type="submit" variant="secondary" disabled={busy || name.trim().length < 2}>
+          ➕ Aggiungi alla lista
         </Button>
       </form>
+
+      {participants.length === 0 ? (
+        <p className="text-sm text-muted">Lista vuota: aggiungi qui sopra chi viene alla festa.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {participants.map((p) => (
+            <li key={p.key} className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-white/5">
+              <span title={isJoined(p) ? "Entrato dal telefono" : "Non ancora entrato"}>{isJoined(p) ? "🟢" : "⚪"}</span>
+              <span className="w-28 shrink-0 truncate font-bold">{p.displayName}</span>
+              <SongField key={p.song ?? ""} participant={p} placeholder={`+ ${L.performanceTitle}`} act={act} busy={busy} error={null} />
+              <button
+                disabled={busy}
+                title={performing.has(p.key) ? "Si è già esibito: non si può togliere" : "Togli dalla lista"}
+                onClick={() => confirm(`Togliere ${p.displayName} dalla lista?`) && act({ action: "removeParticipant", key: p.key })}
+                className="rounded-full px-2 text-muted hover:bg-pink/20 hover:text-pink disabled:opacity-40"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
@@ -329,7 +345,9 @@ function Finale({ slug, event, performances, act, busy }: { slug: string; event:
       <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">🏁 Finale</h2>
       {(event.status === "lobby" || event.status === "running") && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted">{closedCount} {event.settings.labels.performances} votate. Quando la scaletta è finita:</p>
+          <p className="text-sm text-muted">
+            {closedCount} {closedCount === 1 ? `${event.settings.labels.performance} votata` : `${event.settings.labels.performances} votate`}. Quando hanno cantato tutti:
+          </p>
           <Button
             variant="secondary"
             disabled={busy || closedCount === 0}
