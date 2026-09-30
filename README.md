@@ -3,8 +3,8 @@
 Web app per far votare da 1 a 10 le esibizioni di una festa (karaoke, gara di costumi, torte…) dal proprio telefono, con un regista che guida la serata e uno schermo TV che alla fine svela il vincitore e qualche statistica simpatica.
 
 - **Telefono** (`/e/<codice>`): entri col nome, voti l'esibizione in corso su un tastierino 1–10 e puoi cambiare idea finché il voto è aperto.
-- **Regia** (`/e/<codice>/admin`): lista invitati con canzone, "chi tocca adesso?" (anche duetti e gruppi), apri/chiudi voto, reveal passo passo.
-- **TV** (`/e/<codice>/screen`): QR per entrare, chi è sul palco, quanti hanno votato, reveal finale con coriandoli.
+- **Regia** (`/e/<codice>/admin`): un riquadro "Adesso" che mostra sempre il passo in corso (scegli chi canta → sul palco → voto → premiazione), lista invitati con canzone.
+- **TV** (`/e/<codice>/screen`): QR per entrare, chi è sul palco, quanti hanno votato, premiazione finale con coriandoli.
 
 Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel. Tutto gratuito.
 
@@ -51,12 +51,12 @@ Test della logica di calcolo: `npm test`.
 
 1. Prima della festa, in regia, riempi la **lista invitati** (nome + canzone facoltativa). La canzone si può cambiare in qualsiasi momento toccandola.
 2. Gli ospiti entrano dal QR e toccano il proprio nome: in regia passano da ⚪ a 🟢. Chi non ha il telefono può comunque cantare, ma non vota.
-3. In **"Chi tocca adesso?"** tocca uno o più nomi (duetto/gruppo): il titolo si riempie con la canzone in lista e puoi correggerlo. **🎤 Mostra sul palco** → TV e telefoni mostrano chi canta e cosa, senza ancora far votare.
-4. A fine canzone **▶️ Apri il voto**. Quando premi **⏹ Chiudi votazione** parte un conto alla rovescia di 10 secondi sui telefoni ("Sbrigati a votare!"), poi il voto si chiude da solo (o premi *Chiudi subito*). Solo allora ricompare "Chi tocca adesso?" per il prossimo: chi si è già esibito non compare più, e puoi cercare un nome scrivendolo. Se hai sbagliato persona prima di aprire il voto, **✕ Annulla**. Un'esibizione chiusa per sbaglio si può riaprire dallo storico.
+3. In **"Chi canta adesso?"** tocca uno o più nomi (duetto/gruppo): il titolo si riempie con la canzone in lista e puoi correggerlo. **🎤 Mostra sul palco** → TV e telefoni mostrano chi canta e cosa, senza ancora far votare.
+4. A fine canzone **▶️ Apri il voto**. Quando premi **⏹ Chiudi votazione** parte un conto alla rovescia di 10 secondi sui telefoni ("Sbrigati a votare!"), poi il voto si chiude da solo (o premi *Chiudi subito*). Solo allora ricompare "Chi canta adesso?" per il prossimo: chi si è già esibito non compare più, e puoi cercare un nome scrivendolo. Se hai sbagliato persona prima di aprire il voto, tocca *Persona sbagliata? Annulla*. Un'esibizione chiusa per sbaglio si può riaprire dallo storico.
 5. Puoi aggiungere invitati anche a gara iniziata. Togliere qualcuno si può finché non ha cantato e, a gara iniziata, finché non ha votato.
-6. **Termina la gara** → i telefoni dicono "guarda lo schermo".
-   Per ricominciare, nel riquadro Finale apri **⚠️ Azzera**: *Azzera la gara* cancella esibizioni e voti ma tiene gli invitati; *Azzera tutto* cancella anche la lista (va confermato scrivendo AZZERA).
-7. **🎬 Inizia il reveal** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
+6. **Termina la gara** (compare da solo quando hanno cantato tutti, o sotto "Chi canta adesso?") → i telefoni dicono "guarda lo schermo".
+   Per ricominciare, apri **⚙️ Altre opzioni** → *Ricomincia da capo*: *Azzera la gara* cancella esibizioni e voti ma tiene gli invitati; *Azzera tutto* cancella anche la lista (va confermato scrivendo AZZERA).
+7. **🏆 Inizia la premiazione** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
 
 ## Riusarla per un'altra festa
 
@@ -64,7 +64,7 @@ Tutto ciò che è "karaoke" sta in [src/config/defaultEvent.ts](src/config/defau
 
 - `labels`: "esibizione", "cantante", "canzone", l'emoji. Ad esempio per una gara di costumi: "costume", "concorrente", "personaggio", 🎭.
 - `scoreMin` / `scoreMax`: la scala dei voti.
-- `showScoreAfterEach`: mostra la media appena si chiude ogni voto (di default resta segreta fino al reveal).
+- `showScoreAfterEach`: mostra la media appena si chiude ogni voto (di default resta segreta fino alla premiazione).
 - `minVotes`: voti minimi per entrare in classifica.
 - `personAggregation`: `avg` o `best` per chi si esibisce più volte.
 - `statsEnabled`: quali statistiche mostrare.

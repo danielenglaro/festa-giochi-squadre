@@ -73,6 +73,7 @@ body {
   20%, 24%, 55% { opacity: 0.35; text-shadow: none; }
 }
 .neon-flicker { animation: neon-flicker 4s linear infinite; }
+.neon-flicker-once { animation: neon-flicker 2.4s linear 1; }
 
 @keyframes countdown-pulse {
   0%, 100% { transform: scale(1); }
@@ -81,6 +82,6 @@ body {
 .animate-countdown { animation: countdown-pulse 1s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .neon-flicker, .animate-countdown { animation: none; }
+  .neon-flicker, .neon-flicker-once, .animate-countdown { animation: none; }
   .animate-pop, .animate-slide-up, .animate-wiggle, .animate-glow { animation: none; }
 }
