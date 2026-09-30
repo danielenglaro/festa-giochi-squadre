@@ -1,4 +1,4 @@
-import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
@@ -7,9 +7,10 @@ import { cleanDisplayName, nameKey } from "@/lib/names";
 import { buildResults, buildRevealSlides } from "@/lib/results";
 import { CLOSE_COUNTDOWN_MS } from "@/lib/voting";
 import { ApiError, handle } from "@/lib/server/http";
-import { loadAll, loadEvent, performanceAverage } from "@/lib/server/data";
+import { closeOpen } from "@/lib/server/closing";
+import { loadAll, loadEvent } from "@/lib/server/data";
 import { eventRef, participantsCol, performancesCol, votesCol } from "@/lib/server/paths";
-import type { EventDoc, ParticipantDoc, Performance, PerformanceDoc, VoteDoc } from "@/lib/types";
+import type { ParticipantDoc, PerformanceDoc, VoteDoc } from "@/lib/types";
 
 const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("addParticipant"), name: z.string().max(100), song: z.string().max(120).optional() }),
@@ -218,16 +219,5 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       await ev.update({ revealStep: step });
       return;
     }
-  }
-}
-
-/** Chiude l'eventuale votazione aperta; se richiesto salva la media da mostrare subito. */
-async function closeOpen(slug: string, event: EventDoc) {
-  const open = await performancesCol(slug).where("status", "==", "open").get();
-  for (const d of open.docs) {
-    const perf = { id: d.id, ...(d.data() as PerformanceDoc) } as Performance;
-    const update: Partial<PerformanceDoc> = { status: "closed", closedAt: Date.now() };
-    if (event.settings.showScoreAfterEach) update.revealedAvg = await performanceAverage(slug, perf);
-    await (d.ref as DocumentReference).update(update);
   }
 }

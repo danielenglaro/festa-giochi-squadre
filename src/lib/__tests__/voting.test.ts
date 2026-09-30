@@ -10,6 +10,7 @@ describe("secondsLeft", () => {
     expect(secondsLeft({ status: "open", closesAt: 10_000 }, 0)).toBe(10);
     expect(secondsLeft({ status: "open", closesAt: 10_000 }, 9_100)).toBe(1);
     expect(secondsLeft({ status: "open", closesAt: 10_000 }, 12_000)).toBe(0);
+    expect(secondsLeft({ status: "open", closesAt: 900_000 }, 0)).toBe(10);
   });
 });
 

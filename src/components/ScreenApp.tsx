@@ -3,6 +3,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useSyncExternalStore } from "react";
 import { useEventData } from "@/lib/client/useEventData";
+import { useCountdown } from "@/lib/client/useCountdown";
 import { useResults } from "@/lib/client/useResults";
 import { fmtScore, joinNames } from "@/lib/format";
 import { buildRevealSlides } from "@/lib/results";
@@ -42,7 +43,7 @@ export default function ScreenApp({ slug }: { slug: string }) {
               <Notice emoji="🥁" title="Calcolo i risultati…" />
             )
           ) : (
-            <LiveView event={event} performances={data.performances} participants={data.participants} joinUrl={joinUrl} />
+            <LiveView slug={slug} event={event} performances={data.performances} participants={data.participants} joinUrl={joinUrl} />
           ))}
       </EventGate>
     </main>
@@ -50,11 +51,13 @@ export default function ScreenApp({ slug }: { slug: string }) {
 }
 
 function LiveView({
+  slug,
   event,
   performances,
   participants,
   joinUrl,
 }: {
+  slug: string;
   event: EventDoc;
   performances: Performance[];
   participants: Participant[];
@@ -62,6 +65,8 @@ function LiveView({
 }) {
   const L = event.settings.labels;
   const current = performances.find((p) => p.id === event.currentPerformanceId) ?? null;
+  // La TV è sempre accesa: allo scadere del conto alla rovescia fa chiudere il voto anche senza il regista.
+  useCountdown(slug, current);
   const next = performances.find((p) => p.status === "pending" && p.id !== event.currentPerformanceId);
 
   if (event.status === "finished") {

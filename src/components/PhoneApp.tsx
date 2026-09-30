@@ -6,7 +6,7 @@ import type { JoinResponse } from "@/app/api/events/[slug]/join/route";
 import { postJson } from "@/lib/client/api";
 import { getMyVotes, getSavedName, saveMyVote, saveName } from "@/lib/client/session";
 import { useEventData } from "@/lib/client/useEventData";
-import { useNow } from "@/lib/client/useNow";
+import { useCountdown } from "@/lib/client/useCountdown";
 import { useResults } from "@/lib/client/useResults";
 import { fmtScore, joinNames, scoreEmoji } from "@/lib/format";
 import { nameKey } from "@/lib/names";
@@ -14,7 +14,6 @@ import { isJoined, matchParticipants } from "@/lib/participants";
 import { buildRevealSlides } from "@/lib/results";
 import { namesFor } from "@/lib/scoring";
 import type { EventDoc, Participant, Performance } from "@/lib/types";
-import { secondsLeft } from "@/lib/voting";
 import { NeonTitle } from "./NeonTitle";
 import { FinalRanking, StatList } from "./ResultsViews";
 import { Button, Card, ErrorText, EventGate, Notice, Shell, Spinner } from "./ui";
@@ -333,8 +332,7 @@ function VotePad({
     [event.scoreMin, event.scoreMax],
   );
   const shown = pending ?? sent;
-  const now = useNow(!!performance.closesAt);
-  const left = secondsLeft(performance, now);
+  const left = useCountdown(slug, performance);
   const expired = left === 0;
 
   // Il regista ha chiuso il voto: parte il conto alla rovescia, una vibrazione per avvisare.
