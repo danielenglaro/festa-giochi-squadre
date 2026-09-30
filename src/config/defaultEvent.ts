@@ -1,6 +1,12 @@
 import { STAT_IDS, type EventDoc } from "../lib/types";
 
 /**
+ * La festa in corso: il link principale del sito porta dritto qui.
+ * Per una festa nuova crea l'evento con lo script di seed e cambia questo codice.
+ */
+export const MAIN_EVENT_SLUG = "calzekissima-2026";
+
+/**
  * Impostazioni di un nuovo evento. Per riusare l'app per un'altra gara (costumi, torte, balli…)
  * basta cambiare le etichette e le statistiche qui, o passare un titolo diverso allo script di seed.
  */

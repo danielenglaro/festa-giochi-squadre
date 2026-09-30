@@ -44,7 +44,7 @@ Test della logica di calcolo: `npm test`.
    - Scegli un `ADMIN_SECRET` lungo e strano.
 3. **Regole di sicurezza**: `npx firebase login`, poi `npx firebase deploy --only firestore:rules --project <id-progetto>`. In alternativa incolla [firestore.rules](firestore.rules) in *Firestore → Regole*.
 4. **Crea l'evento**: metti le credenziali reali in `.env.local` (senza le righe dell'emulatore) e lancia `npm run seed -- calzekissima-2026 "CALZEKISSIMA KARAOKE 2026"`.
-5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente (aggiungi anche `DEFAULT_EVENT_SLUG=calzekissima-2026`, così il link principale del sito porta dritto alla festa senza chiedere un codice) → Deploy.
+5. **Vercel** ([vercel.com](https://vercel.com)): *Add New → Project* → importa questo repo da GitHub → incolla le stesse variabili d'ambiente → Deploy. Il link principale del sito porta dritto alla festa indicata in `MAIN_EVENT_SLUG` ([src/config/defaultEvent.ts](src/config/defaultEvent.ts)).
 6. Il giorno della festa apri `https://<tuo-sito>.vercel.app/e/calzekissima-2026/screen` sulla TV, entra in regia dal telefono e fai inquadrare il QR agli ospiti.
 
 ## Durante la serata
@@ -67,7 +67,7 @@ Tutto ciò che è "karaoke" sta in [src/config/defaultEvent.ts](src/config/defau
 - `personAggregation`: `avg` o `best` per chi si esibisce più volte.
 - `statsEnabled`: quali statistiche mostrare.
 
-Poi crea un nuovo evento con `npm run seed -- <nuovo-codice> "<Titolo>"`. `--reset` azzera un evento esistente.
+Poi crea un nuovo evento con `npm run seed -- <nuovo-codice> "<Titolo>"` e metti lo stesso codice in `MAIN_EVENT_SLUG`. `--reset` azzera un evento esistente.
 
 ### Statistiche disponibili
 
