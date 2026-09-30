@@ -61,7 +61,7 @@ function LiveView({
 }) {
   const L = event.settings.labels;
   const current = performances.find((p) => p.id === event.currentPerformanceId) ?? null;
-  const next = performances.find((p) => p.status === "pending");
+  const next = performances.find((p) => p.status === "pending" && p.id !== event.currentPerformanceId);
 
   if (event.status === "finished") {
     return (
@@ -73,6 +73,22 @@ function LiveView({
     );
   }
 
+  if (current?.status === "pending") {
+    return (
+      <>
+        <CornerQr url={joinUrl} />
+        <div className="flex w-full max-w-5xl flex-col items-center gap-8 text-center">
+          <p className="text-3xl font-bold uppercase tracking-[0.3em] text-pink">{L.emoji} Ora sul palco</p>
+          <h1 key={current.id} className="text-9xl font-extrabold leading-tight animate-pop">
+            {joinNames(namesFor(current.performerKeys, participants))}
+          </h1>
+          {current.title && <p className="text-6xl text-cyan animate-slide-up">“{current.title}”</p>}
+          <p className="mt-6 text-3xl text-muted">Il voto si apre alla fine dell&apos;{L.performance} 🎶</p>
+        </div>
+      </>
+    );
+  }
+
   if (current?.status === "open") {
     const eligible = eligibleVoters(current.performerKeys, participants);
     const pct = eligible ? Math.min(100, (current.voteCount / eligible) * 100) : 0;
@@ -80,8 +96,8 @@ function LiveView({
       <>
         <CornerQr url={joinUrl} />
         <div className="flex w-full max-w-5xl flex-col items-center gap-8 text-center">
-          <p className="text-3xl font-bold uppercase tracking-[0.3em] text-pink">{L.emoji} Ora sul palco</p>
-          <h1 key={current.id} className="text-8xl font-extrabold leading-tight animate-pop">
+          <p className="text-3xl font-bold uppercase tracking-[0.3em] text-yellow animate-pop">🗳️ Votate adesso!</p>
+          <h1 className="text-8xl font-extrabold leading-tight">
             {joinNames(namesFor(current.performerKeys, participants))}
           </h1>
           {current.title && <p className="text-5xl text-cyan">“{current.title}”</p>}

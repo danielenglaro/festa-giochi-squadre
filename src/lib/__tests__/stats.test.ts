@@ -60,3 +60,12 @@ describe("buildRevealSlides", () => {
     expect(kinds.at(-1)).toBe("final");
   });
 });
+
+describe("buildResults", () => {
+  it("ignora le esibizioni annunciate ma mai votate", () => {
+    const event = { scoreMin: 1, scoreMax: 10, settings } as EventDoc;
+    const announced = { ...perf("x", ["zeno"]), status: "pending" as const };
+    const res = buildResults(event, [...perfs, announced], P, votes);
+    expect(res.performances.map((r) => r.id)).not.toContain("x");
+  });
+});

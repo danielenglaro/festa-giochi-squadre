@@ -15,14 +15,14 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("updateParticipant"), key: z.string().min(1), song: z.string().max(120) }),
   z.object({ action: z.literal("removeParticipant"), key: z.string().min(1) }),
   z.object({ action: z.literal("lockJoin"), locked: z.boolean() }),
-  /** "Chi canta adesso?": crea l'esibizione e apre subito il voto. */
+  /** "Chi tocca adesso?": mette l'esibizione sul palco (TV e telefoni la mostrano), il voto si apre dopo. */
   z.object({
-    action: z.literal("startPerformance"),
+    action: z.literal("announcePerformance"),
     title: z.string().max(120),
     performerKeys: z.array(z.string().min(1)).min(1).max(20),
   }),
   z.object({ action: z.literal("deletePerformance"), id: z.string().min(1) }),
-  /** Riapre un'esibizione già votata (es. chiusa per sbaglio). */
+  /** Apre il voto dell'esibizione sul palco, o riapre una già votata (es. chiusa per sbaglio). */
   z.object({ action: z.literal("openVoting"), id: z.string().min(1) }),
   z.object({ action: z.literal("closeVoting") }),
   z.object({ action: z.literal("finish") }),
@@ -107,7 +107,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       await ev.update({ joinLocked: body.locked });
       return;
 
-    case "startPerformance": {
+    case "announcePerformance": {
       const { event, participants, performances } = await loadAll(slug);
       if (event.status === "finished" || event.status === "revealing") {
         throw new ApiError(409, "La gara è finita: riaprila prima");
@@ -115,22 +115,22 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       const known = new Set(participants.map((p) => p.key));
       const keys = [...new Set(body.performerKeys)];
       if (keys.some((k) => !known.has(k))) throw new ApiError(400, "Uno degli esibenti non è tra i partecipanti");
-      // Una sola votazione aperta alla volta.
+      // Chi sale sul palco chiude l'eventuale voto in corso.
       await closeOpen(slug, event);
       const ref = perfs.doc();
-      await db
-        .batch()
-        .create(ref, {
-          title: body.title.trim(),
-          position: Math.max(0, ...performances.map((p) => p.position)) + 1,
-          performerKeys: keys,
-          status: "open",
-          openedAt: Date.now(),
-          closedAt: null,
-          voteCount: 0,
-        } satisfies PerformanceDoc)
-        .update(ev, { status: "running", currentPerformanceId: ref.id })
-        .commit();
+      const batch = db.batch().create(ref, {
+        title: body.title.trim(),
+        position: Math.max(0, ...performances.map((p) => p.position)) + 1,
+        performerKeys: keys,
+        status: "pending",
+        openedAt: null,
+        closedAt: null,
+        voteCount: 0,
+      } satisfies PerformanceDoc);
+      // Un annuncio sostituito prima di aprire il voto non è mai avvenuto: lo togliamo.
+      const replaced = performances.find((p) => p.id === event.currentPerformanceId && p.status === "pending");
+      if (replaced) batch.delete(perfs.doc(replaced.id));
+      await batch.update(ev, { status: "running", currentPerformanceId: ref.id }).commit();
       return;
     }
 

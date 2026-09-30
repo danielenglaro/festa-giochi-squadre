@@ -51,10 +51,11 @@ Test della logica di calcolo: `npm test`.
 
 1. Prima della festa, in regia, riempi la **lista invitati** (nome + canzone facoltativa). La canzone si può cambiare in qualsiasi momento toccandola.
 2. Gli ospiti entrano dal QR e toccano il proprio nome: in regia passano da ⚪ a 🟢. Chi non ha il telefono può comunque cantare, ma non vota.
-3. In **"Chi tocca adesso?"** tocca uno o più nomi (duetto/gruppo): il titolo si riempie con la canzone in lista e puoi correggerlo. Poi **▶️ Apri il voto**, e **⏹ Chiudi** alla fine. Se apri il voto di qualcun altro, quello in corso si chiude da solo. Un'esibizione chiusa per sbaglio si può riaprire.
-4. Puoi aggiungere invitati anche a gara iniziata. Togliere qualcuno si può finché non ha cantato e, a gara iniziata, finché non ha votato.
-5. **Termina la gara** → i telefoni dicono "guarda lo schermo".
-6. **🎬 Inizia il reveal** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
+3. In **"Chi tocca adesso?"** tocca uno o più nomi (duetto/gruppo): il titolo si riempie con la canzone in lista e puoi correggerlo. **🎤 Mostra sul palco** → TV e telefoni mostrano chi canta e cosa, senza ancora far votare.
+4. A fine canzone **▶️ Apri il voto**, poi **⏹ Chiudi votazione**. Solo allora ricompare "Chi tocca adesso?" per il prossimo. Se hai sbagliato persona prima di aprire il voto, **✕ Annulla**. Un'esibizione chiusa per sbaglio si può riaprire dallo storico.
+5. Puoi aggiungere invitati anche a gara iniziata. Togliere qualcuno si può finché non ha cantato e, a gara iniziata, finché non ha votato.
+6. **Termina la gara** → i telefoni dicono "guarda lo schermo".
+7. **🎬 Inizia il reveal** e poi **Avanti ▶**: fuori dal podio, 3°, 2°, 1° (coriandoli!), classifica per persona, statistiche, riepilogo. Alla fine la classifica compare anche sui telefoni.
 
 ## Riusarla per un'altra festa
 

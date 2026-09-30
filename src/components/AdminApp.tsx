@@ -110,37 +110,56 @@ type Props = { event: EventDoc; performances: Performance[]; participants: Parti
 const inputClass = "rounded-2xl border border-line bg-night px-4 py-3 outline-none focus:border-pink";
 
 function OnAir({ event, performances, participants, act, busy }: Props) {
-  const open = performances.find((p) => p.id === event.currentPerformanceId && p.status === "open");
-  if (!open || event.status === "finished" || event.status === "revealing") return null;
+  const L = event.settings.labels;
+  const current = performances.find((p) => p.id === event.currentPerformanceId && p.status !== "closed");
+  if (!current || event.status === "finished" || event.status === "revealing") return null;
+  const open = current.status === "open";
   return (
     <Card className="border-pink animate-glow">
-      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">🔴 In onda</h2>
+      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted">{open ? "🔴 Voto aperto" : `${L.emoji} Sul palco · voto non ancora aperto`}</h2>
       <div className="flex flex-col gap-3">
         <p className="text-2xl font-extrabold">
-          {joinNames(namesFor(open.performerKeys, participants))}
-          {open.title && <span className="ml-2 text-lg font-normal text-cyan">“{open.title}”</span>}
+          {joinNames(namesFor(current.performerKeys, participants))}
+          {current.title && <span className="ml-2 text-lg font-normal text-cyan">“{current.title}”</span>}
         </p>
-        <p className="text-lg">
-          Voti: <b className="tabular-nums">{open.voteCount}</b> / {eligibleVoters(open.performerKeys, participants)}
-        </p>
-        <Button onClick={() => act({ action: "closeVoting" })} disabled={busy} className="self-start">
-          ⏹ Chiudi votazione
-        </Button>
+        {open ? (
+          <>
+            <p className="text-lg">
+              Voti: <b className="tabular-nums">{current.voteCount}</b> / {eligibleVoters(current.performerKeys, participants)}
+            </p>
+            <Button onClick={() => act({ action: "closeVoting" })} disabled={busy} className="self-start">
+              ⏹ Chiudi votazione
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted">TV e telefoni lo mostrano sul palco. Apri il voto quando finisce di cantare.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => act({ action: "openVoting", id: current.id })} disabled={busy} className="py-4 text-lg">
+                ▶️ Apri il voto
+              </Button>
+              <Button variant="ghost" onClick={() => act({ action: "deletePerformance", id: current.id })} disabled={busy}>
+                ✕ Annulla
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </Card>
   );
 }
 
-/** "Chi canta adesso?": tocchi uno o più nomi, il titolo si riempie con la canzone in lista, apri il voto. */
+/** "Chi tocca adesso?": tocchi uno o più nomi, il titolo si riempie con la canzone in lista, lo mostri sul palco. */
 function WhoIsNext({ event, performances, participants, act, busy }: Props) {
   const L = event.settings.labels;
   const [selected, setSelected] = useState<string[]>([]);
   const [typedTitle, setTypedTitle] = useState<string | null>(null);
-  if (event.status === "finished" || event.status === "revealing") return null;
+  // Nascosto finché c'è qualcuno sul palco o un voto aperto: si sceglie il prossimo solo a voto chiuso.
+  const onStage = performances.some((p) => p.id === event.currentPerformanceId && p.status !== "closed");
+  if (onStage || event.status === "finished" || event.status === "revealing") return null;
 
   const title = typedTitle ?? suggestTitle(selected, participants);
   const sungCount = (k: string) => performances.filter((p) => p.performerKeys.includes(k)).length;
-  const somethingOpen = performances.some((p) => p.status === "open");
   const toggle = (k: string) => {
     const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
     setSelected(next);
@@ -158,7 +177,7 @@ function WhoIsNext({ event, performances, participants, act, busy }: Props) {
           className="flex flex-col gap-3"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await act({ action: "startPerformance", title, performerKeys: selected })) {
+            if (await act({ action: "announcePerformance", title, performerKeys: selected })) {
               setSelected([]);
               setTypedTitle(null);
             }
@@ -188,7 +207,7 @@ function WhoIsNext({ event, performances, participants, act, busy }: Props) {
                 <input value={title} onChange={(e) => setTypedTitle(e.target.value)} maxLength={120} className={`${inputClass} text-base text-ink`} />
               </label>
               <Button type="submit" disabled={busy} className="py-4 text-lg">
-                {somethingOpen ? "⏭ Chiudi il voto in corso e apri questo" : "▶️ Apri il voto"}
+                🎤 Mostra sul palco
               </Button>
             </>
           )}
@@ -198,7 +217,7 @@ function WhoIsNext({ event, performances, participants, act, busy }: Props) {
   );
 }
 
-const PERF_STATUS: Record<Performance["status"], string> = { pending: "in attesa", open: "🔴 voto aperto", closed: "✓ votata" };
+const PERF_STATUS: Record<Performance["status"], string> = { pending: "🎤 sul palco", open: "🔴 voto aperto", closed: "✓ votata" };
 
 function History({ event, performances, participants, act, busy }: Props) {
   const L = event.settings.labels;

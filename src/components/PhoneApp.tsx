@@ -243,6 +243,26 @@ function PartyView({
     );
   }
 
+  if (current?.status === "pending") {
+    const names = joinNames(namesFor(current.performerKeys, participants));
+    if (current.performerKeys.includes(me.key)) {
+      return (
+        <Notice emoji={L.emoji} title="Tocca a te!">
+          Buona {L.performance}! Alla fine gli altri ti votano.
+        </Notice>
+      );
+    }
+    return (
+      <Card className="animate-pop text-center">
+        <p className="text-sm uppercase tracking-widest text-muted">{L.emoji} Ora sul palco</p>
+        <h2 className="mt-1 text-4xl font-extrabold leading-tight">{names}</h2>
+        {current.title && <p className="mt-1 text-xl text-cyan">“{current.title}”</p>}
+        <div className="my-6 text-6xl animate-wiggle">🎶</div>
+        <p className="text-muted">Goditi l&apos;{L.performance}: il voto si apre alla fine. Tieni il telefono a portata di mano!</p>
+      </Card>
+    );
+  }
+
   if (current?.status === "open") {
     const names = joinNames(namesFor(current.performerKeys, participants));
     if (current.performerKeys.includes(me.key)) {
@@ -255,7 +275,7 @@ function PartyView({
     return <VotePad key={current.id} slug={slug} me={me} event={event} performance={current} performerNames={names} />;
   }
 
-  const upcoming = performances.filter((p) => p.status === "pending").slice(0, 3);
+  const upcoming = performances.filter((p) => p.status === "pending" && p.id !== current?.id).slice(0, 3);
   return (
     <div className="flex flex-col gap-4">
       {current?.status === "closed" ? (
@@ -329,7 +349,7 @@ function VotePad({
 
   return (
     <Card className="animate-pop">
-      <p className="text-center text-sm uppercase tracking-widest text-muted">Ora sul palco</p>
+      <p className="text-center text-sm uppercase tracking-widest text-yellow">🗳️ Vota adesso</p>
       <h2 className="text-center text-3xl font-extrabold leading-tight">{performerNames}</h2>
       {performance.title && <p className="text-center text-lg text-cyan">“{performance.title}”</p>}
 

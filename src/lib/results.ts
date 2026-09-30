@@ -14,12 +14,14 @@ export function buildResults(
   participants: Participant[],
   votes: VoteDoc[],
 ): Results {
-  const ranked = rankPerformances(performances, participants, votes, event.settings, event.scoreMax);
+  // Esibizioni solo annunciate (voto mai aperto) non contano.
+  const voted = performances.filter((p) => p.status !== "pending");
+  const ranked = rankPerformances(voted, participants, votes, event.settings, event.scoreMax);
   return {
     performances: ranked,
     people: rankPeople(ranked, participants, event.settings.personAggregation),
     stats: computeStats({
-      performances,
+      performances: voted,
       participants,
       votes,
       results: ranked,
