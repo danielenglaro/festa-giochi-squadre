@@ -189,23 +189,20 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
       <button onClick={onChangePhoto} className="text-sm text-muted underline">
         {me.photoAt ? "Cambia foto" : "📸 Aggiungi la foto del tuo outfit"}
       </button>
-      <label className="flex w-full flex-col gap-1 text-left">
-        <span className="font-bold">Chi sei stasera? 🎭</span>
-        <span className="flex gap-2">
-          <input
-            value={character}
-            onChange={(e) => (setCharacter(e.target.value), setSaved(false))}
-            onBlur={save}
-            placeholder="es. Becchino, Prete, Chirurgo…"
-            maxLength={40}
-            className="min-w-0 flex-1 rounded-2xl border border-line bg-night px-4 py-3 outline-none focus:border-pink"
-          />
-          <Button variant="ghost" onClick={save}>
-            {saved ? "✓" : "Salva"}
-          </Button>
-        </span>
+      <label className="flex w-full flex-col items-center gap-3">
+        <span className="text-3xl font-extrabold">Chi sei stasera? 🎭</span>
+        <input
+          value={character}
+          onChange={(e) => (setCharacter(e.target.value), setSaved(false))}
+          onBlur={save}
+          placeholder="es. Becchino, Prete, Chirurgo…"
+          maxLength={40}
+          className="w-full rounded-2xl border border-line bg-night px-4 py-4 text-center text-2xl outline-none focus:border-pink"
+        />
+        <Button variant="ghost" onClick={save} className="w-full text-lg">
+          {saved ? "✓ Salvato" : "Salva"}
+        </Button>
       </label>
-      <p className="text-lg">Ci sei! 🎉 Tra poco si comincia: tieni il telefono a portata di mano.</p>
     </Card>
   );
 }
