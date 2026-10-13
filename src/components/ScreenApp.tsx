@@ -129,7 +129,7 @@ function OutfitLive({ ctx }: { ctx: Ctx }) {
         </p>
       </div>
       <ul className="flex flex-wrap justify-center gap-4">
-        {wall.map((p) => (
+        {withPhoto.map((p) => (
           <li key={p.key}>
             <Avatar name={p.displayName} src={photo(ctx, p)} size={96} ring={p.outfitDoneAt ? "#4dffa6" : undefined} />
           </li>
