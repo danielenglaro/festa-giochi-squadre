@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { getJson, postJson } from "@/lib/client/api";
 import type { BracketView, Contestant } from "@/lib/server/outfit";
 import type { OutfitVoteStatus } from "@/lib/types";
-import { celebrate } from "../celebrate";
 import { Avatar } from "../party";
 import { Button, ErrorText, Notice, Spinner } from "../ui";
 
@@ -22,10 +21,6 @@ export function OutfitTournament({ status }: { status: OutfitVoteStatus }) {
 
   // Ricarica quando il regista apre/chiude il voto.
   useEffect(load, [load, status]);
-
-  useEffect(() => {
-    if (view?.champion) celebrate();
-  }, [view?.champion]);
 
   const pick = async (winner: string) => {
     if (picked) return;
