@@ -153,17 +153,21 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
   switch (body.action) {
     /* ------------------------------ Ospiti ------------------------------ */
     case "addGuests": {
-      await loadEvent(slug);
-      const existing = await credentialsCol(slug).get();
+      // Una sola lettura per tutti i nomi (non una per nome): con 25 ospiti la differenza si sente.
+      const names = body.names.map(cleanDisplayName).filter((n) => nameKey(n).length >= 2);
+      const [, existing, already] = await Promise.all([
+        loadEvent(slug),
+        credentialsCol(slug).get(),
+        names.length ? db.getAll(...names.map((n) => participantsCol(slug).doc(nameKey(n)))) : Promise.resolve([]),
+      ]);
+      const exists = new Set(already.filter((d) => d.exists).map((d) => d.id));
       const taken = new Set(existing.docs.map((d) => d.data().password as string));
       const batch = db.batch();
       const added: string[] = [];
       const skipped: string[] = [];
-      for (const raw of body.names) {
-        const name = cleanDisplayName(raw);
+      for (const name of names) {
         const key = nameKey(name);
-        if (key.length < 2) continue;
-        if ((await participantsCol(slug).doc(key).get()).exists || added.includes(key)) {
+        if (exists.has(key) || added.includes(key)) {
           skipped.push(name);
           continue;
         }

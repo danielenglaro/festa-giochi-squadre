@@ -4,7 +4,6 @@ import { EVENT_ID } from "@/config/defaultEvent";
 import { adminCookie, guestCookie, isAdminName } from "@/lib/identity";
 import { normalizePassword } from "@/lib/passwords";
 import { ApiError, handle } from "@/lib/server/http";
-import { loadEvent } from "@/lib/server/data";
 import { credentialsCol, participantsCol } from "@/lib/server/paths";
 import type { ParticipantDoc } from "@/lib/types";
 
@@ -20,7 +19,6 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;
     const { password } = Body.parse(await req.json());
-    await loadEvent(slug);
 
     if (isAdminName(password)) {
       const res = NextResponse.json<LoginResponse>({ role: "admin" });
