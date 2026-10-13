@@ -46,15 +46,12 @@ export function OutfitTournament({ status }: { status: OutfitVoteStatus }) {
 
   if (!view) return error ? <ErrorText>{error}</ErrorText> : <Spinner label="Preparo il tuo torneo…" />;
 
+  // Finito il torneo non mostriamo la scelta personale: solo il grazie, la classifica è una sorpresa.
   if (view.champion) {
     return (
-      <div className="flex flex-col items-center gap-4 py-4 text-center animate-slide-up">
-        <p className="text-2xl font-extrabold">Il tuo campione è…</p>
-        <Photo c={view.champion} className="h-[50vh] w-full animate-pop" />
-        <h2 className="text-4xl font-extrabold">{view.champion.name}</h2>
-        {view.champion.character && <p className="text-xl text-cyan">{view.champion.character}</p>}
-        <p className="text-muted">Grazie del voto! La classifica di tutti si scopre alla premiazione 👑</p>
-      </div>
+      <Notice emoji="💌" title="Grazie del voto!">
+        La classifica del miglior outfit si scopre alla premiazione, a fine serata 👑
+      </Notice>
     );
   }
 
