@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
 const Body = z.object({ character: z.string().max(60) });
 
-/** "Chi sei stasera?" */
+/** "Dove dovevi andare stasera?" (tema: ho sbagliato evento) */
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;

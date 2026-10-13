@@ -74,7 +74,7 @@ export interface ParticipantDoc {
   loggedInAt: number | null;
   /** Quando è stata salvata la foto dell'outfit (serve anche a invalidare la cache). null = niente foto. */
   photoAt: number | null;
-  /** "Chi sei stasera?" es. "Becchino". */
+  /** "Dove dovevi andare stasera?" es. "Funerale": compare sotto il nome in TV e nel torneo. */
   character?: string;
   /** Ha finito il suo torneo outfit. */
   outfitDoneAt?: number | null;

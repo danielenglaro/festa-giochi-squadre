@@ -190,12 +190,12 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
         {me.photoAt ? "Cambia foto" : "📸 Aggiungi la foto del tuo outfit"}
       </button>
       <label className="flex w-full flex-col items-center gap-3">
-        <span className="text-3xl font-extrabold">Chi sei stasera? 🎭</span>
+        <span className="text-3xl font-extrabold">Dove dovevi andare stasera? 🤔</span>
         <input
           value={character}
           onChange={(e) => (setCharacter(e.target.value), setSaved(false))}
           onBlur={save}
-          placeholder="es. Becchino, Prete, Chirurgo…"
+          placeholder="es. Funerale, Matrimonio, Sala operatoria…"
           maxLength={40}
           className="w-full rounded-2xl border border-line bg-night px-4 py-4 text-center text-2xl outline-none focus:border-pink"
         />
