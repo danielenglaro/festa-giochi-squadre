@@ -58,10 +58,6 @@ export interface EventDoc {
   winnerTeam: TeamId | null;
   /** Slide della premiazione outfit. */
   revealStep: number;
-  /** La TV mostra questa fase invece di quella in corso (null = segue la serata). */
-  screen: Phase | null;
-  /** Messaggio libero a tutto schermo sulla TV. */
-  screenMessage: string | null;
   /** Foglietti già nascosti (guida "Nascondi i foglietti"). */
   hiddenSlips: string[];
 }

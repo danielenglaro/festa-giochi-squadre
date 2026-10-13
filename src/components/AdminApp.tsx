@@ -75,7 +75,6 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
                   onPasswordsChanged={() => setPwdVersion((v) => v + 1)}
                   {...actions}
                 />
-                <ScreenPanel event={data.event} {...actions} />
                 <MoreOptions {...actions} />
               </div>
             </div>
@@ -352,43 +351,6 @@ function AwardsCard(ctx: Ctx) {
 /* ------------------------------------------------------------------ */
 /* Pannelli laterali                                                   */
 /* ------------------------------------------------------------------ */
-
-function ScreenPanel({ event, act, busy }: { event: EventDoc } & Actions) {
-  const [message, setMessage] = useState(event.screenMessage ?? "");
-  return (
-    <Collapsible title="📺 Schermo">
-      <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-bold">Cosa mostra la TV</span>
-          <select
-            className={inputClass}
-            value={event.screen ?? ""}
-            onChange={(e) => act({ action: "setScreen", screen: (e.target.value || null) as Phase | null, message: event.screenMessage })}
-          >
-            <option value="">Segue la serata ({PHASE_LABEL[event.phase]})</option>
-            {PHASES.map((p) => (
-              <option key={p} value={p}>
-                {PHASE_LABEL[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-bold">Messaggio a tutto schermo</span>
-          <input className={inputClass} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="es. Tutti in giardino per la torta! 🎂" maxLength={200} />
-        </label>
-        <div className="flex gap-2">
-          <Button className="flex-1" disabled={busy || !message.trim()} onClick={() => act({ action: "setScreen", screen: event.screen, message })}>
-            Mostra
-          </Button>
-          <Button variant="ghost" disabled={busy || !event.screenMessage} onClick={() => act({ action: "setScreen", screen: event.screen, message: null })}>
-            Togli
-          </Button>
-        </div>
-      </div>
-    </Collapsible>
-  );
-}
 
 function MoreOptions({ act, busy }: Actions) {
   const [typed, setTyped] = useState("");

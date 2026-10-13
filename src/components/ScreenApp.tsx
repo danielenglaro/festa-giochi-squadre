@@ -43,7 +43,6 @@ export default function ScreenApp({ screenKey }: { screenKey: string | null }) {
         {event && (
           <>
             <Scene ctx={{ event, data, screenKey, joinUrl }} />
-            {event.screenMessage && <MessageOverlay text={event.screenMessage} />}
           </>
         )}
       </EventGate>
@@ -52,7 +51,7 @@ export default function ScreenApp({ screenKey }: { screenKey: string | null }) {
 }
 
 function Scene({ ctx }: { ctx: Ctx }) {
-  switch (ctx.event.screen ?? ctx.event.phase) {
+  switch (ctx.event.phase) {
     case "arrivi":
       return <Arrivals ctx={ctx} />;
     case "outfit":
@@ -375,14 +374,6 @@ function Awards({ ctx }: { ctx: Ctx }) {
 }
 
 /* ------------------------------- Varie ------------------------------- */
-
-function MessageOverlay({ text }: { text: string }) {
-  return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-night/95 p-16">
-      <p className="text-center text-8xl font-extrabold leading-tight animate-pop">{text}</p>
-    </div>
-  );
-}
 
 function FullscreenButton() {
   return (

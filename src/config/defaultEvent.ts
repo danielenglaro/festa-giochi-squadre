@@ -19,8 +19,6 @@ export function defaultEvent(title: string): EventDoc {
     huntEndedAt: null,
     winnerTeam: null,
     revealStep: 0,
-    screen: null,
-    screenMessage: null,
     hiddenSlips: [],
   };
 }

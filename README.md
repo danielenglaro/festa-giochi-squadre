@@ -3,7 +3,7 @@
 Web app per la festa di compleanno: torneo del miglior outfit, sfide fisiche a squadre con classifica in tempo reale e caccia al tesoro con gli indizi sul telefono.
 
 - **Telefono** (`/`, l'indirizzo del sito): ogni ospite entra con la sua password, si fa un selfie col costume, vota gli outfit, vede la sua squadra, le sfide e gli indizi della caccia.
-- **Regia** (`/admin`): il riquadro "Adesso" guida fase per fase (arrivi → torneo outfit → squadre → sfide → vantaggio → caccia → tesoro → premiazione), più l'elenco ospiti con squadre e credenziali e il pannello Schermo.
+- **Regia** (`/admin`): il riquadro "Adesso" guida fase per fase (arrivi → torneo outfit → squadre → sfide → vantaggio → caccia → tesoro → premiazione), più l'elenco ospiti con squadre e credenziali. La TV segue da sola la fase in corso.
 - **TV** (`/screen`, da aprire con il link della regia): QR e foto degli arrivi, squadre, grafico dei punti in diretta, avanzamento della caccia, premiazione.
 - **Prepara** (`/admin/prepara`) e **Foglietti** (`/admin/foglietti`): guida per nascondere i foglietti stanza per stanza, stato di foto zoom e vocali, stampa dei 24 foglietti con codice.
 
@@ -44,7 +44,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 8. **Tesoro**: quando una squadra arriva al tesoro premi “🏆 Hanno trovato il tesoro!”.
 9. **Premiazione outfit**: *Avanti* fa scorrere le slide, dal 3° al 1° con coriandoli.
 
-In qualsiasi momento, dal pannello **📺 Schermo**, puoi mostrare sulla TV un'altra fase o un messaggio a tutto schermo.
+La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare alla fase giusta dalla barra in alto della regia.
 
 ## Contenuti della caccia
 

@@ -57,7 +57,6 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("setPhase"), phase: Phase }),
   z.object({ action: z.literal("setOutfitVote"), status: z.enum(["closed", "open", "done"]) }),
   z.object({ action: z.literal("revealTeams"), revealed: z.boolean() }),
-  z.object({ action: z.literal("setScreen"), screen: Phase.nullable(), message: z.string().max(200).nullable() }),
   z.object({ action: z.literal("revealStep"), delta: z.union([z.literal(1), z.literal(-1)]), total: z.number().int().min(1).max(50) }),
 
   /* Sfide */
@@ -229,7 +228,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     /* ------------------------------ Serata ------------------------------ */
     case "setPhase": {
-      const patch: Partial<EventDoc> = { phase: body.phase, screen: null };
+      const patch: Partial<EventDoc> = { phase: body.phase };
       // Entrare nel torneo apre il voto; passare alle squadre lo chiude (si può riaprire).
       const event = await loadEvent(slug);
       if (body.phase === "outfit" && event.outfitVote === "closed") patch.outfitVote = "open";
@@ -254,10 +253,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       return;
     }
 
-    case "setScreen":
-      await ev.update({ screen: body.screen, screenMessage: body.message?.trim() || null });
-      return;
-
     case "revealStep": {
       const event = await loadEvent(slug);
       await ev.update({ revealStep: Math.min(body.total - 1, Math.max(0, event.revealStep + body.delta)) });
@@ -277,7 +272,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
           shownAt: Date.now(),
         } satisfies ChallengeDoc);
       }
-      await batch.update(ev, { currentChallengeId: body.id, phase: "sfide", screen: null }).commit();
+      await batch.update(ev, { currentChallengeId: body.id, phase: "sfide" }).commit();
       return;
     }
 
@@ -385,7 +380,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
           newHuntDoc({ startAt: now + a.delayMinutes * 60_000, darts: a.darts, jolly: a.jolly, sabotage }) satisfies HuntDoc,
         );
       });
-      batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null, screen: null });
+      batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null });
       batch.create(feedCol(slug).doc(), feedDoc("La caccia al tesoro è iniziata! 🗺️"));
       await batch.commit();
       return;
@@ -419,7 +414,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       return;
 
     case "setWinner": {
-      await ev.update({ winnerTeam: body.teamId, huntEndedAt: body.teamId ? Date.now() : null, ...(body.teamId ? { phase: "finale", screen: null } : {}) });
+      await ev.update({ winnerTeam: body.teamId, huntEndedAt: body.teamId ? Date.now() : null, ...(body.teamId ? { phase: "finale" } : {}) });
       if (body.teamId) await addFeed(slug, `🏆 ${TEAMS[body.teamId].article} hanno trovato il tesoro!`, body.teamId);
       return;
     }
@@ -473,8 +468,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         huntEndedAt: null,
         winnerTeam: null,
         revealStep: 0,
-        screen: null,
-        screenMessage: null,
         hiddenSlips: event.hiddenSlips ?? [],
       } satisfies Partial<EventDoc>);
       return;
