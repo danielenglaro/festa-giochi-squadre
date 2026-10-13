@@ -13,7 +13,6 @@ export function OutfitTournament({ status }: { status: OutfitVoteStatus }) {
   const [view, setView] = useState<BracketView | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [finalIntro, setFinalIntro] = useState(false);
 
   const load = useCallback(() => {
     getJson<BracketView>(`/api/outfit/bracket`)
@@ -37,7 +36,6 @@ export function OutfitTournament({ status }: { status: OutfitVoteStatus }) {
         postJson<BracketView>(`/api/outfit/pick`, { winner }),
         new Promise((r) => setTimeout(r, 450)), // il tempo di vedere la scelta
       ]);
-      if (next.round?.label === "Finale" && view?.round?.label !== "Finale") setFinalIntro(true);
       setView(next);
     } catch (e) {
       setError((e as Error).message);
@@ -79,18 +77,6 @@ export function OutfitTournament({ status }: { status: OutfitVoteStatus }) {
     );
   }
 
-  if (finalIntro) {
-    return (
-      <div className="flex flex-col items-center gap-6 py-10 text-center">
-        <div className="text-8xl animate-wiggle">🔥</div>
-        <h2 className="text-5xl font-extrabold animate-pop">La finale!</h2>
-        <p className="text-muted">Restano gli ultimi due: scegli il tuo campione.</p>
-        <Button onClick={() => setFinalIntro(false)} className="w-full text-lg">
-          Vai alla finale
-        </Button>
-      </div>
-    );
-  }
 
   const { duel, round, progress } = view;
   if (!duel || !round) return <Spinner />;
