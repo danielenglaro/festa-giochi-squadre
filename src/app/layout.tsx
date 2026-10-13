@@ -6,8 +6,8 @@ const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["lat
 const neon = Yellowtail({ variable: "--font-neon", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Punteggi Festa",
-  description: "Vota le esibizioni della festa dal telefono e scopri chi vince.",
+  title: "Ho sbagliato evento",
+  description: "La festa: torneo degli outfit, sfide a squadre e caccia al tesoro, tutto dal telefono.",
 };
 
 export const viewport: Viewport = {

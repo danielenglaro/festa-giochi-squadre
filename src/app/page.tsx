@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-import { MAIN_EVENT_SLUG } from "@/config/defaultEvent";
+import PhoneApp from "@/components/PhoneApp";
 
-export default function Home() {
-  redirect(`/e/${MAIN_EVENT_SLUG}`);
+export default function HomePage() {
+  return <PhoneApp />;
 }

@@ -1,0 +1,116 @@
+import type { HuntMe, HuntStep, StepView } from "./huntTypes";
+import type { HuntDoc, TeamId } from "./types";
+
+/** Dopo quanto tempo fermi sullo stesso step il regista riceve un avviso. */
+export const STUCK_AFTER_MS = 10 * 60_000;
+
+export const reverseText = (s: string) => [...s].reverse().join("");
+
+/** Testo da mostrare per un cifrato (lo specchio si rovescia con il CSS). */
+export function cipherText(step: Extract<HuntStep, { tipo: "cifrato" }>): string {
+  if (step.modalita === "inverso") return step.testo_mostrato ?? reverseText(step.testo_chiaro ?? "");
+  if (step.modalita === "specchio") return step.testo_chiaro ?? "";
+  return step.testo_mostrato ?? "";
+}
+
+/** Quanti foglietti la squadra ha già trovato (step con foglietto prima di quello corrente). */
+export const foundSlips = (steps: HuntStep[], doc: Pick<HuntDoc, "step">) => steps.filter((s) => s.n < doc.step && s.foglietto).length;
+
+export type Requirement = "code" | "darts" | "quiz" | "treasure";
+
+/** Cosa serve per superare lo step. */
+export function requirement(step: HuntStep, doc: Pick<HuntDoc, "quizSolved">): Requirement {
+  if (step.tipo === "finale") return "treasure";
+  if (step.tipo === "sfida_frecciette") return "darts";
+  if (step.tipo === "quiz" && !doc.quizSolved.includes(step.n)) return "quiz";
+  return "code";
+}
+
+export type MediaKind = "image" | "original" | "reversed";
+export type MediaUrl = (n: number, kind: MediaKind) => string | null;
+
+export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepView {
+  const done = step.n < doc.step;
+  const helpOpen = doc.helpShown.includes(step.n);
+  const base = { n: step.n, help: helpOpen && step.aiuto ? step.aiuto : null, hasHelp: !!step.aiuto, done };
+  switch (step.tipo) {
+    case "indovinello":
+      return { ...base, kind: "indovinello", testo: step.testo };
+    case "foto_zoom":
+      return { ...base, kind: "foto_zoom", didascalia: step.didascalia, imageUrl: media(step.n, "image") };
+    case "cifrato":
+      return { ...base, kind: "cifrato", modalita: step.modalita, istruzione: step.istruzione, testo: cipherText(step) };
+    case "rebus":
+      return { ...base, kind: "rebus", rebus: step.rebus };
+    case "sfida_frecciette":
+      return { ...base, kind: "sfida_frecciette", soglia: doc.dartsThreshold, testo: step.testo.replace("{SOGLIA}", String(doc.dartsThreshold)) };
+    case "vocale":
+      return {
+        ...base,
+        kind: "vocale",
+        reversedUrl: media(step.n, "reversed"),
+        originalUrl: helpOpen || done ? media(step.n, "original") : null,
+      };
+    case "quiz": {
+      const solved = doc.quizSolved.includes(step.n);
+      return {
+        ...base,
+        kind: "quiz",
+        domanda: step.domanda,
+        opzioni: step.opzioni,
+        eliminated: doc.quizAttempts.filter((a) => a.n === step.n).map((a) => a.option),
+        solved,
+        successo: solved ? step.testo_successo : null,
+      };
+    }
+    case "finale":
+      return { ...base, kind: "finale", testo: step.testo };
+  }
+}
+
+/** Tutto quello che il telefono di una squadra può vedere della caccia, adesso. */
+export function huntMe(teamId: TeamId, steps: HuntStep[], doc: HuntDoc, now: number, media: MediaUrl, winner: TeamId | null): HuntMe {
+  const waiting = now < doc.startAt;
+  const current = steps[doc.step];
+  return {
+    teamId,
+    waiting,
+    startAt: doc.startAt,
+    current: doc.step,
+    steps: waiting ? [] : steps.filter((s) => s.n <= doc.step).map((s) => stepView(s, doc, media)),
+    jollyLeft: doc.jollyLeft,
+    next: winner ? (winner === teamId ? "won" : "lost") : requirement(current, doc),
+    totalSteps: steps.length,
+  };
+}
+
+/** Passa allo step successivo. */
+export function advance(doc: HuntDoc, steps: HuntStep[], now: number): Pick<HuntDoc, "step" | "stepStartedAt" | "completed"> {
+  if (doc.step >= steps.length - 1) throw new Error("Già all'ultimo step");
+  return { step: doc.step + 1, stepStartedAt: now, completed: [...doc.completed, { n: doc.step, at: now }] };
+}
+
+export function newHuntDoc(o: { startAt: number; darts: number; jolly: number; sabotage: string | null }): HuntDoc {
+  return {
+    step: 0,
+    stepStartedAt: o.startAt,
+    startAt: o.startAt,
+    completed: [],
+    jollyLeft: o.jolly,
+    jollyUsed: [],
+    helpShown: [],
+    quizAttempts: [],
+    quizSolved: [],
+    dartsThreshold: o.darts,
+    wrongCodes: 0,
+    codeLockUntil: 0,
+    wrongStreak: 0,
+    sabotage: o.sabotage,
+  };
+}
+
+/** Penalità a caso, evitando se possibile l'ultima già data alla squadra. */
+export function pickPenalty(list: string[], previous: string | undefined, rng: () => number = Math.random): string {
+  const pool = list.length > 1 ? list.filter((p) => p !== previous) : list;
+  return pool[Math.floor(rng() * pool.length)];
+}

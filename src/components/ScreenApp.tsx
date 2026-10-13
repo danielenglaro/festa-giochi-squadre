@@ -1,197 +1,385 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { useSyncExternalStore } from "react";
-import { useEventData } from "@/lib/client/useEventData";
-import { useCountdown } from "@/lib/client/useCountdown";
-import { useResults } from "@/lib/client/useResults";
-import { fmtScore, joinNames } from "@/lib/format";
-import { buildRevealSlides } from "@/lib/results";
-import { eligibleVoters, isJoined } from "@/lib/participants";
-import { namesFor } from "@/lib/scoring";
-import type { EventDoc, Participant, Performance } from "@/lib/types";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CHALLENGES } from "@/config/challenges";
+import { TEAM_IDS, TEAMS } from "@/config/teams";
+import { advantageFor, describeAdvantage } from "@/lib/advantage";
+import { getJson } from "@/lib/client/api";
+import { photoUrlFor } from "@/lib/client/photos";
+import { useEventData, type EventData } from "@/lib/client/useEventData";
+import { useNow } from "@/lib/client/useNow";
+import { fmtDuration } from "@/lib/format";
+import { HUNT_TOTAL_STEPS } from "@/lib/huntTypes";
+import { outfitSlides } from "@/lib/outfitSlides";
+import { teamMembers } from "@/lib/participants";
+import { challengeResult, standings, zeroTeams } from "@/lib/ranking";
+import type { OutfitResults } from "@/lib/server/outfit";
+import type { EventDoc, Participant } from "@/lib/types";
+import { celebrate } from "./celebrate";
 import { NeonTitle } from "./NeonTitle";
-import { RevealSlideView } from "./RevealView";
+import { Avatar, HuntProgress, TeamBars } from "./party";
+import { OutfitRevealSlide } from "./screen/OutfitReveal";
 import { EventGate, Notice } from "./ui";
 
 const noSubscribe = () => () => {};
 
 /** URL d'ingresso per il QR: dipende dal dominio su cui gira l'app, noto solo nel browser. */
-function useJoinUrl(slug: string) {
-  return useSyncExternalStore(noSubscribe, () => `${window.location.origin}/e/${slug}`, () => "");
+function useJoinUrl() {
+  return useSyncExternalStore(noSubscribe, () => `${window.location.origin}/`, () => "");
 }
 
-export default function ScreenApp({ slug }: { slug: string }) {
-  const data = useEventData(slug);
-  const joinUrl = useJoinUrl(slug);
+type Ctx = { event: EventDoc; data: EventData; screenKey: string | null; joinUrl: string };
+
+export default function ScreenApp({ screenKey }: { screenKey: string | null }) {
+  const data = useEventData();
+  const joinUrl = useJoinUrl();
   const event = data.event;
-  const revealing = event?.status === "revealing";
-  const { results } = useResults(slug, revealing);
-  const slides = results ? buildRevealSlides(results) : null;
 
   return (
     <main className="relative flex min-h-screen flex-1 flex-col items-center justify-center overflow-hidden p-10">
       <FullscreenButton />
       <EventGate {...data}>
-        {event &&
-          (revealing ? (
-            slides ? (
-              <div key={event.revealStep} className="flex w-full flex-1 items-center justify-center animate-slide-up">
-                <RevealSlideView slide={slides[Math.min(event.revealStep, slides.length - 1)]} event={event} />
-              </div>
-            ) : (
-              <Notice emoji="🥁" title="Calcolo i risultati…" />
-            )
-          ) : (
-            <LiveView slug={slug} event={event} performances={data.performances} participants={data.participants} joinUrl={joinUrl} />
-          ))}
+        {event && (
+          <>
+            <Scene ctx={{ event, data, screenKey, joinUrl }} />
+            {event.screenMessage && <MessageOverlay text={event.screenMessage} />}
+          </>
+        )}
       </EventGate>
     </main>
   );
 }
 
-function LiveView({
-  slug,
-  event,
-  performances,
-  participants,
-  joinUrl,
-}: {
-  slug: string;
-  event: EventDoc;
-  performances: Performance[];
-  participants: Participant[];
-  joinUrl: string;
-}) {
-  const L = event.settings.labels;
-  const current = performances.find((p) => p.id === event.currentPerformanceId) ?? null;
-  // La TV è sempre accesa: allo scadere del conto alla rovescia fa chiudere il voto anche senza il regista.
-  useCountdown(slug, current);
-  const next = performances.find((p) => p.status === "pending" && p.id !== event.currentPerformanceId);
-
-  if (event.status === "finished") {
-    return (
-      <div className="text-center">
-        <div className="text-[9rem] animate-wiggle">🥁</div>
-        <h1 className="text-7xl font-extrabold">Gara finita!</h1>
-        <p className="mt-4 text-4xl text-muted">Tra poco il verdetto…</p>
-      </div>
-    );
+function Scene({ ctx }: { ctx: Ctx }) {
+  switch (ctx.event.screen ?? ctx.event.phase) {
+    case "arrivi":
+      return <Arrivals ctx={ctx} />;
+    case "outfit":
+      return <OutfitLive ctx={ctx} />;
+    case "squadre":
+      return <Teams ctx={ctx} />;
+    case "sfide":
+      return <ChallengesLive ctx={ctx} />;
+    case "vantaggio":
+      return <AdvantageScene ctx={ctx} />;
+    case "caccia":
+      return <HuntLive ctx={ctx} />;
+    case "finale":
+      return <Winner ctx={ctx} />;
+    case "premiazione":
+      return <Awards ctx={ctx} />;
   }
+}
 
-  if (current?.status === "pending") {
-    return (
-      <>
-        <CornerQr url={joinUrl} />
-        <div className="flex w-full max-w-5xl flex-col items-center gap-8 text-center">
-          <p className="text-3xl font-bold uppercase tracking-[0.3em] text-pink">{L.emoji} Ora sul palco</p>
-          <h1 key={current.id} className="text-9xl font-extrabold leading-tight animate-pop">
-            {joinNames(namesFor(current.performerKeys, participants))}
-          </h1>
-          {current.title && <p className="text-6xl text-cyan animate-slide-up">“{current.title}”</p>}
-          <p className="mt-6 text-3xl text-muted">Il voto si apre alla fine dell&apos;{L.performance} 🎶</p>
-        </div>
-      </>
-    );
-  }
+const photo = (ctx: Ctx, p: Participant) => photoUrlFor(p, ctx.screenKey);
 
-  if (current?.status === "open") {
-    const eligible = eligibleVoters(current.performerKeys, participants);
-    const pct = eligible ? Math.min(100, (current.voteCount / eligible) * 100) : 0;
-    return (
-      <>
-        <CornerQr url={joinUrl} />
-        <div className="flex w-full max-w-5xl flex-col items-center gap-8 text-center">
-          <p className="text-3xl font-bold uppercase tracking-[0.3em] text-yellow animate-pop">🗳️ Votate adesso!</p>
-          <h1 className="text-8xl font-extrabold leading-tight">
-            {joinNames(namesFor(current.performerKeys, participants))}
-          </h1>
-          {current.title && <p className="text-5xl text-cyan">“{current.title}”</p>}
-          <div className="mt-6 w-full max-w-3xl">
-            <div className="h-8 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-r from-pink to-yellow transition-all duration-700" style={{ width: `${pct}%` }} />
-            </div>
-            <p className="mt-3 text-3xl text-muted">
-              <b className="text-ink tabular-nums">{current.voteCount}</b> su {eligible} hanno votato
-              {current.voteCount >= eligible && eligible > 0 && " · tutti! 🎉"}
-            </p>
-          </div>
-        </div>
-      </>
-    );
-  }
+/* ------------------------------- Arrivi ------------------------------- */
 
-  if (current?.status === "closed") {
-    return (
-      <>
-        <CornerQr url={joinUrl} />
-        <div className="flex flex-col items-center gap-6 text-center">
-          <p className="text-3xl uppercase tracking-widest text-muted">Votazione chiusa</p>
-          <h1 className="text-7xl font-extrabold">{joinNames(namesFor(current.performerKeys, participants))}</h1>
-          {current.revealedAvg != null ? (
-            <p className="text-[9rem] font-extrabold leading-none text-yellow animate-pop tabular-nums">{fmtScore(current.revealedAvg)}</p>
-          ) : (
-            <p className="text-4xl text-muted">Il punteggio resta segreto fino alla fine 🤫</p>
-          )}
-          {next && (
-            <p className="mt-8 text-3xl text-muted">
-              Prossimo: <b className="text-ink">{joinNames(namesFor(next.performerKeys, participants))}</b>
-            </p>
-          )}
-        </div>
-      </>
-    );
-  }
-
-  // Lobby (o gara avviata senza esibizione in corso): QR grande e chi è entrato.
+function Arrivals({ ctx }: { ctx: Ctx }) {
+  const people = ctx.data.participants;
+  const inside = people.filter((p) => p.loggedInAt);
+  const withPhoto = [...people.filter((p) => p.photoAt)].sort((a, b) => b.photoAt! - a.photoAt!);
   return (
-    <div className="grid w-full max-w-6xl items-center gap-12 md:grid-cols-[auto_1fr]">
-      <div className="flex flex-col items-center gap-4">
-        <div className="rounded-3xl bg-white p-5 shadow-2xl shadow-pink/30 animate-glow">
-          {joinUrl && <QRCodeSVG value={joinUrl} size={320} />}
-        </div>
-        <p className="text-2xl text-muted">Inquadra e vota!</p>
-        <p className="text-lg text-muted break-all">{joinUrl.replace(/^https?:\/\//, "")}</p>
-      </div>
-      <div className="flex flex-col items-center gap-6 text-center">
-        <NeonTitle title={event.title} edition={event.edition} emoji={L.emoji} size="xl" />
-        {next && event.status === "running" && (
-          <p className="text-3xl text-muted">
-            Prossimo sul palco: <b className="text-ink">{joinNames(namesFor(next.performerKeys, participants))}</b>
-          </p>
+    <div className="grid w-full max-w-7xl grid-cols-[auto_1fr] items-center gap-16">
+      <div className="flex flex-col items-center gap-6">
+        <NeonTitle title={ctx.event.title} edition={ctx.event.edition} size="md" />
+        {ctx.joinUrl && (
+          <div className="rounded-3xl bg-white p-5 animate-glow">
+            <QRCodeSVG value={ctx.joinUrl} size={280} />
+          </div>
         )}
-        <div>
-          <p className="mb-3 text-2xl text-muted">
-            Entrati: <b className="text-ink tabular-nums">{participants.filter(isJoined).length}</b>
-            {participants.some((p) => !isJoined(p)) && <> su {participants.length}</>}
-          </p>
-          <ul className="flex flex-wrap justify-center gap-3">
-            {participants.map((p) =>
-              isJoined(p) ? (
-                <li key={p.key} className="rounded-full bg-card px-5 py-2 text-2xl font-bold animate-pop">
-                  {p.displayName}
-                </li>
-              ) : (
-                <li key={p.key} className="rounded-full border border-dashed border-line px-5 py-2 text-2xl text-muted">
-                  {p.displayName}
-                </li>
-              ),
-            )}
-          </ul>
+        <p className="max-w-sm text-center text-2xl text-muted">Inquadra il QR ed entra con le credenziali che ti ha dato il festeggiato</p>
+        <p className="text-4xl font-extrabold tabular-nums">
+          {inside.length} <span className="text-2xl font-normal text-muted">/ {people.length} dentro</span>
+        </p>
+      </div>
+      <ul className="flex max-h-[85vh] flex-wrap content-start justify-center gap-6 overflow-hidden">
+        {withPhoto.map((p) => (
+          <li key={p.key} className="flex w-40 flex-col items-center gap-2 text-center animate-pop">
+            <Avatar name={p.displayName} src={photo(ctx, p)} size={150} />
+            <span className="w-full truncate text-xl font-bold">{p.displayName}</span>
+            {p.character && <span className="-mt-2 w-full truncate text-lg text-cyan">{p.character}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* --------------------------- Torneo outfit --------------------------- */
+
+function OutfitLive({ ctx }: { ctx: Ctx }) {
+  const voters = ctx.data.participants.filter((p) => p.loggedInAt);
+  const done = voters.filter((p) => p.outfitDoneAt).length;
+  const withPhoto = ctx.data.participants.filter((p) => p.photoAt);
+  const open = ctx.event.outfitVote === "open";
+  return (
+    <div className="flex w-full max-w-6xl flex-col items-center gap-10 text-center">
+      <div className="text-8xl animate-wiggle">👗</div>
+      <h1 className="text-7xl font-extrabold">Il torneo del miglior outfit</h1>
+      <p className="text-4xl text-muted">{open ? "Votate dal telefono: scegliete il vostro preferito, sfida dopo sfida!" : "Il voto è chiuso: la classifica a fine serata 👑"}</p>
+      <div className="w-full max-w-3xl">
+        <div className="h-8 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full rounded-full bg-gradient-to-r from-pink to-yellow transition-all duration-700" style={{ width: `${voters.length ? (done / voters.length) * 100 : 0}%` }} />
         </div>
+        <p className="mt-3 text-3xl font-bold tabular-nums">
+          {done} su {voters.length} hanno scelto il loro campione
+        </p>
+      </div>
+      <ul className="flex flex-wrap justify-center gap-4">
+        {withPhoto.map((p) => (
+          <li key={p.key}>
+            <Avatar name={p.displayName} src={photo(ctx, p)} size={96} ring={p.outfitDoneAt ? "#4dffa6" : undefined} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------- Squadre ------------------------------- */
+
+function Teams({ ctx }: { ctx: Ctx }) {
+  if (!ctx.event.teamsRevealed) {
+    return (
+      <div className="flex flex-col items-center gap-6 text-center">
+        <div className="text-9xl animate-wiggle">🥁</div>
+        <h1 className="text-7xl font-extrabold">Tra poco le squadre…</h1>
+      </div>
+    );
+  }
+  return (
+    <div className="grid w-full max-w-7xl grid-cols-4 gap-6">
+      {TEAM_IDS.map((t, i) => (
+        <section key={t} className="flex flex-col gap-4 rounded-3xl p-5 animate-pop" style={{ background: `${TEAMS[t].color}33`, animationDelay: `${i * 0.5}s` }}>
+          <h2 className="rounded-2xl py-3 text-center text-5xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
+            {TEAMS[t].name}
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {teamMembers(ctx.data.participants, t).map((p) => (
+              <li key={p.key} className="flex items-center gap-3">
+                <Avatar name={p.displayName} src={photo(ctx, p)} size={60} ring={TEAMS[t].color} />
+                <span className="min-w-0 truncate text-2xl font-bold">{p.displayName}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------- Sfide ------------------------------- */
+
+function ChallengesLive({ ctx }: { ctx: Ctx }) {
+  const { event, data } = ctx;
+  const st = standings(event, data.challenges);
+  const ch = CHALLENGES.find((c) => c.id === event.currentChallengeId);
+  const state = data.challenges.find((c) => c.id === ch?.id);
+  const liveHits = ch?.mode === "hits" && state && state.status !== "shown";
+  const hits = { ...zeroTeams(), ...(state?.hits ?? {}) };
+  const hitsOrder = liveHits ? [...TEAM_IDS].sort((a, b) => hits[b] - hits[a]) : [];
+
+  return (
+    <div className="grid w-full max-w-7xl grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-10">
+      <div className="flex flex-col gap-8">
+        {ch && state && (
+          <div key={ch.id} className="animate-slide-up">
+            <p className="text-2xl font-bold uppercase tracking-widest text-muted">
+              Sfida {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length} · {state.status === "shown" ? "si comincia tra poco" : state.status === "running" ? "in corso!" : "finita"}
+            </p>
+            <h1 className="text-7xl font-extrabold">
+              {ch.emoji} {ch.title}
+            </h1>
+            {state.status === "shown" && <p className="mt-4 text-3xl text-muted">{ch.description}</p>}
+          </div>
+        )}
+        {liveHits ? (
+          <TeamBars values={hits} order={hitsOrder} unit="centri" big caption="🎯 Centri" />
+        ) : (
+          <TeamBars values={st.total} order={st.order} big caption="🏆 Classifica" />
+        )}
+      </div>
+      <div className="flex flex-col gap-6">
+        {liveHits && <TeamBars values={st.total} order={st.order} caption="🏆 Classifica" />}
+        <PointsTable ctx={ctx} />
       </div>
     </div>
   );
 }
 
-function CornerQr({ url }: { url: string }) {
-  if (!url) return null;
+function PointsTable({ ctx }: { ctx: Ctx }) {
+  const st = standings(ctx.event, ctx.data.challenges);
   return (
-    <div className="absolute bottom-6 right-6 flex flex-col items-center gap-1 opacity-80">
-      <div className="rounded-xl bg-white p-2">
-        <QRCodeSVG value={url} size={96} />
+    <table className="w-full text-center text-xl">
+      <thead>
+        <tr className="text-muted">
+          <th className="text-left font-normal">Squadra</th>
+          {CHALLENGES.map((c) => (
+            <th key={c.id} className={`font-normal ${c.id === ctx.event.currentChallengeId ? "text-yellow" : ""}`} title={c.title}>
+              {c.emoji}
+            </th>
+          ))}
+          <th className="font-bold">Tot</th>
+        </tr>
+      </thead>
+      <tbody>
+        {st.order.map((t) => (
+          <tr key={t} className="border-t border-line">
+            <td className="py-2 text-left font-bold">
+              <span className="mr-2 inline-block h-3 w-3 rounded-full" style={{ background: TEAMS[t].color }} />
+              {TEAMS[t].name}
+            </td>
+            {CHALLENGES.map((c) => {
+              const state = ctx.data.challenges.find((x) => x.id === c.id);
+              const r = challengeResult(c, state);
+              return (
+                <td key={c.id} className="tabular-nums text-muted">
+                  {state && state.status !== "shown" && (c.mode === "order" ? r.rank[t] : state.status === "done") ? st.byChallenge[c.id][t] : "–"}
+                </td>
+              );
+            })}
+            <td className="font-extrabold tabular-nums">{st.total[t]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/* ------------------------------ Vantaggio ------------------------------ */
+
+function AdvantageScene({ ctx }: { ctx: Ctx }) {
+  const st = standings(ctx.event, ctx.data.challenges);
+  const sab = ctx.event.advantage.sabotage ? ctx.event.sabotage : null;
+  return (
+    <div className="flex w-full max-w-6xl flex-col gap-8">
+      <h1 className="text-center text-6xl font-extrabold">🏆 Classifica finale delle sfide</h1>
+      <ol className="flex flex-col gap-4">
+        {st.order.map((t, i) => (
+          <li key={t} className="flex items-center gap-6 rounded-3xl p-5 animate-slide-up" style={{ background: `${TEAMS[t].color}33`, animationDelay: `${(3 - i) * 0.6}s` }}>
+            <span className="w-20 text-6xl font-extrabold">{i + 1}°</span>
+            <span className="w-56 rounded-2xl py-2 text-center text-4xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
+              {TEAMS[t].name}
+            </span>
+            <span className="w-32 text-4xl font-extrabold tabular-nums">{st.total[t]} pt</span>
+            <span className="flex flex-1 flex-wrap gap-2 text-2xl">
+              {describeAdvantage(advantageFor(i, ctx.event.advantage)).map((d) => (
+                <span key={d} className="rounded-full bg-black/30 px-4 py-1">
+                  {d}
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {sab && (
+        <p className="text-center text-3xl">
+          😈 Sabotaggio contro {TEAMS[sab.target].article}: {sab.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------- Caccia ------------------------------- */
+
+function HuntLive({ ctx }: { ctx: Ctx }) {
+  const { event, data } = ctx;
+  const now = useNow(true, 1000);
+  const total = HUNT_TOTAL_STEPS;
+  return (
+    <div className="grid w-full max-w-7xl grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-12">
+      <div className="flex flex-col gap-8">
+        <div className="flex items-baseline justify-between">
+          <h1 className="text-6xl font-extrabold">🗺️ Caccia al tesoro</h1>
+          {event.huntStartedAt && <span className="text-6xl font-extrabold tabular-nums">{fmtDuration((event.huntEndedAt ?? now) - event.huntStartedAt)}</span>}
+        </div>
+        {TEAM_IDS.map((t) => {
+          const h = data.hunt.find((x) => x.teamId === t);
+          const done = h ? (event.winnerTeam === t ? total : h.step) : 0;
+          return (
+            <HuntProgress key={t} teamId={t} done={done} total={total} big>
+              {h && now < h.startAt && <span className="text-2xl text-muted">Parte tra {fmtDuration(h.startAt - now)}</span>}
+            </HuntProgress>
+          );
+        })}
       </div>
-      <span className="text-sm text-muted">Entra anche tu</span>
+      <Feed ctx={ctx} />
+    </div>
+  );
+}
+
+function Feed({ ctx }: { ctx: Ctx }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {ctx.data.feed.slice(0, 7).map((f, i) => (
+        <li
+          key={f.id}
+          className={`rounded-2xl px-5 py-3 animate-slide-up ${i === 0 ? "text-3xl font-bold" : "text-xl text-muted"}`}
+          style={{ background: f.teamId ? `${TEAMS[f.teamId].color}${i === 0 ? "55" : "26"}` : "rgb(255 255 255 / 0.05)" }}
+        >
+          {f.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* ------------------------------- Finale ------------------------------- */
+
+function Winner({ ctx }: { ctx: Ctx }) {
+  const w = ctx.event.winnerTeam;
+  useEffect(() => {
+    if (w) celebrate([TEAMS[w].color, "#ffffff", "#ffd23f"], 5000);
+  }, [w]);
+  if (!w) return <Notice emoji="🏁" title="La caccia è finita" />;
+  const team = TEAMS[w];
+  return (
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-8 text-center" style={{ background: `radial-gradient(circle, ${team.color}, var(--color-night) 80%)` }}>
+      <div className="text-[10rem] leading-none animate-wiggle">🏆</div>
+      <p className="text-5xl font-bold">Il tesoro è stato trovato da…</p>
+      <h1 className="text-[9rem] font-extrabold leading-none animate-pop">{team.article}!</h1>
+      <ul className="flex max-w-6xl flex-wrap justify-center gap-6">
+        {teamMembers(ctx.data.participants, w).map((p) => (
+          <li key={p.key} className="flex flex-col items-center gap-2">
+            <Avatar name={p.displayName} src={photo(ctx, p)} size={110} ring="#ffffff" />
+            <span className="text-2xl font-bold">{p.displayName}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ----------------------------- Premiazione ----------------------------- */
+
+function Awards({ ctx }: { ctx: Ctx }) {
+  const [results, setResults] = useState<OutfitResults | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    getJson<OutfitResults>(`/api/outfit/results${ctx.screenKey ? `?k=${ctx.screenKey}` : ""}`)
+      .then(setResults)
+      .catch((e) => setError((e as Error).message));
+  }, [ctx.screenKey]);
+  if (error) return <Notice emoji="🔒" title="Classifica non disponibile">{error} — apri la TV dal link della regia.</Notice>;
+  if (!results) return <Notice emoji="🥁" title="Calcolo i risultati…" />;
+  const slides = outfitSlides(results);
+  const step = Math.min(ctx.event.revealStep, slides.length - 1);
+  return (
+    <div key={step} className="flex w-full flex-1 items-center justify-center animate-slide-up">
+      <OutfitRevealSlide slide={slides[step]} />
+    </div>
+  );
+}
+
+/* ------------------------------- Varie ------------------------------- */
+
+function MessageOverlay({ text }: { text: string }) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-night/95 p-16">
+      <p className="text-center text-8xl font-extrabold leading-tight animate-pop">{text}</p>
     </div>
   );
 }
@@ -200,7 +388,7 @@ function FullscreenButton() {
   return (
     <button
       onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-      className="absolute right-4 top-4 rounded-xl bg-white/5 px-3 py-2 text-sm text-muted opacity-40 hover:opacity-100"
+      className="absolute right-4 top-4 z-50 rounded-xl bg-white/5 px-3 py-2 text-sm text-muted opacity-40 hover:opacity-100"
     >
       ⛶ Schermo intero
     </button>

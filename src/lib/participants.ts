@@ -1,10 +1,6 @@
+import { TEAM_IDS, type TeamId } from "../config/teams";
 import { nameKey } from "./names";
-import type { Participant, ParticipantDoc } from "./types";
-
-/** È entrato dal proprio telefono? (i partecipanti creati prima della lista invitati contano come entrati) */
-export function isJoined(p: Pick<ParticipantDoc, "joinedAt">): boolean {
-  return p.joinedAt !== null;
-}
+import type { Participant } from "./types";
 
 /** Nomi della lista che iniziano con quanto scritto finora ("ma" → "Mario", "Maria"; "mario r" → "Mario Rossi"). */
 export function matchParticipants(query: string, participants: Participant[], limit = 8): Participant[] {
@@ -13,14 +9,36 @@ export function matchParticipants(query: string, participants: Participant[], li
   return participants.filter((p) => p.key.startsWith(q)).slice(0, limit);
 }
 
-/** Titolo proposto per un'esibizione: la canzone in lista, se tutti gli esibenti scelti ne hanno una sola in comune. */
-export function suggestTitle(performerKeys: string[], participants: Participant[]): string {
-  const byKey = new Map(participants.map((p) => [p.key, p]));
-  const songs = new Set(performerKeys.map((k) => byKey.get(k)?.song?.trim()).filter((s): s is string => !!s));
-  return songs.size === 1 ? [...songs][0] : "";
+export const byName = (a: Pick<Participant, "displayName">, b: Pick<Participant, "displayName">) =>
+  a.displayName.localeCompare(b.displayName, "it");
+
+export function teamMembers(participants: Participant[], teamId: TeamId): Participant[] {
+  return participants.filter((p) => p.teamId === teamId).sort(byName);
 }
 
-/** Quante persone possono votare un'esibizione: chi è entrato dal telefono, esclusi gli esibenti. */
-export function eligibleVoters(performerKeys: string[], participants: Participant[]): number {
-  return participants.filter((p) => isJoined(p) && !performerKeys.includes(p.key)).length;
+/**
+ * Distribuisce le persone senza squadra (o tutte, con `all`) tenendo le squadre il più possibile pari.
+ * Restituisce le nuove assegnazioni chiave → squadra.
+ */
+export function balanceTeams(participants: Participant[], all: boolean, rng: () => number = Math.random): Record<string, TeamId> {
+  const counts = Object.fromEntries(TEAM_IDS.map((t) => [t, 0])) as Record<TeamId, number>;
+  const toPlace: Participant[] = [];
+  for (const p of participants) {
+    if (!all && p.teamId) counts[p.teamId]++;
+    else toPlace.push(p);
+  }
+  const shuffled = [...toPlace];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const result: Record<string, TeamId> = {};
+  for (const p of shuffled) {
+    const min = Math.min(...TEAM_IDS.map((t) => counts[t]));
+    const candidates = TEAM_IDS.filter((t) => counts[t] === min);
+    const team = candidates[Math.floor(rng() * candidates.length)];
+    counts[team]++;
+    result[p.key] = team;
+  }
+  return result;
 }

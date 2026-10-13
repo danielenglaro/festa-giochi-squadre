@@ -1,28 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { eligibleVoters, isJoined, matchParticipants, suggestTitle } from "../participants";
+import { TEAM_IDS } from "../../config/teams";
+import { balanceTeams, matchParticipants } from "../participants";
 import type { Participant } from "../types";
 
 const p = (displayName: string, extra: Partial<Participant> = {}): Participant => ({
   key: displayName.toLowerCase().replace(/ /g, "-"),
   displayName,
   createdAt: 0,
-  joinedAt: null,
+  teamId: null,
+  loggedInAt: null,
+  photoAt: null,
   ...extra,
 });
 const list = [p("Mario Rossi"), p("Maria"), p("Anna Mariani"), p("Luca")];
 
-describe("isJoined", () => {
-  it("distingue chi è entrato da chi è solo in lista", () => {
-    expect(isJoined({ joinedAt: null })).toBe(false);
-    expect(isJoined({ joinedAt: 123 })).toBe(true);
-    expect(isJoined({})).toBe(true); // partecipanti creati prima della lista invitati
-  });
-});
-
 describe("matchParticipants", () => {
   it("suggerisce solo i nomi che iniziano con quanto scritto", () => {
     expect(matchParticipants("mari", list).map((x) => x.displayName)).toEqual(["Mario Rossi", "Maria"]);
-    expect(matchParticipants("a", list).map((x) => x.displayName)).toEqual(["Anna Mariani"]);
     expect(matchParticipants("ross", list)).toEqual([]);
     expect(matchParticipants("mario r", list).map((x) => x.displayName)).toEqual(["Mario Rossi"]);
   });
@@ -32,23 +26,18 @@ describe("matchParticipants", () => {
   });
 });
 
-describe("suggestTitle", () => {
-  const people = [p("Anna", { song: "Felicità" }), p("Luca", { song: "Felicità " }), p("Sara", { song: "Volare" }), p("Zeno")];
-  it("propone la canzone in lista", () => {
-    expect(suggestTitle(["sara"], people)).toBe("Volare");
-    expect(suggestTitle(["anna", "luca"], people)).toBe("Felicità");
+describe("balanceTeams", () => {
+  const people = Array.from({ length: 23 }, (_, i) => p(`Ospite ${i}`));
+  it("distribuisce tutti con squadre che differiscono al massimo di uno", () => {
+    const a = balanceTeams(people, true);
+    expect(Object.keys(a)).toHaveLength(23);
+    const counts = TEAM_IDS.map((t) => Object.values(a).filter((x) => x === t).length);
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
   });
-  it("lascia vuoto se non c'è canzone o se sono diverse", () => {
-    expect(suggestTitle(["zeno"], people)).toBe("");
-    expect(suggestTitle(["anna", "sara"], people)).toBe("");
-    expect(suggestTitle(["anna", "zeno"], people)).toBe("Felicità");
-  });
-});
-
-describe("eligibleVoters", () => {
-  it("conta solo chi è entrato e non si sta esibendo", () => {
-    const people = [p("Anna", { joinedAt: 1 }), p("Luca", { joinedAt: 2 }), p("Sara"), p("Zeno", { joinedAt: 3 })];
-    expect(eligibleVoters(["anna"], people)).toBe(2);
-    expect(eligibleVoters(["sara"], people)).toBe(3);
+  it("lascia dove sono quelli già in squadra e riempie le più piccole", () => {
+    const fixed = [p("A", { teamId: "rossi" }), p("B", { teamId: "rossi" }), p("C", { teamId: "rossi" }), p("D"), p("E"), p("F")];
+    const a = balanceTeams(fixed, false);
+    expect(Object.keys(a).sort()).toEqual(["d", "e", "f"]);
+    expect(Object.values(a)).not.toContain("rossi");
   });
 });

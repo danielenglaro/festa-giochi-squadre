@@ -1,29 +1,34 @@
 /**
- * Crea (o azzera) un evento.
- *   npm run seed -- <slug> "<Titolo>" [--edition=2026] [--reset] [--demo]
- * --reset  cancella partecipanti, esibizioni e voti esistenti
+ * Crea (o azzera) la festa nel database.
+ *   npm run seed -- [--title="Ho sbagliato evento"] [--edition=2026] [--reset] [--demo]
+ * --reset    cancella tutto quello che c'è (ospiti, password, foto, sfide, caccia, tornei); tiene codici e media
  * --edition  riga piccola sotto il titolo (es. l'anno)
- * --demo     aggiunge una lista invitati di prova (utile con l'emulatore)
+ * --demo     aggiunge ospiti di prova con password "demo" + numero e squadre (utile con l'emulatore)
+ * I codici dei foglietti vengono generati la prima volta e poi non cambiano più (si rigenerano dalla regia).
  */
-import { defaultEvent } from "../src/config/defaultEvent";
+import { EVENT_ID, defaultEvent } from "../src/config/defaultEvent";
+import { TEAM_IDS, allSlipIds } from "../src/config/teams";
+import { generateCodes } from "../src/lib/codes";
 import { adminDb } from "../src/lib/firebase/admin";
+import { nameKey } from "../src/lib/names";
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
-const [slug, title] = args.filter((a) => !a.startsWith("--"));
-const edition = args.find((a) => a.startsWith("--edition="))?.slice("--edition=".length);
+const value = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const title = value("title");
+const edition = value("edition");
 
-if (!slug || !/^[a-z0-9-]{3,40}$/.test(slug)) {
-  console.error('Uso: npm run seed -- <slug> "<Titolo>" [--reset] [--demo]   (slug: minuscole, numeri e trattini)');
-  process.exit(1);
-}
+const DEMO = [
+  "Mario Rossi", "Anna Bianchi", "Luca Verdi", "Sara Neri", "Marco Gallo", "Giulia Costa",
+  "Paolo Greco", "Elena Fontana", "Davide Conti", "Chiara Rizzo", "Andrea Moretti", "Francesca Barbieri",
+];
 
 async function main() {
   const db = adminDb();
-  const ev = db.collection("events").doc(slug);
+  const ev = db.collection("events").doc(EVENT_ID);
 
   if (flags.has("--reset")) {
-    for (const sub of ["participants", "performances", "votes"]) {
+    for (const sub of ["participants", "challenges", "hunt", "feed", "credentials", "photos", "outfitBrackets"]) {
       const snap = await ev.collection(sub).get();
       await Promise.all(snap.docs.map((d) => d.ref.delete()));
     }
@@ -32,28 +37,27 @@ async function main() {
   await ev.set(
     existing.exists && !flags.has("--reset")
       ? { ...defaultEvent(title ?? existing.data()!.title), ...existing.data(), ...(title ? { title } : {}), ...(edition ? { edition } : {}) }
-      : { ...defaultEvent(title ?? "Karaoke Party"), ...(edition ? { edition } : {}) },
+      : { ...defaultEvent(title ?? "Ho sbagliato evento"), ...(edition ? { edition } : {}) },
   );
 
+  const codes = ev.collection("private").doc("codes");
+  if (!(await codes.get()).exists) await codes.set(generateCodes(allSlipIds()));
+
   if (flags.has("--demo")) {
-    // Lista invitati di prova: alcuni già "entrati", altri no; qualcuno ha già la sua canzone.
-    const guests: [string, string, boolean][] = [
-      ["Beppe", "Volare", true],
-      ["Anna", "Felicità", true],
-      ["Luca", "Vita spericolata", true],
-      ["Sara", "", true],
-      ["Marco", "Felicità", false],
-      ["Giulia", "", false],
-    ];
-    for (const [i, [n, song, joined]] of guests.entries()) {
-      const now = Date.now() + i;
-      await ev
-        .collection("participants")
-        .doc(n.toLowerCase())
-        .set({ displayName: n, createdAt: now, joinedAt: joined ? now : null, ...(song ? { song } : {}) });
+    for (const [i, name] of DEMO.entries()) {
+      const key = nameKey(name);
+      await ev.collection("participants").doc(key).set({
+        displayName: name,
+        createdAt: Date.now() + i,
+        teamId: TEAM_IDS[i % TEAM_IDS.length],
+        loggedInAt: null,
+        photoAt: null,
+      });
+      await ev.collection("credentials").doc(key).set({ password: `demo${i + 1}` });
     }
+    console.log(`👥 ${DEMO.length} ospiti di prova: password demo1…demo${DEMO.length} (es. "${DEMO[0]}" / demo1)`);
   }
-  console.log(`✅ Evento "${slug}" pronto. Partecipanti: /e/${slug}  ·  TV: /e/${slug}/screen  ·  Regista: /e/${slug}/admin`);
+  console.log("✅ Festa pronta. Ospiti: /  ·  Regia: /admin (apri la TV da lì)");
 }
 
 main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

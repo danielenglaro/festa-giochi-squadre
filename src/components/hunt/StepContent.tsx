@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import type { StepView } from "@/lib/huntTypes";
+
+/** Il contenuto di uno step della caccia, nel suo formato (indovinello in versi, rebus enorme, cifrato…). */
+export function StepContent({ step, compact = false }: { step: StepView; compact?: boolean }) {
+  switch (step.kind) {
+    case "indovinello":
+      return <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>;
+
+    case "foto_zoom":
+      return (
+        <div className="flex flex-col gap-3">
+          {step.imageUrl ? <ZoomImage src={step.imageUrl} /> : <Missing what="La foto" />}
+          <p className="text-center text-lg">{step.didascalia}</p>
+        </div>
+      );
+
+    case "cifrato":
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-center text-muted">{step.istruzione}</p>
+          <p
+            className={`break-words rounded-2xl bg-black/30 p-4 text-center font-mono font-bold leading-snug tracking-wider ${compact ? "text-lg" : "text-2xl"}`}
+            style={step.modalita === "specchio" ? { transform: "scaleX(-1)" } : undefined}
+          >
+            {step.testo}
+          </p>
+        </div>
+      );
+
+    case "rebus":
+      return <p className={`text-center font-extrabold leading-tight ${compact ? "text-3xl" : "text-6xl"}`}>{step.rebus}</p>;
+
+    case "sfida_frecciette":
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <p className="whitespace-pre-line text-center text-lg">{step.testo}</p>
+          <div className="flex flex-col items-center rounded-3xl border-4 border-yellow px-8 py-3">
+            <span className="text-sm font-bold uppercase tracking-widest text-yellow">La vostra soglia</span>
+            <span className="text-6xl font-extrabold tabular-nums">🎯 {step.soglia}</span>
+          </div>
+        </div>
+      );
+
+    case "vocale":
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-center text-lg">Ascoltate bene questo messaggio… 🎧</p>
+          {step.reversedUrl ? <audio controls src={step.reversedUrl} className="w-full" /> : <Missing what="Il vocale" />}
+          {step.originalUrl && (
+            <div className="rounded-2xl bg-white/5 p-3">
+              <p className="mb-2 text-sm font-bold">Il messaggio originale:</p>
+              <audio controls src={step.originalUrl} className="w-full" />
+            </div>
+          )}
+        </div>
+      );
+
+    case "quiz":
+      return (
+        <div className="flex flex-col gap-2">
+          <p className="text-center text-xl font-bold">{step.domanda}</p>
+          {step.successo && <p className="rounded-2xl bg-green/15 p-4 text-center text-lg text-green">{step.successo}</p>}
+        </div>
+      );
+
+    case "finale":
+      return <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>;
+  }
+}
+
+function Missing({ what }: { what: string }) {
+  return <p className="rounded-2xl bg-white/5 p-4 text-center text-muted">{what} non è ancora pronto: chiedete al festeggiato!</p>;
+}
+
+/** Foto ingrandibile: toccandola si apre a tutto schermo e si può zoomare. */
+function ZoomImage({ src }: { src: string }) {
+  const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="relative overflow-hidden rounded-2xl">
+        {/* eslint-disable-next-line @next/next/no-img-element -- immagine protetta servita dalle nostre API */}
+        <img src={src} alt="Dettaglio da riconoscere" className="max-h-[50vh] w-full object-cover" />
+        <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1 text-sm">🔍 Ingrandisci</span>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black">
+          <div className="flex items-center justify-between p-3">
+            <div className="flex gap-2">
+              <button onClick={() => setZoom((z) => Math.max(1, z - 0.5))} className="rounded-xl bg-white/10 px-4 py-2 text-xl">−</button>
+              <button onClick={() => setZoom((z) => Math.min(5, z + 0.5))} className="rounded-xl bg-white/10 px-4 py-2 text-xl">+</button>
+            </div>
+            <button onClick={() => (setOpen(false), setZoom(1))} className="rounded-xl bg-white/10 px-4 py-2">Chiudi ✕</button>
+          </div>
+          <div className="flex-1 overflow-auto" style={{ touchAction: "pan-x pan-y pinch-zoom" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- immagine protetta servita dalle nostre API */}
+            <img src={src} alt="Dettaglio da riconoscere" style={{ width: `${zoom * 100}%`, maxWidth: "none" }} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export const STEP_TITLE: Record<StepView["kind"], string> = {
+  indovinello: "🧩 Indovinello",
+  foto_zoom: "🔍 Foto misteriosa",
+  cifrato: "🔐 Messaggio cifrato",
+  rebus: "🤔 Rebus",
+  sfida_frecciette: "🎯 Sfida delle frecciette",
+  vocale: "🎧 Messaggio vocale",
+  quiz: "❓ Quiz",
+  finale: "🏁 Ultimo indizio",
+};

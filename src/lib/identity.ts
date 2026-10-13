@@ -2,51 +2,74 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { nameKey } from "./names";
 
-// Unico punto che decide "chi sei". Oggi l'identità è il nome (normalizzato) e il regista
-// è chi scrive il nome segreto ADMIN_SECRET. Per passare al login Google basta cambiare
-// questo modulo: la chiave diventa l'uid di Firebase Auth e l'admin una lista di email.
+// Unico punto che decide "chi sei".
+// - Ospite: entra con Nome Cognome + password data dal regista; poi un cookie firmato lo ricorda.
+// - Regista: scrive il nome segreto ADMIN_SECRET al posto del nome.
+// - TV: il link aperto dalla regia porta una chiave che permette di vedere le foto.
 
 export const ADMIN_COOKIE = "pf_admin";
-const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 48; // 48 ore: basta per la festa
+export const GUEST_COOKIE = "pf_guest";
+const COOKIE_MAX_AGE = 60 * 60 * 48; // 48 ore: basta per la festa
 
-function adminSecret(): string {
+function secret(): string {
   const s = process.env.ADMIN_SECRET;
   if (!s || nameKey(s).length < 6) throw new Error("ADMIN_SECRET mancante o troppo corto (min 6 caratteri)");
   return s;
 }
 
-/** Il nome inserito è il nome segreto del regista? (confronto sulla chiave: maiuscole e spazi non contano) */
+const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("hex");
+
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+const cookie = (name: string, value: string) => ({
+  name,
+  value,
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: COOKIE_MAX_AGE,
+});
+
+/* ------------------------------ Regista ------------------------------ */
+
+/** Il nome inserito è il nome segreto del regista? (maiuscole e spazi non contano) */
 export function isAdminName(rawName: string): boolean {
-  const a = Buffer.from(nameKey(rawName));
-  const b = Buffer.from(nameKey(adminSecret()));
-  return a.length === b.length && timingSafeEqual(a, b);
+  return safeEqual(nameKey(rawName), nameKey(secret()));
 }
 
-function adminToken(): string {
-  return createHmac("sha256", adminSecret()).update("punteggi-festa-admin-v1").digest("hex");
-}
-
-export function adminCookie() {
-  return {
-    name: ADMIN_COOKIE,
-    value: adminToken(),
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: ADMIN_COOKIE_MAX_AGE,
-  };
-}
+const adminToken = () => sign("punteggi-festa-admin-v1");
+export const adminCookie = () => cookie(ADMIN_COOKIE, adminToken());
 
 export function isAdminRequest(req: NextRequest): boolean {
   const value = req.cookies.get(ADMIN_COOKIE)?.value;
-  if (!value) return false;
-  const a = Buffer.from(value);
-  const b = Buffer.from(adminToken());
-  return a.length === b.length && timingSafeEqual(a, b);
+  return !!value && safeEqual(value, adminToken());
 }
 
-/** Chiave del partecipante che fa la richiesta, a partire dal nome inviato dal telefono. */
-export function participantKeyFrom(body: { name?: unknown }): string {
-  return typeof body.name === "string" ? nameKey(body.name) : "";
+/* ------------------------------ Ospiti ------------------------------ */
+
+export const guestCookie = (slug: string, key: string) => cookie(GUEST_COOKIE, `${slug}:${key}.${sign(`guest:${slug}:${key}`)}`);
+
+/** Chiave dell'ospite autenticato dal cookie, o null. */
+export function guestKeyFrom(req: NextRequest, slug: string): string | null {
+  const value = req.cookies.get(GUEST_COOKIE)?.value;
+  if (!value) return null;
+  const dot = value.lastIndexOf(".");
+  const [s, key] = value.slice(0, dot).split(":");
+  if (s !== slug || !key) return null;
+  return safeEqual(value.slice(dot + 1), sign(`guest:${slug}:${key}`)) ? key : null;
+}
+
+/* -------------------------------- TV -------------------------------- */
+
+/** Chiave del link della TV: serve solo a mostrare le foto degli ospiti. */
+export const screenKey = (slug: string) => sign(`screen:${slug}`).slice(0, 24);
+
+export function isScreenRequest(req: NextRequest, slug: string): boolean {
+  const k = req.nextUrl.searchParams.get("k");
+  return !!k && safeEqual(k, screenKey(slug));
 }

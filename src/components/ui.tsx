@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
-    <main className={`mx-auto w-full flex-1 px-4 py-6 ${wide ? "max-w-5xl" : "max-w-md"} flex flex-col gap-4`}>
+    <main className={`mx-auto w-full flex-1 px-4 py-6 ${wide ? "max-w-6xl" : "max-w-md"} flex flex-col gap-4`}>
       {children}
     </main>
   );
@@ -75,4 +75,19 @@ export function EventGate({
   if (loading) return <Spinner />;
   if (notFound) return <Notice emoji="🤷" title="Evento non trovato">Controlla il link o il QR code.</Notice>;
   return <>{children}</>;
+}
+
+export const inputClass = "rounded-2xl border border-line bg-night px-4 py-3 outline-none focus:border-pink";
+
+/** Riquadro richiudibile (pannelli secondari della regia). */
+export function Collapsible({ title, children, open = false }: { title: ReactNode; children: ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="group rounded-3xl border border-line bg-card/80 p-5 shadow-xl shadow-black/20">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-extrabold">
+        {title}
+        <span className="text-muted transition group-open:rotate-180">▾</span>
+      </summary>
+      <div className="mt-4">{children}</div>
+    </details>
+  );
 }

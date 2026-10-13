@@ -81,6 +81,11 @@ body {
 }
 .animate-countdown { animation: countdown-pulse 1s ease-in-out infinite; }
 
+/* Pagina dei foglietti: si stampa su fondo bianco. */
+@media print {
+  body { background: #fff !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neon-flicker, .neon-flicker-once, .animate-countdown { animation: none; }
   .animate-pop, .animate-slide-up, .animate-wiggle, .animate-glow { animation: none; }

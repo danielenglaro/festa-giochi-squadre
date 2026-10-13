@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { HUNT } from "../../config/hunt";
+import { TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
+import { ADVANTAGE_TABLE, NO_ADVANTAGE, advantageFor } from "../advantage";
+import { checkCode, generateCodes } from "../codes";
+import { advance, cipherText, foundSlips, huntMe, newHuntDoc, pickPenalty, requirement } from "../hunt";
+import { HUNT_TOTAL_STEPS } from "../huntTypes";
+import { generatePassword, normalizePassword } from "../passwords";
+
+const media = () => "/media";
+
+describe("contenuti della caccia", () => {
+  it.each(TEAM_IDS)("%s: 8 step, foglietti in ordine, frecciette seguite dal vocale, finale in fondo", (t) => {
+    const steps = HUNT[t];
+    expect(steps).toHaveLength(HUNT_TOTAL_STEPS);
+    steps.forEach((s, i) => expect(s.n).toBe(i));
+    expect(steps.filter((s) => s.foglietto).map((s) => s.foglietto)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `${TEAMS[t].prefix}${n}`));
+    const darts = steps.findIndex((s) => s.tipo === "sfida_frecciette");
+    expect(steps[darts + 1].tipo).toBe("vocale");
+    expect(steps.at(-1)!.tipo).toBe("finale");
+    for (const s of steps) if (s.tipo === "quiz") expect(s.opzioni).toContain(s.corretta);
+    for (const s of steps) if (s.foglietto) expect(s.zona).toBeTruthy();
+  });
+  it("le frecciette cadono in step diversi per ogni squadra", () => {
+    const at = TEAM_IDS.map((t) => HUNT[t].findIndex((s) => s.tipo === "sfida_frecciette"));
+    expect(new Set(at).size).toBe(4);
+  });
+});
+
+describe("cifrati", () => {
+  it("inverso: genera il testo al contrario", () => {
+    expect(cipherText({ n: 0, tipo: "cifrato", nascondiglio: "", foglietto: null, modalita: "inverso", istruzione: "", testo_chiaro: "CON LA BARCA" })).toBe(
+      "ACRAB AL NOC",
+    );
+  });
+});
+
+describe("codici dei foglietti", () => {
+  const codes = generateCodes(allSlipIds());
+  it("24 codici diversi da 4 cifre", () => {
+    const values = Object.values(codes);
+    expect(values).toHaveLength(24);
+    expect(new Set(values).size).toBe(24);
+    values.forEach((c) => expect(c).toMatch(/^\d{4}$/));
+  });
+  it("riconosce giusto, altra squadra, già usato e tappa successiva", () => {
+    expect(checkCode(codes.R2, "R", "R2", 1, codes)).toBe("ok");
+    expect(checkCode(` ${codes.R2.slice(0, 2)} ${codes.R2.slice(2)} `, "R", "R2", 1, codes)).toBe("ok");
+    expect(checkCode(codes.B2, "R", "R2", 1, codes)).toBe("other-team");
+    expect(checkCode(codes.R1, "R", "R2", 1, codes)).toBe("used");
+    expect(checkCode(codes.R5, "R", "R2", 1, codes)).toBe("later");
+    expect(checkCode("xxxx", "R", "R2", 1, codes)).toBe("wrong");
+  });
+  it("durante le frecciette nessun codice sblocca", () => {
+    expect(checkCode(codes.R3, "R", null, 2, codes)).toBe("later");
+  });
+});
+
+describe("avanzamento", () => {
+  const steps = HUNT.rossi;
+  it("partenza ritardata: niente indizi prima del via", () => {
+    const doc = newHuntDoc({ startAt: 10_000, darts: 80, jolly: 2, sabotage: null });
+    expect(huntMe("rossi", steps, doc, 5_000, media, null)).toMatchObject({ waiting: true, steps: [] });
+    const me = huntMe("rossi", steps, doc, 10_000, media, null);
+    expect(me.waiting).toBe(false);
+    expect(me.steps).toHaveLength(1);
+    expect(me.next).toBe("code");
+  });
+  it("mostra la soglia della squadra e mai soluzioni o nascondigli", () => {
+    let doc = newHuntDoc({ startAt: 0, darts: 80, jolly: 0, sabotage: null });
+    doc = { ...doc, ...advance(doc, steps, 1) };
+    doc = { ...doc, ...advance(doc, steps, 2) };
+    const me = huntMe("rossi", steps, doc, 3, media, null);
+    expect(me.next).toBe("darts");
+    expect(me.steps.at(-1)).toMatchObject({ kind: "sfida_frecciette", soglia: 80 });
+    const json = JSON.stringify(me);
+    expect(json).toContain("80 punti");
+    expect(json).not.toContain("Cabinato");
+    expect(json).not.toContain("Forno");
+    expect(foundSlips(steps, doc)).toBe(2);
+  });
+  it("quiz: le opzioni sbagliate spariscono, la giusta sblocca il testo di successo", () => {
+    const quiz = steps.find((s) => s.tipo === "quiz")!;
+    const doc = {
+      ...newHuntDoc({ startAt: 0, darts: 100, jolly: 0, sabotage: null }),
+      step: quiz.n,
+      quizAttempts: [{ n: quiz.n, option: "72", penalty: "x", at: 1 }],
+    };
+    expect(requirement(quiz, doc)).toBe("quiz");
+    const view = huntMe("rossi", steps, doc, 1, media, null).steps.at(-1)!;
+    expect(view).toMatchObject({ kind: "quiz", eliminated: ["72"], solved: false, successo: null });
+    const solved = { ...doc, quizSolved: [quiz.n] };
+    expect(requirement(quiz, solved)).toBe("code");
+    expect(huntMe("rossi", steps, solved, 1, media, null).steps.at(-1)).toMatchObject({ solved: true });
+  });
+  it("il vocale originale arriva solo con l'aiuto", () => {
+    const vocale = steps.find((s) => s.tipo === "vocale")!;
+    const doc = { ...newHuntDoc({ startAt: 0, darts: 100, jolly: 0, sabotage: null }), step: vocale.n };
+    expect(huntMe("rossi", steps, doc, 1, media, null).steps.at(-1)).toMatchObject({ originalUrl: null, help: null });
+    const helped = { ...doc, helpShown: [vocale.n] };
+    expect(huntMe("rossi", steps, helped, 1, media, null).steps.at(-1)).toMatchObject({ originalUrl: "/media" });
+  });
+  it("vincitore e sconfitti", () => {
+    const doc = newHuntDoc({ startAt: 0, darts: 100, jolly: 0, sabotage: null });
+    expect(huntMe("rossi", steps, doc, 1, media, "rossi").next).toBe("won");
+    expect(huntMe("rossi", steps, doc, 1, media, "blu").next).toBe("lost");
+  });
+  it("le penalità non si ripetono di fila", () => {
+    const list = ["a", "b", "c"];
+    for (let i = 0; i < 20; i++) expect(pickPenalty(list, "a")).not.toBe("a");
+  });
+});
+
+describe("vantaggio", () => {
+  it("senza opzioni: soglia 100, nessun ritardo, nessun jolly", () => {
+    expect(advantageFor(0, NO_ADVANTAGE)).toEqual({ darts: 100, delayMinutes: 0, jolly: 0, canSabotage: false });
+  });
+  it("graduato per posizione", () => {
+    const all = { darts: true, stagger: true, jolly: true, sabotage: true };
+    expect(advantageFor(0, all)).toEqual({ darts: 60, delayMinutes: 0, jolly: 3, canSabotage: true });
+    expect(advantageFor(3, all)).toEqual({ darts: ADVANTAGE_TABLE.darts[3], delayMinutes: 3, jolly: 0, canSabotage: false });
+  });
+});
+
+describe("password", () => {
+  it("parola + 2 cifre, senza doppioni", () => {
+    const taken = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      const pwd = generatePassword(Math.random, taken);
+      expect(pwd).toMatch(/^[a-z]+\d{2}$/);
+      expect(taken.has(pwd)).toBe(false);
+      taken.add(pwd);
+    }
+  });
+  it("maiuscole e spazi non contano", () => {
+    expect(normalizePassword(" Gatto 42 ")).toBe("gatto42");
+  });
+});

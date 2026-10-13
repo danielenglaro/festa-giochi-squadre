@@ -1,19 +1,25 @@
-import { round1 } from "./scoring";
-
 /** "Anna" · "Anna e Luca" · "Anna, Luca e Sara" */
 export function joinNames(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
 }
 
-/** 7.25 → "7,3" */
-export function fmtScore(x: number): string {
-  return round1(x).toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** 125000 → "2:05"; oltre l'ora "1:02:05". */
+export function fmtDuration(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
-const FACES = ["😖", "😬", "😕", "😐", "🙂", "😊", "😄", "😍", "🤩", "🔥"];
+/** 0.784 → "78%" */
+export const fmtPercent = (x: number) => `${Math.round(x * 100)}%`;
 
-/** Faccina di reazione per un voto, scalata sull'intervallo del voto. */
-export function scoreEmoji(score: number, min: number, max: number): string {
-  const t = max === min ? 1 : (score - min) / (max - min);
-  return FACES[Math.round(t * (FACES.length - 1))];
-}
+/** "Mario Rossi" → "MR" (al posto della foto mancante). */
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");

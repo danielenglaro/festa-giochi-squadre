@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-/** Ora corrente che si aggiorna 4 volte al secondo, solo mentre `active` è vero (per i conti alla rovescia). */
-export function useNow(active: boolean): number {
+/** Ora corrente che si aggiorna ogni `everyMs`, solo mentre `active` è vero (timer e conti alla rovescia). */
+export function useNow(active: boolean, everyMs = 250): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => setNow(Date.now()), everyMs);
     return () => clearInterval(id);
-  }, [active]);
+  }, [active, everyMs]);
   return now;
 }

@@ -1,6 +1,9 @@
+import { FieldValue } from "firebase-admin/firestore";
+import type { NextRequest } from "next/server";
+import { guestKeyFrom } from "../identity";
+import type { ChallengeDoc, ChallengeState, EventDoc, FeedDoc, HuntDoc, Participant, ParticipantDoc, TeamId } from "../types";
 import { ApiError } from "./http";
-import { eventRef, participantsCol, performancesCol, votesCol } from "./paths";
-import type { EventDoc, Participant, ParticipantDoc, Performance, PerformanceDoc, VoteDoc } from "../types";
+import { challengesCol, eventRef, feedCol, huntCol, participantsCol } from "./paths";
 
 export async function loadEvent(slug: string): Promise<EventDoc> {
   const snap = await eventRef(slug).get();
@@ -8,27 +11,40 @@ export async function loadEvent(slug: string): Promise<EventDoc> {
   return snap.data() as EventDoc;
 }
 
-export async function loadAll(slug: string) {
-  const [event, perfSnap, partSnap, voteSnap] = await Promise.all([
-    loadEvent(slug),
-    performancesCol(slug).orderBy("position").get(),
-    participantsCol(slug).get(),
-    votesCol(slug).get(),
-  ]);
-  return {
-    event,
-    performances: perfSnap.docs.map((d) => ({ id: d.id, ...(d.data() as PerformanceDoc) }) as Performance),
-    participants: partSnap.docs.map((d) => ({ key: d.id, ...(d.data() as ParticipantDoc) }) as Participant),
-    votes: voteSnap.docs.map((d) => d.data() as VoteDoc),
-  };
+export async function loadParticipants(slug: string): Promise<Participant[]> {
+  const snap = await participantsCol(slug).get();
+  return snap.docs.map((d) => ({ key: d.id, ...(d.data() as ParticipantDoc) }));
 }
 
-/** Media arrotondata dei voti di un'esibizione (esclusi eventuali autovoti). */
-export async function performanceAverage(slug: string, perf: Pick<Performance, "id" | "performerKeys">) {
-  const snap = await votesCol(slug).where("performanceId", "==", perf.id).get();
-  const scores = snap.docs
-    .map((d) => d.data() as VoteDoc)
-    .filter((v) => !perf.performerKeys.includes(v.voterKey))
-    .map((v) => v.score);
-  return scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
+export async function loadChallenges(slug: string): Promise<ChallengeState[]> {
+  const snap = await challengesCol(slug).get();
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ChallengeDoc) }));
 }
+
+export async function loadHunt(slug: string, teamId: TeamId): Promise<HuntDoc | null> {
+  const snap = await huntCol(slug).doc(teamId).get();
+  return snap.exists ? (snap.data() as HuntDoc) : null;
+}
+
+/** L'ospite che fa la richiesta (dal cookie). 401 se non è entrato o è stato tolto dalla lista. */
+export async function requireGuest(req: NextRequest, slug: string): Promise<Participant> {
+  const key = guestKeyFrom(req, slug);
+  if (!key) throw new ApiError(401, "Entra con il tuo nome e la password");
+  const snap = await participantsCol(slug).doc(key).get();
+  if (!snap.exists) throw new ApiError(401, "Non sei più nella lista: chiedi al festeggiato");
+  return { key, ...(snap.data() as ParticipantDoc) };
+}
+
+export async function requireTeam(req: NextRequest, slug: string): Promise<{ me: Participant; teamId: TeamId }> {
+  const me = await requireGuest(req, slug);
+  if (!me.teamId) throw new ApiError(403, "Non sei ancora in una squadra");
+  return { me, teamId: me.teamId };
+}
+
+/** Notizia breve per la TV ("I Verdi hanno superato le frecciette!"). */
+export function feedDoc(text: string, teamId: TeamId | null = null): FeedDoc {
+  return { text, at: Date.now(), teamId };
+}
+export const addFeed = (slug: string, text: string, teamId: TeamId | null = null) => feedCol(slug).add(feedDoc(text, teamId));
+
+export const increment = FieldValue.increment;
