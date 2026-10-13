@@ -78,7 +78,9 @@ const photo = (ctx: Ctx, p: Participant) => photoUrlFor(p, ctx.screenKey);
 function Arrivals({ ctx }: { ctx: Ctx }) {
   const people = ctx.data.participants;
   const inside = people.filter((p) => p.loggedInAt);
-  const withPhoto = [...people.filter((p) => p.photoAt)].sort((a, b) => b.photoAt! - a.photoAt!);
+  // Tutti quelli entrati (o già fotografati), l'ultimo arrivato per primo; senza foto compaiono le iniziali.
+  const lastSeen = (p: Participant) => Math.max(p.loggedInAt ?? 0, p.photoAt ?? 0);
+  const wall = people.filter((p) => lastSeen(p) > 0).sort((a, b) => lastSeen(b) - lastSeen(a));
   return (
     <div className="grid w-full max-w-7xl grid-cols-[auto_1fr] items-center gap-16">
       <div className="flex flex-col items-center gap-6">
@@ -88,13 +90,13 @@ function Arrivals({ ctx }: { ctx: Ctx }) {
             <QRCodeSVG value={ctx.joinUrl} size={280} />
           </div>
         )}
-        <p className="max-w-sm text-center text-2xl text-muted">Inquadra il QR ed entra con le credenziali che ti ha dato il festeggiato</p>
+        <p className="max-w-sm text-center text-2xl text-muted">Inquadra il QR ed entra con la password (fattela dare da Daniele)</p>
         <p className="text-4xl font-extrabold tabular-nums">
           {inside.length} <span className="text-2xl font-normal text-muted">/ {people.length} dentro</span>
         </p>
       </div>
       <ul className="flex max-h-[85vh] flex-wrap content-start justify-center gap-6 overflow-hidden">
-        {withPhoto.map((p) => (
+        {wall.map((p) => (
           <li key={p.key} className="flex w-40 flex-col items-center gap-2 text-center animate-pop">
             <Avatar name={p.displayName} src={photo(ctx, p)} size={150} />
             <span className="w-full truncate text-xl font-bold">{p.displayName}</span>
@@ -127,7 +129,7 @@ function OutfitLive({ ctx }: { ctx: Ctx }) {
         </p>
       </div>
       <ul className="flex flex-wrap justify-center gap-4">
-        {withPhoto.map((p) => (
+        {wall.map((p) => (
           <li key={p.key}>
             <Avatar name={p.displayName} src={photo(ctx, p)} size={96} ring={p.outfitDoneAt ? "#4dffa6" : undefined} />
           </li>
