@@ -1,4 +1,6 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 export function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
@@ -72,7 +74,7 @@ export function EventGate({
   children: ReactNode;
 }) {
   if (error) return <Notice emoji="📡" title="Connessione non riuscita">{error}</Notice>;
-  if (loading) return <Spinner />;
+  if (loading) return <SlowLoading />;
   if (notFound) return <Notice emoji="🤷" title="Evento non trovato">Controlla il link o il QR code.</Notice>;
   return <>{children}</>;
 }
@@ -89,5 +91,20 @@ export function Collapsible({ title, children, open = false }: { title: ReactNod
       </summary>
       <div className="mt-4">{children}</div>
     </details>
+  );
+}
+
+/** Caricamento iniziale; se dura troppo di solito è un blocco pubblicità che ferma il tempo reale. */
+function SlowLoading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(id);
+  }, []);
+  if (!slow) return <Spinner />;
+  return (
+    <Notice emoji="🐢" title="Ci sto mettendo troppo…">
+      Controlla la connessione. Se hai un blocco pubblicità (AdBlock, uBlock, Brave…) disattivalo per questo sito, poi ricarica la pagina.
+    </Notice>
   );
 }

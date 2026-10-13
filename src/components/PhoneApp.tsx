@@ -30,11 +30,11 @@ export default function PhoneApp() {
   );
 
   useEffect(() => {
-    // Il QR mostrato dal festeggiato porta le credenziali nel frammento: #login=<chiave>:<password>
-    const m = /^#login=([^:]+):(.+)$/.exec(window.location.hash);
+    // Il QR mostrato dal festeggiato porta la password nel frammento: #login=<password>
+    const m = /^#login=(.+)$/.exec(window.location.hash);
     if (m) {
       history.replaceState(null, "", window.location.pathname);
-      postJson<LoginResponse>(`/api/login`, { name: decodeURIComponent(m[1]), password: decodeURIComponent(m[2]) })
+      postJson<LoginResponse>(`/api/login`, { password: decodeURIComponent(m[1]) })
         .catch(() => {})
         .finally(whoAmI);
     } else {
@@ -65,7 +65,7 @@ export default function PhoneApp() {
             {myKey === undefined ? (
               <Spinner label="Ti riconosco…" />
             ) : !myKey || removed ? (
-              <LoginForm participants={data.participants} onLogin={whoAmI} />
+              <LoginForm onLogin={whoAmI} />
             ) : !me ? (
               <Spinner />
             ) : (

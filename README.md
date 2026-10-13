@@ -2,7 +2,7 @@
 
 Web app per la festa di compleanno: torneo del miglior outfit, sfide fisiche a squadre con classifica in tempo reale e caccia al tesoro con gli indizi sul telefono.
 
-- **Telefono** (`/`, l'indirizzo del sito): ogni ospite entra con *Nome Cognome* + password, si fa un selfie col costume, vota gli outfit, vede la sua squadra, le sfide e gli indizi della caccia.
+- **Telefono** (`/`, l'indirizzo del sito): ogni ospite entra con la sua password, si fa un selfie col costume, vota gli outfit, vede la sua squadra, le sfide e gli indizi della caccia.
 - **Regia** (`/admin`): il riquadro "Adesso" guida fase per fase (arrivi → torneo outfit → squadre → sfide → vantaggio → caccia → tesoro → premiazione), più l'elenco ospiti con squadre e credenziali e il pannello Schermo.
 - **TV** (`/screen`, da aprire con il link della regia): QR e foto degli arrivi, squadre, grafico dei punti in diretta, avanzamento della caccia, premiazione.
 - **Prepara** (`/admin/prepara`) e **Foglietti** (`/admin/foglietti`): guida per nascondere i foglietti stanza per stanza, stato di foto zoom e vocali, stampa dei 24 foglietti con codice.
@@ -19,7 +19,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
      - stampa i foglietti;
      - nascondili seguendo la guida per stanza, spuntando quelli fatti.
 2. **Arrivi**
-   - Cerchi l'ospite nel riquadro "Adesso" e compaiono nome, password e un QR: inquadrandolo entra senza scrivere nulla.
+   - Cerchi l'ospite nel riquadro "Adesso" e compare la sua password con un QR: inquadrandolo entra senza scrivere nulla.
    - Al primo accesso il telefono chiede un selfie col costume ben visibile. Si può rimandare.
    - Se qualcuno ha problemi, la foto la scatti tu toccando il suo avatar.
 3. **Torneo outfit**
@@ -58,7 +58,7 @@ Le sfide della fase 1 sono in [src/config/challenges.ts](src/config/challenges.t
 
 ## Sicurezza (quanto basta per una festa)
 
-- Si entra solo con nome e password; poi un cookie firmato (HMAC con `ADMIN_SECRET`) ricorda l'ospite.
+- Ogni ospite ha una password diversa ed entra solo con quella (il nome lo associa la regia); poi un cookie firmato (HMAC con `ADMIN_SECRET`) ricorda l'ospite.
 - Le regole di Firestore permettono al browser di leggere solo lo stato pubblico: evento, ospiti, sfide, avanzamento della caccia e notizie della TV.
 - Password, foto, tornei, codici e media sono leggibili solo dal server.
 - Foto e media della caccia passano da API che controllano chi chiede. Una squadra vede solo i propri indizi già sbloccati; l'audio originale solo con l'aiuto.
@@ -71,11 +71,11 @@ Serve Node 20+ e Java (per l'emulatore di Firestore).
 npm install
 cp .env.example .env.local      # poi scommenta il blocco "emulatore" in fondo
 npm run emulators                # terminale 1: Firestore finto su :8080 (UI su :4000)
-npm run seed -- --edition=2026 --demo   # terminale 2: crea la festa con ospiti di prova
+npm run seed -- --demo   # terminale 2: crea la festa con ospiti di prova
 npm run dev                      # terminale 2: http://localhost:3000
 ```
 
-`--demo` crea 12 ospiti di prova già in squadra, con password `demo1`…`demo12` (es. *Mario Rossi* / `demo1`). Per entrare in regia scrivi il valore di `ADMIN_SECRET` come nome.
+`--demo` crea 12 ospiti di prova già in squadra, con password `demo1`…`demo12`. Per entrare in regia scrivi il valore di `ADMIN_SECRET` come password.
 
 Per provare foto e microfono da un telefono vero serve HTTPS: usa un deploy di anteprima su Vercel.
 
@@ -89,7 +89,7 @@ Test della logica: `npm test`.
    - *Account di servizio → Genera nuova chiave privata*: le variabili `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
    - Scegli un `ADMIN_SECRET` lungo e strano.
 3. **Regole di sicurezza**: `npx firebase deploy --only firestore:rules --project <id-progetto>`. Vanno ripubblicate ogni volta che cambia [firestore.rules](firestore.rules).
-4. **Crea la festa nel database** con le credenziali reali in `.env.local`: `npm run seed -- --edition=2026`. Il seed genera anche i codici dei foglietti.
+4. **Crea la festa nel database** con le credenziali reali in `.env.local`: `npm run seed`. Il seed genera anche i codici dei foglietti.
 5. **Vercel**: importa il repo, incolla le stesse variabili d'ambiente, Deploy.
 6. La sera della festa entra in regia e apri la TV con il pulsante **📺 Apri schermo TV**: il link contiene la chiave che serve a mostrare le foto.
 

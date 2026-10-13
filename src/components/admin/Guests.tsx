@@ -149,7 +149,7 @@ export function Guests(props: Props) {
 /** Credenziali grandi da mostrare all'ospite, con un QR che lo fa entrare direttamente. */
 function CredentialsCard({ guest, password, act, busy, onPasswordsChanged }: Props & { guest: Participant; password: string | undefined }) {
   const origin = useOrigin();
-  const url = password ? `${origin}/#login=${encodeURIComponent(guest.key)}:${encodeURIComponent(password)}` : "";
+  const url = password ? `${origin}/#login=${encodeURIComponent(password)}` : "";
   const [confirmRemove, setConfirmRemove] = useState(false);
   return (
     <div className="flex flex-col items-center gap-4 text-center">

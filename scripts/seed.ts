@@ -1,6 +1,6 @@
 /**
  * Crea (o azzera) la festa nel database.
- *   npm run seed -- [--title="Ho sbagliato evento"] [--edition=2026] [--reset] [--demo]
+ *   npm run seed -- [--title="Ho sbagliato evento"] [--edition=…] [--reset] [--demo]
  * --reset    cancella tutto quello che c'è (ospiti, password, foto, sfide, caccia, tornei); tiene codici e media
  * --edition  riga piccola sotto il titolo (es. l'anno)
  * --demo     aggiunge ospiti di prova con password "demo" + numero e squadre (utile con l'emulatore)
@@ -55,7 +55,7 @@ async function main() {
       });
       await ev.collection("credentials").doc(key).set({ password: `demo${i + 1}` });
     }
-    console.log(`👥 ${DEMO.length} ospiti di prova: password demo1…demo${DEMO.length} (es. "${DEMO[0]}" / demo1)`);
+    console.log(`👥 ${DEMO.length} ospiti di prova: password demo1…demo${DEMO.length}`);
   }
   console.log("✅ Festa pronta. Ospiti: /  ·  Regia: /admin (apri la TV da lì)");
 }
