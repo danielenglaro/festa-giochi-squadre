@@ -26,10 +26,21 @@ export async function loadHunt(slug: string, teamId: TeamId): Promise<HuntDoc | 
   return snap.exists ? (snap.data() as HuntDoc) : null;
 }
 
-/** L'ospite che fa la richiesta (dal cookie). 401 se non è entrato o è stato tolto dalla lista. */
+/** Header con cui la pagina dice chi crede di essere (vedi src/lib/client/api.ts). */
+export const EXPECTED_GUEST_HEADER = "x-guest-key";
+
+/**
+ * L'ospite che fa la richiesta (dal cookie). 401 se non è entrato o è stato tolto dalla lista.
+ * Il cookie vale per tutto il browser: se in un'altra scheda è entrato un altro ospite, la pagina
+ * crede ancora di essere il primo. In quel caso rifiutiamo, così non si salva nulla sulla persona sbagliata.
+ */
 export async function requireGuest(req: NextRequest, slug: string): Promise<Participant> {
   const key = guestKeyFrom(req, slug);
-  if (!key) throw new ApiError(401, "Entra con il tuo nome e la password");
+  if (!key) throw new ApiError(401, "Entra con la tua password");
+  const expected = req.headers.get(EXPECTED_GUEST_HEADER);
+  if (expected && expected !== key) {
+    throw new ApiError(409, "Su questo telefono è entrato un altro ospite: ricarico la pagina", "wrong-guest");
+  }
   const snap = await participantsCol(slug).doc(key).get();
   if (!snap.exists) throw new ApiError(401, "Non sei più nella lista: chiedi al festeggiato");
   return { key, ...(snap.data() as ParticipantDoc) };

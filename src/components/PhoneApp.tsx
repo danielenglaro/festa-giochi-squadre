@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { LoginResponse } from "@/app/api/login/route";
 import { TEAMS } from "@/config/teams";
-import { getJson, postJson } from "@/lib/client/api";
+import { IDENTITY_CHANGED, getJson, postJson, setExpectedGuest } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
 import type { EventDoc, Participant } from "@/lib/types";
@@ -14,20 +14,35 @@ import { LoginForm } from "./phone/Login";
 import { OutfitTournament } from "./phone/OutfitTournament";
 import { AdvantagePhone, ChallengePhone, TeamReveal } from "./phone/PhaseViews";
 import { PhotoCapture } from "./phone/PhotoCapture";
-import { Button, Card, EventGate, Notice, Shell, Spinner } from "./ui";
+import { Button, Card, ErrorText, EventGate, Notice, Shell, Spinner } from "./ui";
 
 export default function PhoneApp() {
   const data = useEventData();
   /** undefined = sto controllando il cookie; null = non entrato. */
   const [myKey, setMyKey] = useState<string | null | undefined>(undefined);
 
-  const whoAmI = useCallback(
-    () =>
-      getJson<{ key: string }>(`/api/me`)
-        .then((r) => setMyKey(r.key))
-        .catch(() => setMyKey(null)),
-    [],
-  );
+  const whoAmI = useCallback(() => {
+    // Chiede al server chi è entrato in questo browser, senza dare per scontato chi eravamo.
+    setExpectedGuest(null);
+    return getJson<{ key: string }>(`/api/me`)
+      .then((r) => setMyKey(r.key))
+      .catch(() => setMyKey(null));
+  }, []);
+
+  useEffect(() => setExpectedGuest(myKey ?? null), [myKey]);
+
+  // L'accesso vale per tutto il browser: tornando su questa scheda, o se il server segnala che è entrato
+  // qualcun altro, ricontrolliamo chi siamo.
+  useEffect(() => {
+    const recheck = () => document.visibilityState === "visible" && void whoAmI();
+    const changed = () => void whoAmI();
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener(IDENTITY_CHANGED, changed);
+    return () => {
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener(IDENTITY_CHANGED, changed);
+    };
+  }, [whoAmI]);
 
   useEffect(() => {
     // Il QR mostrato dal festeggiato porta la password nel frammento: #login=<password>
@@ -182,9 +197,16 @@ function SelfieStep({
 function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => void }) {
   const [character, setCharacter] = useState(me.character ?? "");
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const save = async () => {
-    await postJson(`/api/me`, { character }).catch(() => {});
-    setSaved(true);
+    setError(null);
+    try {
+      await postJson(`/api/me`, { character });
+      setSaved(true);
+    } catch (e) {
+      setSaved(false);
+      setError((e as Error).message);
+    }
   };
   return (
     <Card className="flex flex-col items-center gap-4 text-center animate-slide-up">
@@ -208,6 +230,7 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
         <Button variant="ghost" onClick={save} className="w-full text-lg">
           {saved ? "✓ Salvato" : "Salva"}
         </Button>
+        <ErrorText>{error}</ErrorText>
       </label>
     </Card>
   );

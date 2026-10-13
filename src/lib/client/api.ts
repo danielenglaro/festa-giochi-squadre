@@ -1,13 +1,25 @@
 "use client";
 
+/** Evento lanciato quando il server dice che nel browser è entrato un altro ospite. */
+export const IDENTITY_CHANGED = "pf:identity-changed";
+
+// Chi la pagina crede di essere: va al server con ogni richiesta, che rifiuta se il cookie dice altro.
+let expectedGuest: string | null = null;
+export function setExpectedGuest(key: string | null) {
+  expectedGuest = key;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { cache: "no-store", ...init });
+    const headers = new Headers(init?.headers);
+    if (expectedGuest) headers.set("x-guest-key", expectedGuest);
+    res = await fetch(url, { cache: "no-store", ...init, headers });
   } catch {
     throw new Error("Connessione assente, riprova tra un attimo");
   }
   const data = await res.json().catch(() => ({}));
+  if (data.code === "wrong-guest") window.dispatchEvent(new Event(IDENTITY_CHANGED));
   if (!res.ok) throw Object.assign(new Error(data.error ?? "Qualcosa è andato storto"), { status: res.status });
   return data as T;
 }
