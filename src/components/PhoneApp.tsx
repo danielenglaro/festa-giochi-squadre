@@ -190,7 +190,10 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
         {me.photoAt ? "Cambia foto" : "📸 Aggiungi la foto del tuo outfit"}
       </button>
       <label className="flex w-full flex-col items-center gap-3">
-        <span className="text-2xl font-extrabold">Dove dovevi andare stasera? 🤔</span>
+        <span className="flex flex-col items-center gap-1">
+          <span className="text-2xl font-extrabold">Ah ma non era…? 🤔</span>
+          <span className="text-muted">Dove dovevi andare stasera?</span>
+        </span>
         <input
           value={character}
           onChange={(e) => (setCharacter(e.target.value), setSaved(false))}
