@@ -109,7 +109,10 @@ function Main({ me, data, event }: { me: Participant; data: EventData; event: Ev
        
         me={me}
         onDone={() => setEditingPhoto(false)}
-        onCancel={me.photoAt ? () => setEditingPhoto(false) : () => setLater(true)}
+        onCancel={() => {
+          setEditingPhoto(false);
+          setLater(true);
+        }}
         cancelLabel={me.photoAt ? "Annulla" : "Più tardi (senza foto non partecipi al torneo outfit)"}
       />
     );
