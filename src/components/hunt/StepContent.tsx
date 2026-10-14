@@ -11,7 +11,8 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
       return <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>;
 
     case "classifica":
-      return <ArcadeBoard rows={step.righe} compact={compact} />;
+      // Senza aiuto sono solo righe di testo; l'aiuto le trasforma nella schermata del videogioco.
+      return step.help ? <ArcadeBoard rows={step.righe} compact={compact} /> : <PlainScores rows={step.righe} compact={compact} />;
 
     case "foto_zoom":
       return (
@@ -73,6 +74,23 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
     case "finale":
       return <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>;
   }
+}
+
+/** Le righe della classifica come semplice testo, senza nessun indizio grafico. */
+function PlainScores({ rows, compact }: { rows: ScoreRow[]; compact: boolean }) {
+  return (
+    <table className={`mx-auto border-separate border-spacing-x-4 tabular-nums ${compact ? "text-base" : "text-xl"}`}>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.pos}>
+            <td>{r.pos}</td>
+            <td>{r.nome}</td>
+            <td className="text-right">{r.punti}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 /** Podio oro / argento / bronzo, poi colori neon diversi per riga. */
@@ -141,7 +159,7 @@ function ZoomImage({ src }: { src: string }) {
 
 export const STEP_TITLE: Record<StepView["kind"], string> = {
   indovinello: "🧩 Indovinello",
-  classifica: "🏆 Classifica",
+  classifica: "🧩 Indizio",
   foto_zoom: "🔍 Foto misteriosa",
   cifrato: "🔐 Messaggio cifrato",
   rebus: "🤔 Rebus",

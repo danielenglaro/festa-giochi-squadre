@@ -57,7 +57,8 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       nascondiglio: "Cabinato arcade",
       zona: "Sala giochi",
       foglietto: "R1",
-      // La classifica dei record fa pensare a un videogioco; le iniziali dall'alto in basso dicono ARCADE.
+      // Senza aiuto: solo righe di testo. Le iniziali dall'alto in basso dicono ARCADE.
+      // L'aiuto trasforma le righe nella schermata dei record di un vecchio videogioco.
       righe: [
         { pos: "1ST", nome: "ALE", punti: "999.990" },
         { pos: "2ND", nome: "RYU", punti: "874.300" },
@@ -70,7 +71,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
         { pos: "9TH", nome: "???", punti: "000.000" },
       ],
       soluzione: "Le prime lettere delle iniziali, dall'alto in basso: A-R-C-A-D-E → il cabinato arcade",
-      aiuto: "Guardate le iniziali dall'alto in basso: solo la prima lettera.",
+      aiuto: "Ecco com'era davvero questa schermata.",
     },
     {
       n: 1,
