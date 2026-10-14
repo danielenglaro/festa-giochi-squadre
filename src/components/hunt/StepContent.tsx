@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { StepView } from "@/lib/huntTypes";
+import type { ScoreRow, StepView } from "@/lib/huntTypes";
+import { arcadeFont } from "./arcadeFont";
 
 /** Il contenuto di uno step della caccia, nel suo formato (indovinello in versi, rebus enorme, cifrato…). */
 export function StepContent({ step, compact = false }: { step: StepView; compact?: boolean }) {
   switch (step.kind) {
     case "indovinello":
       return <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>;
+
+    case "classifica":
+      return <ArcadeBoard rows={step.righe} compact={compact} />;
 
     case "foto_zoom":
       return (
@@ -71,6 +75,36 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
   }
 }
 
+/** Podio oro / argento / bronzo, poi colori neon diversi per riga. */
+const ROW_COLORS = ["#ffd23f", "#d7dcef", "#e59866", "#3ee6ff", "#ff4fa3", "#4dffa6", "#b48cff", "#ff9a3d"];
+
+/** La schermata dei record di un vecchio videogioco: sfondo nero, caratteri a blocchi, "INSERT COIN" che lampeggia. */
+function ArcadeBoard({ rows, compact }: { rows: ScoreRow[]; compact: boolean }) {
+  return (
+    <div
+      className={`${arcadeFont.className} rounded-xl border-4 border-[#1c1c1c] bg-black px-3 ${compact ? "py-3 text-[9px]" : "py-5 text-[11px]"} leading-loose shadow-[inset_0_0_40px_rgba(62,230,255,0.12)]`}
+    >
+      <table className="mx-auto border-separate border-spacing-x-3">
+        <tbody>
+          {rows.map((r, i) => {
+            const color = r.nome.includes("?") ? "#ffffff" : ROW_COLORS[i % ROW_COLORS.length];
+            return (
+              <tr key={r.pos} style={{ color, textShadow: `0 0 6px ${color}99` }}>
+                <td>{r.pos}</td>
+                <td>{r.nome}</td>
+                <td className="text-right tabular-nums">{r.punti}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-4 text-center text-[#ff4fa3] animate-blink" style={{ textShadow: "0 0 8px #ff4fa3" }}>
+        INSERT COIN
+      </p>
+    </div>
+  );
+}
+
 function Missing({ what }: { what: string }) {
   return <p className="rounded-2xl bg-white/5 p-4 text-center text-muted">{what} non è ancora pronto: chiedete al festeggiato!</p>;
 }
@@ -107,6 +141,7 @@ function ZoomImage({ src }: { src: string }) {
 
 export const STEP_TITLE: Record<StepView["kind"], string> = {
   indovinello: "🧩 Indovinello",
+  classifica: "🏆 Classifica",
   foto_zoom: "🔍 Foto misteriosa",
   cifrato: "🔐 Messaggio cifrato",
   rebus: "🤔 Rebus",

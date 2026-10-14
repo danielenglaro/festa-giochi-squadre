@@ -53,16 +53,24 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   rossi: [
     {
       n: 0,
-      tipo: "indovinello",
+      tipo: "classifica",
       nascondiglio: "Cabinato arcade",
       zona: "Sala giochi",
       foglietto: "R1",
-      testo:
-        "Sto in piedi tutta la sera e non mi stanco mai,\n" +
-        "ho una leva e tanti tasti, e con me spesso perderai.\n" +
-        "Negli anni Ottanta ero il re di ogni sala giochi:\n" +
-        "il foglietto è vicino a me, cercatelo con gli occhi.",
-      aiuto: "Ci si gioca, ma non è un tavolo.",
+      // La classifica dei record fa pensare a un videogioco; le iniziali dall'alto in basso dicono ARCADE.
+      righe: [
+        { pos: "1ST", nome: "ALE", punti: "999.990" },
+        { pos: "2ND", nome: "RYU", punti: "874.300" },
+        { pos: "3RD", nome: "CAT", punti: "811.650" },
+        { pos: "4TH", nome: "ANT", punti: "790.020" },
+        { pos: "5TH", nome: "DAN", punti: "655.400" },
+        { pos: "6TH", nome: "EVA", punti: "612.880" },
+        { pos: "7TH", nome: "MAT", punti: "498.100" },
+        { pos: "8TH", nome: "ZOE", punti: "350.750" },
+        { pos: "9TH", nome: "???", punti: "000.000" },
+      ],
+      soluzione: "Le prime lettere delle iniziali, dall'alto in basso: A-R-C-A-D-E → il cabinato arcade",
+      aiuto: "Guardate le iniziali dall'alto in basso: solo la prima lettera.",
     },
     {
       n: 1,

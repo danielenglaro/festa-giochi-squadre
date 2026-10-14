@@ -36,6 +36,8 @@ export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepVie
   switch (step.tipo) {
     case "indovinello":
       return { ...base, kind: "indovinello", testo: step.testo };
+    case "classifica":
+      return { ...base, kind: "classifica", righe: step.righe };
     case "foto_zoom":
       return { ...base, kind: "foto_zoom", didascalia: step.didascalia, imageUrl: media(step.n, "image") };
     case "cifrato":

@@ -9,6 +9,13 @@ export type Zone = (typeof ZONES)[number];
 
 export type CipherMode = "specchio" | "inverso" | "numeri" | "cesare_piu_1";
 
+/** Una riga della classifica dei record (stile vecchio videogioco). */
+export interface ScoreRow {
+  pos: string;
+  nome: string;
+  punti: string;
+}
+
 interface StepBase {
   n: number;
   /** Dove porta l'indizio (solo regia). */
@@ -24,6 +31,13 @@ interface StepBase {
 export type HuntStep = StepBase &
   (
     | { tipo: "indovinello"; testo: string }
+    | {
+        tipo: "classifica";
+        /** Le righe della classifica, dalla prima all'ultima. */
+        righe: ScoreRow[];
+        /** Come si risolve (solo regia). */
+        soluzione: string;
+      }
     | {
         tipo: "foto_zoom";
         didascalia: string;
@@ -58,6 +72,7 @@ export type StepView = {
   done: boolean;
 } & (
   | { kind: "indovinello"; testo: string }
+  | { kind: "classifica"; righe: ScoreRow[] }
   | { kind: "foto_zoom"; didascalia: string; imageUrl: string | null }
   | { kind: "cifrato"; modalita: CipherMode; istruzione: string; testo: string }
   | { kind: "rebus"; rebus: string }

@@ -253,7 +253,7 @@ function Backstage({ step, code, media }: { step: HuntStep; code: string | null;
   if (step.foglietto) rows.push(["Foglietto", `${step.foglietto} · codice ${code || "— (genera i codici)"}${step.zona ? ` · ${step.zona}` : ""}`]);
   if (step.tipo === "cifrato" && step.soluzione) rows.push(["Soluzione", step.soluzione]);
   if (step.tipo === "cifrato" && step.testo_chiaro) rows.push(["Testo in chiaro", step.testo_chiaro]);
-  if (step.tipo === "rebus") rows.push(["Soluzione", step.soluzione]);
+  if (step.tipo === "rebus" || step.tipo === "classifica") rows.push(["Soluzione", step.soluzione]);
   if (step.tipo === "quiz") {
     rows.push(["Risposta giusta", step.corretta]);
     rows.push(["Dopo la risposta giusta", step.testo_successo]);
