@@ -12,6 +12,14 @@ export function fmtDuration(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
+/** Cronometro: 83456 → "1:23.4" (minuti:secondi.decimi). */
+export function fmtStopwatch(ms: number): string {
+  const tenths = Math.max(0, Math.floor(ms / 100));
+  const m = Math.floor(tenths / 600);
+  const s = Math.floor((tenths % 600) / 10);
+  return `${m}:${String(s).padStart(2, "0")}.${tenths % 10}`;
+}
+
 /** 0.784 → "78%" */
 export const fmtPercent = (x: number) => `${Math.round(x * 100)}%`;
 

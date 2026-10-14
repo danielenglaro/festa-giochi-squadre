@@ -78,7 +78,6 @@ export function huntMe(teamId: TeamId, steps: HuntStep[], doc: HuntDoc, now: num
     startAt: doc.startAt,
     current: doc.step,
     steps: waiting ? [] : steps.filter((s) => s.n <= doc.step).map((s) => stepView(s, doc, media)),
-    jollyLeft: doc.jollyLeft,
     next: winner ? (winner === teamId ? "won" : "lost") : requirement(current, doc),
     totalSteps: steps.length,
   };
@@ -90,14 +89,12 @@ export function advance(doc: HuntDoc, steps: HuntStep[], now: number): Pick<Hunt
   return { step: doc.step + 1, stepStartedAt: now, completed: [...doc.completed, { n: doc.step, at: now }] };
 }
 
-export function newHuntDoc(o: { startAt: number; darts: number; jolly: number; sabotage: string | null }): HuntDoc {
+export function newHuntDoc(o: { startAt: number; darts: number }): HuntDoc {
   return {
     step: 0,
     stepStartedAt: o.startAt,
     startAt: o.startAt,
     completed: [],
-    jollyLeft: o.jolly,
-    jollyUsed: [],
     helpShown: [],
     quizAttempts: [],
     quizSolved: [],
@@ -105,7 +102,6 @@ export function newHuntDoc(o: { startAt: number; darts: number; jolly: number; s
     wrongCodes: 0,
     codeLockUntil: 0,
     wrongStreak: 0,
-    sabotage: o.sabotage,
   };
 }
 

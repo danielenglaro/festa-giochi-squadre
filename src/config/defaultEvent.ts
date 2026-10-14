@@ -1,4 +1,3 @@
-import { NO_ADVANTAGE } from "../lib/advantage";
 import type { EventDoc } from "../lib/types";
 
 /** Documento Firestore della festa (l'app ne gestisce una sola, all'indirizzo base del sito). */
@@ -11,10 +10,8 @@ export function defaultEvent(title: string): EventDoc {
     outfitVote: "closed",
     teamsRevealed: false,
     currentChallengeId: null,
-    bonus: {},
+    adjustMs: {},
     standingsTiebreak: null,
-    advantage: { ...NO_ADVANTAGE },
-    sabotage: null,
     huntStartedAt: null,
     huntEndedAt: null,
     winnerTeam: null,

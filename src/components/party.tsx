@@ -56,8 +56,11 @@ export function TeamBars({
   big = false,
   highlight,
   caption,
+  format = String,
+  pending = [],
 }: {
   values: TeamNumbers;
+  /** Ordine delle righe: dalla migliore alla peggiore (per i tempi, dal più basso). */
   order: TeamId[];
   /** Fondo scala (almeno 1). */
   max?: number;
@@ -65,6 +68,10 @@ export function TeamBars({
   big?: boolean;
   highlight?: TeamId | null;
   caption?: string;
+  /** Come scrivere il valore (es. un tempo "1:23.4"). */
+  format?: (value: number) => string;
+  /** Squadre che non hanno ancora un valore: al posto del numero "da giocare". */
+  pending?: TeamId[];
 }) {
   const top = Math.max(1, max ?? 0, ...TEAM_IDS.map((t) => values[t]));
   const row = big ? 96 : 52;
@@ -93,7 +100,9 @@ export function TeamBars({
                   style={{ width: `${Math.max(pct, values[t] > 0 ? 2 : 0)}%`, background: team.color }}
                 />
               </div>
-              <span className={`shrink-0 text-right font-extrabold tabular-nums ${big ? "w-24 text-5xl" : "w-10 text-xl"}`}>{values[t]}</span>
+              <span className={`shrink-0 text-right font-extrabold tabular-nums ${big ? "w-48 text-5xl" : "w-20 text-lg"}`}>
+                {pending.includes(t) ? <span className={`font-normal text-muted ${big ? "text-2xl" : "text-xs"}`}>da giocare</span> : format(values[t])}
+              </span>
             </div>
           );
         })}
@@ -112,7 +121,7 @@ export function TeamBars({
             <tr key={t}>
               <td>{i + 1}</td>
               <td>{TEAMS[t].name}</td>
-              <td>{values[t]}</td>
+              <td>{format(values[t])}</td>
             </tr>
           ))}
         </tbody>

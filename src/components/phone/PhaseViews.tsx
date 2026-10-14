@@ -2,10 +2,12 @@
 
 import { CHALLENGES } from "@/config/challenges";
 import { TEAMS, type TeamId } from "@/config/teams";
-import { advantageFor, describeAdvantage } from "@/lib/advantage";
+import { dartsFor } from "@/lib/advantage";
 import { photoUrlFor } from "@/lib/client/photos";
+import { useServerNow } from "@/lib/client/useServerClock";
+import { fmtStopwatch } from "@/lib/format";
 import { teamMembers } from "@/lib/participants";
-import { challengeResult, standings, zeroTeams } from "@/lib/ranking";
+import { standings } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { Avatar, TeamBars } from "../party";
 import { Card, Notice } from "../ui";
@@ -36,52 +38,49 @@ export function TeamReveal({ me, participants }: { me: Participant; participants
   );
 }
 
-/** Fase 1 dal telefono: la sfida in corso e la classifica. */
+/** Fase 1 dal telefono: la sfida in corso, chi sta giocando (col cronometro) e la classifica dei tempi. */
 export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc; challenges: ChallengeState[]; teamId: TeamId | null }) {
   const ch = CHALLENGES.find((c) => c.id === event.currentChallengeId);
   const state = challenges.find((c) => c.id === ch?.id);
-  const st = standings(event, challenges);
+  const run = challenges.find((c) => c.run)?.run ?? null;
+  const now = useServerNow(!!run);
+  const st = standings(event, challenges, now);
+  const myTime = teamId ? state?.times[teamId] : undefined;
   return (
     <div className="flex flex-col gap-4">
       {ch && state ? (
         <Card className="animate-slide-up">
           <p className="text-sm font-bold uppercase tracking-widest text-muted">
-            Sfida {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length} ·{" "}
-            {state.status === "shown" ? "preparatevi!" : state.status === "running" ? "in corso" : "finita"}
+            Sfida {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length}
           </p>
           <h2 className="mt-1 text-3xl font-extrabold">
             {ch.emoji} {ch.title}
           </h2>
           <p className="mt-3 text-lg">{ch.description}</p>
-          {teamId && state.status !== "shown" && <MyResult teamId={teamId} challengeId={ch.id} challenges={challenges} />}
+          {run ? (
+            <div className="mt-4 rounded-2xl p-3 text-center" style={{ background: `${TEAMS[run.teamId].color}55` }}>
+              <p className="font-bold">{run.teamId === teamId ? "Tocca a voi! Forza! 💪" : `Stanno giocando ${TEAMS[run.teamId].article}`}</p>
+              <p className="font-mono text-5xl font-extrabold tabular-nums">{fmtStopwatch(now - run.startedAt)}</p>
+            </div>
+          ) : (
+            teamId && (
+              <p className="mt-4 rounded-2xl bg-black/25 p-3 text-center text-xl font-bold">
+                {myTime !== undefined ? `Il vostro tempo: ${fmtStopwatch(myTime)}` : "Non avete ancora giocato questa sfida"}
+              </p>
+            )
+          )}
         </Card>
       ) : (
         <Notice emoji="💪" title="Le sfide stanno per cominciare" />
       )}
       <Card>
-        <TeamBars values={st.total} order={st.order} highlight={teamId} caption="Classifica" />
+        <TeamBars values={st.total} order={st.order} highlight={teamId} format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Tempo totale (vince il più basso)" />
       </Card>
     </div>
   );
 }
 
-function MyResult({ teamId, challengeId, challenges }: { teamId: TeamId; challengeId: string; challenges: ChallengeState[] }) {
-  const ch = CHALLENGES.find((c) => c.id === challengeId)!;
-  const state = challenges.find((c) => c.id === challengeId);
-  const r = challengeResult(ch, state);
-  const hits = state?.hits[teamId] ?? 0;
-  if (ch.mode === "hits" && state?.status === "running") return <Big>🎯 {hits} centri finora</Big>;
-  if (!r.rank[teamId]) return <Big>Forza {TEAMS[teamId].name}! 💪</Big>;
-  return (
-    <Big>
-      {r.rank[teamId]}° posto{state?.status === "done" || ch.mode === "order" ? ` · +${r.points[teamId]} punti` : ""}
-    </Big>
-  );
-}
-
-const Big = ({ children }: { children: React.ReactNode }) => <p className="mt-4 rounded-2xl bg-black/25 p-3 text-center text-2xl font-extrabold">{children}</p>;
-
-/** Fine fase 1: classifica e vantaggio della propria squadra. */
+/** Fine fase 1: posizione, tempo totale e soglia delle freccette della propria squadra. */
 export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc; challenges: ChallengeState[]; teamId: TeamId | null }) {
   const st = standings(event, challenges);
   const pos = teamId ? st.order.indexOf(teamId) : -1;
@@ -91,20 +90,13 @@ export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc;
         <Card className="text-center animate-pop">
           <p className="text-muted">Dopo le sfide siete</p>
           <p className="text-6xl font-extrabold">{pos + 1}°</p>
-          <ul className="mt-3 flex flex-wrap justify-center gap-2">
-            {describeAdvantage(advantageFor(pos, event.advantage)).map((d) => (
-              <li key={d} className="rounded-full bg-black/25 px-3 py-1">
-                {d}
-              </li>
-            ))}
-          </ul>
-          {event.advantage.sabotage && event.sabotage?.target === teamId && (
-            <p className="mt-3 rounded-2xl bg-pink/20 p-3">😈 Sabotaggio in arrivo: {event.sabotage.text}</p>
-          )}
+          <p className="text-muted">con {fmtStopwatch(st.total[teamId])} in tutto</p>
+          <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos)}</p>
+          <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non arriva alla soglia, ritirate un giro.</p>
         </Card>
       )}
       <Card>
-        <TeamBars values={st.order.length ? st.total : zeroTeams()} order={st.order} highlight={teamId} caption="Classifica finale delle sfide" />
+        <TeamBars values={st.total} order={st.order} highlight={teamId} format={fmtStopwatch} pending={st.notStarted} caption="Classifica finale delle sfide" />
       </Card>
       <p className="text-center text-muted">Tra poco parte la caccia al tesoro! 🗺️</p>
     </div>

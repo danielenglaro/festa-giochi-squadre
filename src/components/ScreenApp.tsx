@@ -4,16 +4,17 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CHALLENGES } from "@/config/challenges";
 import { TEAM_IDS, TEAMS } from "@/config/teams";
-import { advantageFor, describeAdvantage } from "@/lib/advantage";
+import { dartsFor } from "@/lib/advantage";
 import { getJson } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
 import { useNow } from "@/lib/client/useNow";
-import { fmtDuration } from "@/lib/format";
+import { useServerNow } from "@/lib/client/useServerClock";
+import { fmtDuration, fmtStopwatch } from "@/lib/format";
 import { HUNT_TOTAL_STEPS } from "@/lib/huntTypes";
 import { outfitSlides } from "@/lib/outfitSlides";
 import { teamMembers } from "@/lib/participants";
-import { challengeResult, standings, zeroTeams } from "@/lib/ranking";
+import { challengeComplete, standings } from "@/lib/ranking";
 import type { OutfitResults } from "@/lib/server/outfit";
 import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
@@ -175,45 +176,69 @@ function Teams({ ctx }: { ctx: Ctx }) {
 
 function ChallengesLive({ ctx }: { ctx: Ctx }) {
   const { event, data } = ctx;
-  const st = standings(event, data.challenges);
   const ch = CHALLENGES.find((c) => c.id === event.currentChallengeId);
   const state = data.challenges.find((c) => c.id === ch?.id);
-  const liveHits = ch?.mode === "hits" && state && state.status !== "shown";
-  const hits = { ...zeroTeams(), ...(state?.hits ?? {}) };
-  const hitsOrder = liveHits ? [...TEAM_IDS].sort((a, b) => hits[b] - hits[a]) : [];
+  const run = data.challenges.find((c) => c.run)?.run ?? null;
+  const now = useServerNow(!!run);
+  const st = standings(event, data.challenges, now);
+
+  // Una squadra in gioco: tutto lo schermo è per lei e per il suo cronometro.
+  if (run && ch && state) {
+    const team = TEAMS[run.teamId];
+    const done = TEAM_IDS.filter((t) => state.times[t] !== undefined).sort((a, b) => state.times[a]! - state.times[b]!);
+    return (
+      <div className="grid w-full max-w-7xl grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-center gap-12">
+        <div className="flex flex-col items-center gap-6 text-center">
+          <p className="text-3xl font-bold text-muted">
+            {ch.emoji} {ch.title}
+          </p>
+          <p className="rounded-[2rem] px-12 py-4 text-8xl font-extrabold" style={{ background: team.color, color: team.ink }}>
+            {team.name}
+          </p>
+          <p className="font-mono text-[11rem] font-extrabold leading-none tabular-nums">{fmtStopwatch(now - run.startedAt)}</p>
+        </div>
+        <div className="flex flex-col gap-3">
+          <p className="text-2xl font-bold text-muted">Tempi di questa sfida</p>
+          {done.length === 0 && <p className="text-2xl text-muted">Sono i primi a giocare!</p>}
+          {done.map((t, i) => (
+            <p key={t} className="flex items-center justify-between rounded-2xl px-5 py-3 text-3xl font-bold" style={{ background: `${TEAMS[t].color}33` }}>
+              <span>
+                {i + 1}° {TEAMS[t].name}
+              </span>
+              <span className="font-mono tabular-nums">{fmtStopwatch(state.times[t]!)}</span>
+            </p>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="grid w-full max-w-7xl grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-10">
+    <div className="grid w-full max-w-7xl grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-10">
       <div className="flex flex-col gap-8">
         {ch && state && (
           <div key={ch.id} className="animate-slide-up">
             <p className="text-2xl font-bold uppercase tracking-widest text-muted">
-              Sfida {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length} · {state.status === "shown" ? "si comincia tra poco" : state.status === "running" ? "in corso!" : "finita"}
+              Sfida {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length} · {challengeComplete(state) ? "finita" : "una squadra alla volta"}
             </p>
             <h1 className="text-7xl font-extrabold">
               {ch.emoji} {ch.title}
             </h1>
-            {state.status === "shown" && <p className="mt-4 text-3xl text-muted">{ch.description}</p>}
+            {!challengeComplete(state) && <p className="mt-4 text-3xl text-muted">{ch.description}</p>}
           </div>
         )}
-        {liveHits ? (
-          <TeamBars values={hits} order={hitsOrder} unit="centri" big caption="🎯 Centri" />
-        ) : (
-          <TeamBars values={st.total} order={st.order} big caption="🏆 Classifica" />
-        )}
+        <TeamBars values={st.total} order={st.order} big format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Tempo totale · vince il più basso" />
       </div>
-      <div className="flex flex-col gap-6">
-        {liveHits && <TeamBars values={st.total} order={st.order} caption="🏆 Classifica" />}
-        <PointsTable ctx={ctx} />
-      </div>
+      <TimesTable ctx={ctx} />
     </div>
   );
 }
 
-function PointsTable({ ctx }: { ctx: Ctx }) {
+/** Tempi per sfida (squadre × sfide) e totale. */
+function TimesTable({ ctx }: { ctx: Ctx }) {
   const st = standings(ctx.event, ctx.data.challenges);
   return (
-    <table className="w-full text-center text-xl">
+    <table className="w-full self-start text-center text-xl">
       <thead>
         <tr className="text-muted">
           <th className="text-left font-normal">Squadra</th>
@@ -222,7 +247,7 @@ function PointsTable({ ctx }: { ctx: Ctx }) {
               {c.emoji}
             </th>
           ))}
-          <th className="font-bold">Tot</th>
+          <th className="font-bold">Totale</th>
         </tr>
       </thead>
       <tbody>
@@ -233,15 +258,14 @@ function PointsTable({ ctx }: { ctx: Ctx }) {
               {TEAMS[t].name}
             </td>
             {CHALLENGES.map((c) => {
-              const state = ctx.data.challenges.find((x) => x.id === c.id);
-              const r = challengeResult(c, state);
+              const time = ctx.data.challenges.find((x) => x.id === c.id)?.times[t];
               return (
-                <td key={c.id} className="tabular-nums text-muted">
-                  {state && state.status !== "shown" && (c.mode === "order" ? r.rank[t] : state.status === "done") ? st.byChallenge[c.id][t] : "–"}
+                <td key={c.id} className="font-mono text-lg tabular-nums text-muted">
+                  {time !== undefined ? fmtStopwatch(time) : "–"}
                 </td>
               );
             })}
-            <td className="font-extrabold tabular-nums">{st.total[t]}</td>
+            <td className="font-mono font-extrabold tabular-nums">{fmtStopwatch(st.total[t])}</td>
           </tr>
         ))}
       </tbody>
@@ -253,7 +277,6 @@ function PointsTable({ ctx }: { ctx: Ctx }) {
 
 function AdvantageScene({ ctx }: { ctx: Ctx }) {
   const st = standings(ctx.event, ctx.data.challenges);
-  const sab = ctx.event.advantage.sabotage ? ctx.event.sabotage : null;
   return (
     <div className="flex w-full max-w-6xl flex-col gap-8">
       <h1 className="text-center text-6xl font-extrabold">🏆 Classifica finale delle sfide</h1>
@@ -264,22 +287,15 @@ function AdvantageScene({ ctx }: { ctx: Ctx }) {
             <span className="w-56 rounded-2xl py-2 text-center text-4xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
               {TEAMS[t].name}
             </span>
-            <span className="w-32 text-4xl font-extrabold tabular-nums">{st.total[t]} pt</span>
-            <span className="flex flex-1 flex-wrap gap-2 text-2xl">
-              {describeAdvantage(advantageFor(i, ctx.event.advantage)).map((d) => (
-                <span key={d} className="rounded-full bg-black/30 px-4 py-1">
-                  {d}
-                </span>
-              ))}
-            </span>
+            <span className="flex-1 font-mono text-4xl font-extrabold tabular-nums">{fmtStopwatch(st.total[t])}</span>
+            <span className="rounded-full bg-black/30 px-6 py-2 text-4xl font-extrabold">🎯 {dartsFor(i)}</span>
           </li>
         ))}
       </ol>
-      {sab && (
-        <p className="text-center text-3xl">
-          😈 Sabotaggio contro {TEAMS[sab.target].article}: {sab.text}
-        </p>
-      )}
+      <p className="text-center text-3xl text-muted">
+        Il vantaggio è la soglia delle freccette nella caccia: ognuno tira una freccetta e la somma deve arrivare alla vostra soglia, altrimenti si ritira un
+        giro.
+      </p>
     </div>
   );
 }

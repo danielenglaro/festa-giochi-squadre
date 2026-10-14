@@ -27,7 +27,7 @@ export const COMMON = {
     "Fermi tutti! Prima di proseguire dovete superare la prova delle frecciette.\n" +
     "Raggiungete il festeggiato alla sua postazione: ognuno tira una freccetta\n" +
     "e la somma deve arrivare a {SOGLIA} punti.\n" +
-    "Solo allora riceverete il prossimo indizio… ascoltatelo bene.",
+    "Se non ci arrivate, ritirate un giro. Solo allora riceverete il prossimo indizio… ascoltatelo bene.",
   finale:
     "Avete frugato ovunque, dal camino fino alla vasca,\n" +
     "ma il tesoro non è qui: non cercatelo in nessuna tasca.\n" +

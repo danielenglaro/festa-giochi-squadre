@@ -26,7 +26,7 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
 
   // Ricarica gli indizi ogni volta che cambia l'avanzamento pubblico della squadra.
   const version = state
-    ? [state.step, state.startAt, state.helpShown.length, state.quizAttempts.length, state.quizSolved.length, state.jollyLeft, winner].join("|")
+    ? [state.step, state.startAt, state.helpShown.length, state.quizAttempts.length, state.quizSolved.length, winner].join("|")
     : "none";
   useEffect(() => {
     if (version !== "none") load();
@@ -64,23 +64,18 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
 
   return (
     <div className="flex flex-col gap-4">
-      {state.sabotage && state.step === 0 && (
-        <div className="rounded-2xl border-2 border-pink bg-pink/15 p-3 text-center">
-          <p className="font-extrabold text-pink">😈 Siete stati sabotati!</p>
-          <p>{state.sabotage}</p>
-        </div>
-      )}
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-bold">
-          Tappa {me.current + 1} di {me.totalSteps}
-        </span>
-        {me.jollyLeft > 0 && <span className="rounded-full bg-white/10 px-3 py-1">🃏 {me.jollyLeft} jolly</span>}
-      </div>
+      <p className="text-sm font-bold">
+        Tappa {me.current + 1} di {me.totalSteps}
+      </p>
 
       <Card key={current.n} className="animate-pop">
         <h2 className="mb-4 text-center text-lg font-extrabold uppercase tracking-wide text-muted">{STEP_TITLE[current.kind]}</h2>
         <StepContent step={current} />
-        <HelpBox step={current} jollyLeft={me.jollyLeft} onDone={load} />
+        {current.help && (
+          <p className="mt-4 rounded-2xl bg-yellow/15 p-3 text-center">
+            💡 <b>Aiuto:</b> {current.help}
+          </p>
+        )}
       </Card>
 
       <NextAction me={me} step={current} onDone={load} />
@@ -100,55 +95,6 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
           </ol>
         </details>
       )}
-    </div>
-  );
-}
-
-function HelpBox({ step, jollyLeft, onDone }: { step: StepView; jollyLeft: number; onDone: () => void }) {
-  const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (step.help) {
-    return (
-      <p className="mt-4 rounded-2xl bg-yellow/15 p-3 text-center">
-        💡 <b>Aiuto:</b> {step.help}
-      </p>
-    );
-  }
-  if (!step.hasHelp || jollyLeft <= 0 || step.kind === "finale") return null;
-
-  const use = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await postJson(`/api/hunt/jolly`, {});
-      onDone();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-      setConfirm(false);
-    }
-  };
-
-  return (
-    <div className="mt-4 flex flex-col items-center gap-2">
-      {confirm ? (
-        <div className="flex gap-2">
-          <Button onClick={use} disabled={busy}>
-            Sì, usa un jolly
-          </Button>
-          <Button variant="ghost" onClick={() => setConfirm(false)}>
-            No
-          </Button>
-        </div>
-      ) : (
-        <button onClick={() => setConfirm(true)} className="text-sm text-muted underline">
-          🃏 Siete bloccati? Usate un jolly per un aiuto
-        </button>
-      )}
-      <ErrorText>{error}</ErrorText>
     </div>
   );
 }

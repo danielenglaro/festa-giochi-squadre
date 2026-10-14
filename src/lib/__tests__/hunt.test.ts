@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HUNT } from "../../config/hunt";
 import { TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
-import { ADVANTAGE_TABLE, NO_ADVANTAGE, advantageFor } from "../advantage";
+import { DARTS_BY_POSITION, dartsFor } from "../advantage";
 import { checkCode, generateCodes } from "../codes";
 import { advance, cipherText, foundSlips, huntMe, newHuntDoc, pickPenalty, requirement } from "../hunt";
 import { HUNT_TOTAL_STEPS } from "../huntTypes";
@@ -59,7 +59,7 @@ describe("codici dei foglietti", () => {
 describe("avanzamento", () => {
   const steps = HUNT.rossi;
   it("partenza ritardata: niente indizi prima del via", () => {
-    const doc = newHuntDoc({ startAt: 10_000, darts: 80, jolly: 2, sabotage: null });
+    const doc = newHuntDoc({ startAt: 10_000, darts: 80 });
     expect(huntMe("rossi", steps, doc, 5_000, media, null)).toMatchObject({ waiting: true, steps: [] });
     const me = huntMe("rossi", steps, doc, 10_000, media, null);
     expect(me.waiting).toBe(false);
@@ -67,7 +67,7 @@ describe("avanzamento", () => {
     expect(me.next).toBe("code");
   });
   it("mostra la soglia della squadra e mai soluzioni o nascondigli", () => {
-    let doc = newHuntDoc({ startAt: 0, darts: 80, jolly: 0, sabotage: null });
+    let doc = newHuntDoc({ startAt: 0, darts: 80 });
     doc = { ...doc, ...advance(doc, steps, 1) };
     doc = { ...doc, ...advance(doc, steps, 2) };
     const me = huntMe("rossi", steps, doc, 3, media, null);
@@ -82,7 +82,7 @@ describe("avanzamento", () => {
   it("quiz: le opzioni sbagliate spariscono, la giusta sblocca il testo di successo", () => {
     const quiz = steps.find((s) => s.tipo === "quiz")!;
     const doc = {
-      ...newHuntDoc({ startAt: 0, darts: 100, jolly: 0, sabotage: null }),
+      ...newHuntDoc({ startAt: 0, darts: 100 }),
       step: quiz.n,
       quizAttempts: [{ n: quiz.n, option: "72", penalty: "x", at: 1 }],
     };
@@ -95,13 +95,13 @@ describe("avanzamento", () => {
   });
   it("il vocale originale arriva solo con l'aiuto", () => {
     const vocale = steps.find((s) => s.tipo === "vocale")!;
-    const doc = { ...newHuntDoc({ startAt: 0, darts: 100, jolly: 0, sabotage: null }), step: vocale.n };
+    const doc = { ...newHuntDoc({ startAt: 0, darts: 100 }), step: vocale.n };
     expect(huntMe("rossi", steps, doc, 1, media, null).steps.at(-1)).toMatchObject({ originalUrl: null, help: null });
     const helped = { ...doc, helpShown: [vocale.n] };
     expect(huntMe("rossi", steps, helped, 1, media, null).steps.at(-1)).toMatchObject({ originalUrl: "/media" });
   });
   it("vincitore e sconfitti", () => {
-    const doc = newHuntDoc({ startAt: 0, darts: 100, jolly: 0, sabotage: null });
+    const doc = newHuntDoc({ startAt: 0, darts: 100 });
     expect(huntMe("rossi", steps, doc, 1, media, "rossi").next).toBe("won");
     expect(huntMe("rossi", steps, doc, 1, media, "blu").next).toBe("lost");
   });
@@ -111,14 +111,14 @@ describe("avanzamento", () => {
   });
 });
 
-describe("vantaggio", () => {
-  it("senza opzioni: soglia 100, nessun ritardo, nessun jolly", () => {
-    expect(advantageFor(0, NO_ADVANTAGE)).toEqual({ darts: 100, delayMinutes: 0, jolly: 0, canSabotage: false });
+describe("vantaggio: soglia delle freccette", () => {
+  it("30 / 40 / 50 / 60 dal primo al quarto", () => {
+    expect([0, 1, 2, 3].map(dartsFor)).toEqual([30, 40, 50, 60]);
+    expect(DARTS_BY_POSITION).toHaveLength(4);
   });
-  it("graduato per posizione", () => {
-    const all = { darts: true, stagger: true, jolly: true, sabotage: true };
-    expect(advantageFor(0, all)).toEqual({ darts: 60, delayMinutes: 0, jolly: 3, canSabotage: true });
-    expect(advantageFor(3, all)).toEqual({ darts: ADVANTAGE_TABLE.darts[3], delayMinutes: 3, jolly: 0, canSabotage: false });
+  it("fuori scala resta nei limiti", () => {
+    expect(dartsFor(-1)).toBe(30);
+    expect(dartsFor(9)).toBe(60);
   });
 });
 

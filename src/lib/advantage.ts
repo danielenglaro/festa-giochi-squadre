@@ -1,39 +1,9 @@
-import type { AdvantageSettings } from "./types";
+// Il vantaggio delle sfide è la soglia della prova delle freccette nella caccia: chi ha fatto meno tempo
+// ha la soglia più bassa. Con 5–6 tiri (uno a testa) un dilettante fa circa 35–55 punti in tutto:
+// la prima passa quasi sempre al primo giro, l'ultima probabilmente deve ritirare. Perde solo un po' di tempo.
 
-/** Valori per posizione in classifica (1° / 2° / 3° / 4°), spec §5. */
-export const ADVANTAGE_TABLE = {
-  darts: [60, 80, 100, 120],
-  delayMinutes: [0, 1, 2, 3],
-  jolly: [3, 2, 1, 0],
-};
-export const DEFAULT_DARTS = 100;
+/** Soglia per posizione nella classifica delle sfide (1° / 2° / 3° / 4°). */
+export const DARTS_BY_POSITION = [30, 40, 50, 60];
 
-export const NO_ADVANTAGE: AdvantageSettings = { darts: false, stagger: false, jolly: false, sabotage: false };
-
-export interface Advantage {
-  darts: number;
-  delayMinutes: number;
-  jolly: number;
-  /** Solo la prima: può sabotare un'altra squadra. */
-  canSabotage: boolean;
-}
-
-/** Vantaggio della squadra arrivata in posizione `position` (0 = prima). */
-export function advantageFor(position: number, s: AdvantageSettings): Advantage {
-  const pick = (values: number[]) => values[Math.min(Math.max(position, 0), values.length - 1)];
-  return {
-    darts: s.darts ? pick(ADVANTAGE_TABLE.darts) : DEFAULT_DARTS,
-    delayMinutes: s.stagger ? pick(ADVANTAGE_TABLE.delayMinutes) : 0,
-    jolly: s.jolly ? pick(ADVANTAGE_TABLE.jolly) : 0,
-    canSabotage: s.sabotage && position === 0,
-  };
-}
-
-/** "Soglia 60 · parte subito · 3 jolly" */
-export function describeAdvantage(a: Advantage): string[] {
-  const parts = [`🎯 Soglia ${a.darts}`];
-  parts.push(a.delayMinutes ? `⏱️ Parte dopo ${a.delayMinutes} min` : "🚀 Parte subito");
-  if (a.jolly) parts.push(`🃏 ${a.jolly} jolly`);
-  if (a.canSabotage) parts.push("😈 Sabotaggio");
-  return parts;
-}
+/** Soglia della squadra in posizione `position` (0 = prima). */
+export const dartsFor = (position: number) => DARTS_BY_POSITION[Math.min(Math.max(position, 0), DARTS_BY_POSITION.length - 1)];

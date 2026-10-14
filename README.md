@@ -27,20 +27,21 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
    - Se i rimasti sono dispari, uno a caso passa direttamente.
    - La classifica resta segreta fino alla premiazione. Vince chi ha la percentuale di duelli vinti più alta; a parità contano i tornei vinti.
 4. **Squadre**: “🥁 Annuncia le squadre” e i telefoni si colorano.
-5. **Sfide**
-   - Per ogni sfida: *Mostra* (descrizione su TV e telefoni) → *Via!*.
-   - Sfide a ordine d'arrivo: tocchi le squadre man mano che finiscono (4/3/2/1 punti, subito sul grafico).
-   - Sfida dei centri: +1/−1 per squadra dal vivo. In caso di parità compare lo spareggio.
-   - “± Punti extra” serve per le correzioni.
+5. **Sfide** (una squadra alla volta, a cronometro)
+   - Per ogni sfida: *Mostra* (descrizione su TV e telefoni), poi per ogni squadra *▶ Via!* e *⏹ Stop*.
+   - Il cronometro gira sul server: TV, regia e telefoni mostrano lo stesso tempo. Sulla TV, mentre una squadra gioca, ci sono il suo nome e il cronometro gigante.
+   - *Annulla* ferma senza salvare; *↺ Rifai* cancella il tempo di una squadra, che può rigiocare.
+   - Conta il **tempo totale**: vince il più basso. In classifica viene prima chi ha giocato più sfide, così chi deve ancora giocare non risulta in testa.
+   - “± Correzioni del tempo” (±5 s) serve per sistemare errori.
 6. **Vantaggio**
-   - Scegli quali vantaggi attivare: soglia frecciette, partenze scaglionate, jolly, sabotaggio.
-   - La TV mostra la classifica finale. Se c'è una parità va risolta prima di partire.
+   - È la soglia delle freccette nella caccia, in base alla classifica dei tempi: **30 / 40 / 50 / 60** dal 1° al 4°. Con 5–6 tiri (uno a testa) un dilettante fa circa 35–55 punti: la prima passa quasi sempre, l'ultima probabilmente ritira un giro.
+   - La TV mostra la classifica finale con le soglie. Se ci sono tempi identici va risolta la parità prima di partire.
 7. **Caccia**
    - “Avvia la caccia”. Ogni squadra vede il suo indizio.
    - Trovato il foglietto, scrive il codice e lo step successivo si sblocca da solo. Un codice di un'altra squadra o di una tappa successiva viene riconosciuto.
-   - Le frecciette le sblocchi tu (“🎯 Frecciette superate”).
+   - Le frecciette le sblocchi tu (“🎯 Frecciette superate”): ognuno tira una freccetta, se la somma non arriva alla soglia la squadra ritira un giro.
    - Nel quiz, a ogni risposta sbagliata compare una penalità e l'opzione sparisce.
-   - In regia vedi per ogni squadra la tappa, da quanto è ferma (avviso dopo 10 minuti), i tentativi, i jolly, e puoi inviare un aiuto. In “Emergenza” puoi sbloccare a mano se un foglietto si perde.
+   - In regia vedi per ogni squadra la tappa, da quanto è ferma (avviso dopo 10 minuti), i tentativi, la soglia delle freccette, e puoi inviare un aiuto. In “Emergenza” puoi sbloccare a mano se un foglietto si perde.
 8. **Tesoro**: quando una squadra arriva al tesoro premi “🏆 Hanno trovato il tesoro!”.
 9. **Premiazione outfit**: *Avanti* fa scorrere le slide, dal 3° al 1° con coriandoli.
 

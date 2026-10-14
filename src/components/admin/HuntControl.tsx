@@ -1,91 +1,42 @@
 "use client";
 
-import { useState } from "react";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
-import { advantageFor, describeAdvantage } from "@/lib/advantage";
+import { dartsFor } from "@/lib/advantage";
 import { useNow } from "@/lib/client/useNow";
-import { fmtDuration } from "@/lib/format";
+import { fmtDuration, fmtStopwatch } from "@/lib/format";
 import { STUCK_AFTER_MS, requirement } from "@/lib/hunt";
 import { HUNT_TOTAL_STEPS, type HuntStep } from "@/lib/huntTypes";
 import { standings } from "@/lib/ranking";
-import type { AdvantageSettings, ChallengeState, EventDoc, FeedItem, HuntState } from "@/lib/types";
+import type { ChallengeState, EventDoc, FeedItem, HuntState } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
-import { Button, ErrorText, inputClass } from "../ui";
+import { Button, ErrorText } from "../ui";
 import { TieBreaker } from "./ChallengeControl";
 import type { Actions } from "./useAdmin";
 
-const ADV_LABELS: Record<keyof AdvantageSettings, string> = {
-  darts: "🎯 Soglia frecciette graduata (60/80/100/120)",
-  stagger: "⏱️ Partenze scaglionate (0/1/2/3 min)",
-  jolly: "🃏 Jolly per gli aiuti (3/2/1/0)",
-  sabotage: "😈 Sabotaggio della prima squadra",
-};
-
-/** Classifica finale delle sfide, scelta del vantaggio e via alla caccia. */
+/** Classifica finale delle sfide (tempi), soglie delle freccette e via alla caccia. */
 export function AdvantageControl({ event, challenges, act, busy }: { event: EventDoc; challenges: ChallengeState[] } & Actions) {
   const st = standings(event, challenges);
-  const [text, setText] = useState(event.sabotage?.text ?? "");
-  const anyAdvantage = Object.values(event.advantage).some(Boolean);
-  const blocked = anyAdvantage && st.ties.length > 0;
+  const blocked = st.ties.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <TeamBars values={st.total} order={st.order} caption="Classifica finale delle sfide" />
-      {st.ties.length > 0 && (
-        <TieBreaker ties={st.ties} onResolve={(order) => act({ action: "setStandingsTiebreak", order })} label="Parità in classifica: dopo lo spareggio indica l'ordine" />
+      <TeamBars values={st.total} order={st.order} format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Classifica finale delle sfide (vince il tempo più basso)" />
+      {blocked && (
+        <TieBreaker ties={st.ties} onResolve={(order) => act({ action: "setStandingsTiebreak", order })} label="Tempi identici: dopo lo spareggio indica l'ordine" />
       )}
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-bold">Vantaggio per la caccia (combinabili)</legend>
-        {(Object.keys(ADV_LABELS) as (keyof AdvantageSettings)[]).map((k) => (
-          <label key={k} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-pink"
-              checked={event.advantage[k]}
-              onChange={(e) => act({ action: "setAdvantage", advantage: { ...event.advantage, [k]: e.target.checked } })}
-            />
-            {ADV_LABELS[k]}
-          </label>
-        ))}
-        {!anyAdvantage && <p className="text-sm text-muted">Nessun vantaggio: soglia 100 per tutti, partenza insieme, niente jolly.</p>}
-      </fieldset>
-
-      {event.advantage.sabotage && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-pink/10 p-3">
-          <p className="font-bold">
-            😈 {st.order[0] ? `${TEAMS[st.order[0]].article} scelgono chi sabotare:` : "Sabotaggio"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {TEAM_IDS.filter((t) => t !== st.order[0]).map((t) => (
-              <button
-                key={t}
-                onClick={() => act({ action: "setSabotage", target: event.sabotage?.target === t ? null : t, text })}
-                className={`rounded-full px-4 py-2 font-bold ${event.sabotage?.target === t ? "ring-4 ring-ink" : "opacity-60"}`}
-                style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}
-              >
-                {TEAMS[t].name}
-              </button>
-            ))}
-          </div>
-          <input
-            className={inputClass}
-            placeholder="Penalità, es. partono con le scarpe slacciate"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onBlur={() => event.sabotage && act({ action: "setSabotage", target: event.sabotage.target, text })}
-          />
-        </div>
-      )}
-
-      <ul className="flex flex-col gap-1 text-sm">
-        {st.order.map((t, i) => (
-          <li key={t} className="flex flex-wrap items-center gap-2">
-            <TeamChip teamId={t} className="w-24 justify-center" />
-            {describeAdvantage(advantageFor(i, event.advantage)).join(" · ")}
-          </li>
-        ))}
-      </ul>
+      <div className="rounded-2xl bg-white/5 p-3">
+        <p className="mb-2 font-bold">🎯 Il vantaggio: la soglia delle freccette nella caccia</p>
+        <ul className="flex flex-col gap-1 text-sm">
+          {st.order.map((t, i) => (
+            <li key={t} className="flex items-center gap-2">
+              <TeamChip teamId={t} className="w-24 justify-center" />
+              {i + 1}° · soglia <b>{dartsFor(i)}</b>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted">Ognuno tira una freccetta; se la somma non arriva alla soglia, la squadra ritira un giro.</p>
+      </div>
 
       <Button className="text-lg" disabled={busy || blocked} onClick={() => confirm("Si parte con la caccia al tesoro?") && act({ action: "startHunt" })}>
         🗺️ Avvia la caccia al tesoro
@@ -133,7 +84,7 @@ export function HuntControl({
               )}
               <p className={`text-sm tabular-nums ${stuck ? "font-bold text-yellow" : "text-muted"}`}>
                 {waiting ? `Parte tra ${fmtDuration(h.startAt - now)}` : `${stuck ? "⚠️ Ferma da" : "Su questa tappa da"} ${fmtDuration(inStep)}`}
-                {" · "}🃏 {h.jollyLeft} · ❌ codici {h.wrongCodes}
+                {" · "}🎯 {h.dartsThreshold} · ❌ codici {h.wrongCodes}
               </p>
               {attempts.length > 0 && (
                 <ul className="text-xs text-muted">

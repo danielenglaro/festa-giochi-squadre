@@ -4,7 +4,7 @@ import { z } from "zod";
 import { CHALLENGES } from "@/config/challenges";
 import { EVENT_ID } from "@/config/defaultEvent";
 import { TEAM_IDS, TEAMS, allSlipIds } from "@/config/teams";
-import { advantageFor } from "@/lib/advantage";
+import { dartsFor } from "@/lib/advantage";
 import { generateCodes } from "@/lib/codes";
 import { adminDb } from "@/lib/firebase/admin";
 import { newHuntDoc, requirement } from "@/lib/hunt";
@@ -12,8 +12,9 @@ import { ADMIN_COOKIE, isAdminRequest, screenKey } from "@/lib/identity";
 import { cleanDisplayName, nameKey } from "@/lib/names";
 import { balanceTeams } from "@/lib/participants";
 import { generatePassword } from "@/lib/passwords";
-import { challengeResult, standings } from "@/lib/ranking";
-import { PHASES, type ChallengeDoc, type EventDoc, type HuntDoc, type ParticipantDoc } from "@/lib/types";
+import { challengeComplete, standings } from "@/lib/ranking";
+import { fmtStopwatch } from "@/lib/format";
+import { PHASES, type ChallengeDoc, type EventDoc, type HuntDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
 import { fromDataUrl } from "@/lib/server/binary";
 import { ApiError, handle } from "@/lib/server/http";
 import { addFeed, feedDoc, loadChallenges, loadEvent, loadParticipants } from "@/lib/server/data";
@@ -61,23 +62,20 @@ const Action = z.discriminatedUnion("action", [
 
   /* Sfide */
   z.object({ action: z.literal("showChallenge"), id: ChallengeId }),
-  z.object({ action: z.literal("startChallenge"), id: ChallengeId }),
-  z.object({ action: z.literal("teamFinished"), id: ChallengeId, teamId: Team }),
-  z.object({ action: z.literal("undoFinished"), id: ChallengeId }),
-  z.object({ action: z.literal("addHit"), id: ChallengeId, teamId: Team, delta: z.union([z.literal(1), z.literal(-1)]) }),
-  z.object({ action: z.literal("setTiebreak"), id: ChallengeId, order: z.array(Team).max(4) }),
-  z.object({ action: z.literal("closeChallenge"), id: ChallengeId }),
-  z.object({ action: z.literal("reopenChallenge"), id: ChallengeId }),
+  /** Parte il cronometro della squadra (una alla volta). */
+  z.object({ action: z.literal("startRun"), id: ChallengeId, teamId: Team }),
+  /** Ferma il cronometro e salva il tempo. */
+  z.object({ action: z.literal("stopRun"), id: ChallengeId }),
+  /** Ferma senza salvare: la squadra rifarà la prova. */
+  z.object({ action: z.literal("cancelRun"), id: ChallengeId }),
+  /** Cancella il tempo di una squadra, che potrà rigiocare. */
+  z.object({ action: z.literal("clearTime"), id: ChallengeId, teamId: Team }),
   z.object({ action: z.literal("resetChallenge"), id: ChallengeId }),
-  z.object({ action: z.literal("addBonus"), teamId: Team, delta: z.number().int().min(-10).max(10) }),
+  /** Correzione a mano del tempo totale (ms, anche negativa). */
+  z.object({ action: z.literal("adjustTime"), teamId: Team, deltaMs: z.number().int().min(-600_000).max(600_000) }),
   z.object({ action: z.literal("setStandingsTiebreak"), order: z.array(Team).max(4) }),
 
-  /* Vantaggio e caccia */
-  z.object({
-    action: z.literal("setAdvantage"),
-    advantage: z.object({ darts: z.boolean(), stagger: z.boolean(), jolly: z.boolean(), sabotage: z.boolean() }),
-  }),
-  z.object({ action: z.literal("setSabotage"), target: Team.nullable(), text: z.string().max(200) }),
+  /* Caccia */
   z.object({ action: z.literal("startHunt") }),
   z.object({ action: z.literal("dartsPassed"), teamId: Team }),
   z.object({ action: z.literal("sendHelp"), teamId: Team }),
@@ -260,83 +258,61 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     }
 
     /* ------------------------------ Sfide ------------------------------ */
+    // Una squadra alla volta, a cronometro: il tempo parte e si ferma qui sul server, così tutti i
+    // dispositivi vedono lo stesso tempo. Vince chi ha il tempo totale più basso.
     case "showChallenge": {
       const snap = await challengeRef(body.id).get();
       const batch = db.batch();
       if (!snap.exists) {
-        batch.create(challengeRef(body.id), {
-          status: "shown",
-          finishOrder: [],
-          hits: {},
-          tiebreak: null,
-          shownAt: Date.now(),
-        } satisfies ChallengeDoc);
+        batch.create(challengeRef(body.id), { status: "shown", times: {}, run: null, shownAt: Date.now() } satisfies ChallengeDoc);
       }
       await batch.update(ev, { currentChallengeId: body.id, phase: "sfide" }).commit();
       return;
     }
 
-    case "startChallenge": {
+    case "startRun": {
       const ch = CHALLENGES.find((c) => c.id === body.id)!;
-      await updateChallenge(body.id, () => ({ status: "running" }));
-      await addFeed(slug, `Via! ${ch.emoji} ${ch.title}`);
+      await db.runTransaction(async (tx) => {
+        const challenges = await tx.get(challengesCol(slug));
+        const busy = challenges.docs.find((d) => (d.data() as ChallengeDoc).run);
+        if (busy) throw new ApiError(409, `Stanno già giocando ${TEAMS[(busy.data() as ChallengeDoc).run!.teamId].article}: ferma prima il loro cronometro`);
+        const doc = challenges.docs.find((d) => d.id === body.id);
+        if (!doc) throw new ApiError(409, "Prima mostra la sfida");
+        if ((doc.data() as ChallengeDoc).times[body.teamId] !== undefined) throw new ApiError(409, "Questa squadra ha già un tempo: usa “Rifai” per farla rigiocare");
+        tx.update(challengeRef(body.id), { run: { teamId: body.teamId, startedAt: Date.now() }, status: "running" });
+      });
+      await addFeed(slug, `${ch.emoji} Tocca ${TEAMS[body.teamId].article.replace(/^I /, "ai ")}! ⏱️`, body.teamId);
       return;
     }
 
-    case "teamFinished": {
+    case "stopRun": {
       const ch = CHALLENGES.find((c) => c.id === body.id)!;
-      if (ch.mode !== "order") throw new ApiError(400, "In questa sfida contano i centri");
-      let position = 0;
+      let result: { teamId: TeamId; ms: number } | null = null;
       await updateChallenge(body.id, (doc) => {
-        if (doc.status !== "running") throw new ApiError(409, "La sfida non è in corso");
-        if (doc.finishOrder.includes(body.teamId)) throw new ApiError(409, "Questa squadra ha già finito");
-        position = doc.finishOrder.length + 1;
-        const finishOrder = [...doc.finishOrder, body.teamId];
-        // Quando restano in gara solo l'ultima squadra la mettiamo in fondo da sola e chiudiamo.
-        if (finishOrder.length === TEAM_IDS.length - 1) {
-          finishOrder.push(TEAM_IDS.find((t) => !finishOrder.includes(t))!);
-          return { finishOrder, status: "done" };
-        }
-        return { finishOrder };
+        if (!doc.run) throw new ApiError(409, "Nessuna squadra sta giocando");
+        const ms = Math.max(0, Date.now() - doc.run.startedAt);
+        result = { teamId: doc.run.teamId, ms };
+        const times = { ...doc.times, [doc.run.teamId]: ms };
+        return { times, run: null, status: challengeComplete({ times }) ? "done" : "running" };
       });
-      await addFeed(slug, `${TEAMS[body.teamId].article} arrivano ${position}° in “${ch.title}”!`, body.teamId);
+      const r = result as { teamId: TeamId; ms: number } | null;
+      if (r) await addFeed(slug, `${TEAMS[r.teamId].article}: ${fmtStopwatch(r.ms)} in “${ch.title}”`, r.teamId);
+      await ev.update({ standingsTiebreak: null });
       return;
     }
 
-    case "undoFinished":
+    case "cancelRun":
+      await updateChallenge(body.id, (doc) => ({ run: null, status: Object.keys(doc.times).length ? doc.status : "shown" }));
+      return;
+
+    case "clearTime":
       await updateChallenge(body.id, (doc) => {
-        // Annullare dopo la chiusura automatica toglie anche l'ultima squadra aggiunta d'ufficio.
-        const drop = doc.status === "done" && doc.finishOrder.length === TEAM_IDS.length ? 2 : 1;
-        return { finishOrder: doc.finishOrder.slice(0, -drop), status: "running" };
+        if (doc.run?.teamId === body.teamId) throw new ApiError(409, "Questa squadra sta giocando adesso");
+        const times = { ...doc.times };
+        delete times[body.teamId];
+        return { times, status: Object.keys(times).length || doc.run ? "running" : "shown" };
       });
-      return;
-
-    case "addHit":
-      await updateChallenge(body.id, (doc) => {
-        if (doc.status !== "running") throw new ApiError(409, "La sfida non è in corso");
-        const value = Math.max(0, (doc.hits[body.teamId] ?? 0) + body.delta);
-        return { hits: { ...doc.hits, [body.teamId]: value }, tiebreak: null };
-      });
-      return;
-
-    case "setTiebreak":
-      await updateChallenge(body.id, () => ({ tiebreak: body.order.length ? body.order : null }));
-      return;
-
-    case "closeChallenge": {
-      const ch = CHALLENGES.find((c) => c.id === body.id)!;
-      await updateChallenge(body.id, (doc) => {
-        if (ch.mode === "hits" && challengeResult(ch, { ...doc, status: "done" }).ties.length) {
-          throw new ApiError(409, "C'è una parità: fate lo spareggio e indicate l'ordine");
-        }
-        return { status: "done" };
-      });
-      await addFeed(slug, `${ch.emoji} “${ch.title}” è finita!`);
-      return;
-    }
-
-    case "reopenChallenge":
-      await updateChallenge(body.id, () => ({ status: "running" }));
+      await ev.update({ standingsTiebreak: null });
       return;
 
     case "resetChallenge": {
@@ -346,39 +322,25 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       return;
     }
 
-    case "addBonus": {
-      await ev.update({ [`bonus.${body.teamId}`]: FieldValue.increment(body.delta), standingsTiebreak: null });
+    case "adjustTime":
+      await ev.update({ [`adjustMs.${body.teamId}`]: FieldValue.increment(body.deltaMs), standingsTiebreak: null });
       return;
-    }
 
     case "setStandingsTiebreak":
       await ev.update({ standingsTiebreak: body.order.length ? body.order : null });
       return;
 
     /* ------------------------------ Caccia ------------------------------ */
-    case "setAdvantage":
-      await ev.update({ advantage: body.advantage });
-      return;
-
-    case "setSabotage":
-      await ev.update({ sabotage: body.target ? { target: body.target, text: body.text.trim() } : null });
-      return;
-
     case "startHunt": {
       const [event, challenges, codes] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get()]);
       if (!codes.exists) throw new ApiError(409, "Mancano i codici dei foglietti: generali dalla pagina Prepara");
       const st = standings(event, challenges);
-      const anyAdvantage = Object.values(event.advantage).some(Boolean);
-      if (anyAdvantage && st.ties.length) throw new ApiError(409, "C'è una parità in classifica: risolvila prima di partire");
+      // Le soglie delle freccette dipendono dalla posizione: con una parità non sapremmo chi è davanti.
+      if (st.ties.length) throw new ApiError(409, "C'è una parità in classifica: risolvila prima di partire");
       const now = Date.now();
       const batch = db.batch();
       st.order.forEach((teamId, position) => {
-        const a = advantageFor(position, event.advantage);
-        const sabotage = event.advantage.sabotage && event.sabotage?.target === teamId ? event.sabotage.text || null : null;
-        batch.set(
-          huntCol(slug).doc(teamId),
-          newHuntDoc({ startAt: now + a.delayMinutes * 60_000, darts: a.darts, jolly: a.jolly, sabotage }) satisfies HuntDoc,
-        );
+        batch.set(huntCol(slug).doc(teamId), newHuntDoc({ startAt: now, darts: dartsFor(position) }) satisfies HuntDoc);
       });
       batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null });
       batch.create(feedCol(slug).doc(), feedDoc("La caccia al tesoro è iniziata! 🗺️"));
@@ -461,9 +423,8 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         outfitVote: "closed",
         teamsRevealed: false,
         currentChallengeId: null,
-        bonus: {},
+        adjustMs: {},
         standingsTiebreak: null,
-        sabotage: null,
         huntStartedAt: null,
         huntEndedAt: null,
         winnerTeam: null,

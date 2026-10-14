@@ -18,23 +18,6 @@ export const PHASE_LABEL: Record<Phase, string> = {
   premiazione: "👑 Premiazione outfit",
 };
 
-/** Vantaggi per la caccia, in base alla classifica delle sfide (spec §5). Combinabili. */
-export interface AdvantageSettings {
-  /** Soglia frecciette graduata (60/80/100/120) invece di 100 per tutti. */
-  darts: boolean;
-  /** Partenze scaglionate (0/1/2/3 minuti). */
-  stagger: boolean;
-  /** Jolly per chiedere un aiuto (3/2/1/0). */
-  jolly: boolean;
-  /** La prima sceglie una squadra a cui dare una penalità. */
-  sabotage: boolean;
-}
-
-export interface Sabotage {
-  target: TeamId;
-  text: string;
-}
-
 export type OutfitVoteStatus = "closed" | "open" | "done";
 
 export interface EventDoc {
@@ -46,12 +29,10 @@ export interface EventDoc {
   /** Le squadre sono state annunciate: i telefoni si colorano. */
   teamsRevealed: boolean;
   currentChallengeId: string | null;
-  /** Punti extra/correzioni del regista, per squadra. */
-  bonus: Partial<Record<TeamId, number>>;
-  /** Ordine scelto dal regista per sciogliere le parità della classifica finale delle sfide. */
+  /** Correzioni del regista al tempo totale delle sfide, in ms (anche negative). */
+  adjustMs: Partial<Record<TeamId, number>>;
+  /** Ordine scelto dal regista per sciogliere le parità (tempi identici) della classifica delle sfide. */
   standingsTiebreak: TeamId[] | null;
-  advantage: AdvantageSettings;
-  sabotage: Sabotage | null;
   huntStartedAt: number | null;
   /** Quando è stato trovato il tesoro (ferma il cronometro). */
   huntEndedAt: number | null;
@@ -81,15 +62,21 @@ export interface Participant extends ParticipantDoc {
 
 export type ChallengeStatus = "shown" | "running" | "done";
 
-/** Stato di una sfida; il documento esiste da quando il regista la mostra. */
+/** La squadra che sta giocando adesso: il cronometro parte da `startedAt` (ora del server). */
+export interface ChallengeRun {
+  teamId: TeamId;
+  startedAt: number;
+}
+
+/**
+ * Stato di una sfida; il documento esiste da quando il regista la mostra.
+ * Si gioca una squadra alla volta, a cronometro: conta il tempo, vince il più basso.
+ */
 export interface ChallengeDoc {
   status: ChallengeStatus;
-  /** Sfide "order": squadre nell'ordine di arrivo. */
-  finishOrder: TeamId[];
-  /** Sfide "hits": centri per squadra. */
-  hits: Partial<Record<TeamId, number>>;
-  /** Spareggio: ordine scelto dal regista tra le squadre a pari centri. */
-  tiebreak: TeamId[] | null;
+  /** Tempo di ogni squadra che ha già giocato, in ms. */
+  times: Partial<Record<TeamId, number>>;
+  run: ChallengeRun | null;
   shownAt: number;
 }
 export interface ChallengeState extends ChallengeDoc {
@@ -107,11 +94,9 @@ export interface QuizAttempt {
 export interface HuntDoc {
   step: number;
   stepStartedAt: number;
-  /** Partenza (con l'eventuale ritardo del vantaggio). */
+  /** Partenza della caccia. */
   startAt: number;
   completed: { n: number; at: number }[];
-  jollyLeft: number;
-  jollyUsed: number[];
   helpShown: number[];
   quizAttempts: QuizAttempt[];
   quizSolved: number[];
@@ -120,8 +105,6 @@ export interface HuntDoc {
   /** Troppi codici sbagliati di fila: si riprova dopo questo istante. */
   codeLockUntil: number;
   wrongStreak: number;
-  /** Penalità di sabotaggio ricevuta (testo). */
-  sabotage: string | null;
 }
 export interface HuntState extends HuntDoc {
   teamId: TeamId;

@@ -17,7 +17,7 @@ interface StepBase {
   zona?: Zone;
   /** Foglietto nascosto nel nascondiglio (es. "R1"); null per frecciette e finale. */
   foglietto: string | null;
-  /** Aiuto mostrato se il regista lo invia o la squadra usa un jolly. */
+  /** Aiuto mostrato quando il regista lo invia ("💡 Invia aiuto"). */
   aiuto?: string;
 }
 
@@ -52,7 +52,7 @@ export type StepView = {
   n: number;
   /** Aiuto già sbloccato (testo); per il vocale l'aiuto è l'audio originale. */
   help: string | null;
-  /** Esiste un aiuto per questo step? (per il pulsante jolly) */
+  /** Esiste un aiuto per questo step? */
   hasHelp: boolean;
   /** Step superato: si mostra nello storico. */
   done: boolean;
@@ -75,7 +75,6 @@ export interface HuntMe {
   startAt: number | null;
   current: number;
   steps: StepView[];
-  jollyLeft: number;
   /** Cosa serve per andare avanti dallo step corrente. */
   next: "code" | "darts" | "quiz" | "treasure" | "won" | "lost";
   totalSteps: number;
