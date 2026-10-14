@@ -16,5 +16,10 @@ Se hai solo gli originali, `scripts/reverse-audio.sh` crea i file al contrario (
 
 ## Foto zoom
 
-`foto/rossi_forno.jpg`, `foto/blu_microonde.jpg`, `foto/verdi_pensile_a.jpg`, `foto/gialli_pensile_b.jpg`.
+| Squadra | File | Cosa si vede |
+|---|---|---|
+| Rossi | `foto/rossi_forno.jpg` | feritoie di aerazione del forno |
+| Blu | `foto/blu_cucu.jpg` | statuina col cappello del cucù |
+| Verdi | `foto/verdi_pendolo.jpg` | scritta «Walt» del pendolo |
+| Gialli | `foto/gialli_tegola.jpg` | fiori e muschio della tegola decorata |
 In alternativa si scattano dal telefono nella pagina *Prepara la caccia* (che ha la precedenza sui file).
