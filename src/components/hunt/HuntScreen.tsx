@@ -13,12 +13,11 @@ export interface HuntActions {
 }
 
 /**
- * La schermata della caccia di una squadra: tappa corrente, cosa fare per andare avanti, indizi risolti.
+ * La schermata della caccia di una squadra: la tappa corrente e cosa fare per andare avanti.
  * La usano sia il telefono vero sia l'anteprima della regia, così si vede esattamente la stessa cosa.
  */
 export function HuntScreen({ me, actions, onChanged }: { me: HuntMe; actions: HuntActions; onChanged: () => void }) {
   const current = me.steps.find((s) => s.n === me.current)!;
-  const history = me.steps.filter((s) => s.done).reverse();
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,21 +37,6 @@ export function HuntScreen({ me, actions, onChanged }: { me: HuntMe; actions: Hu
 
       <NextAction me={me} step={current} actions={actions} onDone={onChanged} />
 
-      {history.length > 0 && (
-        <details className="rounded-3xl border border-line bg-card/60 p-4">
-          <summary className="cursor-pointer font-bold">📜 Indizi già risolti ({history.length})</summary>
-          <ol className="mt-3 flex flex-col gap-4">
-            {history.map((s) => (
-              <li key={s.n} className="border-t border-line pt-3">
-                <p className="mb-2 text-sm font-bold text-muted">
-                  Tappa {s.n + 1} · {STEP_TITLE[s.kind]}
-                </p>
-                <StepContent step={s} compact />
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
     </div>
   );
 }
