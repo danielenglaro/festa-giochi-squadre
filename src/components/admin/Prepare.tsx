@@ -29,6 +29,9 @@ function PrepareInner() {
           <Link href={"/admin"} className="rounded-xl bg-white/5 px-3 py-1.5">
             ← Regia
           </Link>
+          <Link href="/admin/anteprima" className="rounded-xl bg-white/5 px-3 py-1.5">
+            🔍 Anteprima indizi
+          </Link>
           <a href={"/admin/foglietti"} target="_blank" className="rounded-xl bg-white/5 px-3 py-1.5">
             🖨️ Stampa foglietti
           </a>

@@ -39,6 +39,9 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
                 <a href={`/screen?k=${screenKey}`} target="_blank" className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
                   📺 Apri schermo TV
                 </a>
+                <a href={"/admin/anteprima"} className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
+                  🔍 Anteprima indizi
+                </a>
                 <a href={"/admin/prepara"} className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
                   🧭 Prepara la caccia
                 </a>
