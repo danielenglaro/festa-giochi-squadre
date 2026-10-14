@@ -25,7 +25,7 @@ const slipNumber = (slip: string) => Number(slip.match(/\d+$/)?.[0] ?? 0);
 /**
  * Il codice inserito è quello del foglietto che la squadra sta cercando?
  * - `prefix`: lettera della squadra (R, B, …)
- * - `expectedSlip`: foglietto dello step corrente (null se lo step non ne ha, es. frecciette)
+ * - `expectedSlip`: foglietto dello step corrente (null se lo step non ne ha, es. freccette)
  * - `found`: quanti foglietti la squadra ha già trovato
  * "other-team": di un'altra squadra; "used": già usato; "later": di una tappa successiva.
  */

@@ -24,10 +24,9 @@ export const missingPlaceholders = (): string[] =>
 
 export const COMMON = {
   frecciette:
-    "Fermi tutti! Prima di proseguire dovete superare la prova delle frecciette.\n" +
-    "Raggiungete il festeggiato alla sua postazione: ognuno tira una freccetta\n" +
-    "e la somma deve arrivare a {SOGLIA} punti.\n" +
-    "Se non ci arrivate, ritirate un giro. Solo allora riceverete il prossimo indizio… ascoltatelo bene.",
+    "Prima di proseguire dovete superare la prova delle freccette.\n" +
+    "Raggiungete Daniele alla postazione: ognuno tira una freccetta\n" +
+    "e la somma deve superare i {SOGLIA} punti.",
   finale:
     "Avete frugato ovunque, dal camino fino alla vasca,\n" +
     "ma il tesoro non è qui: non cercatelo in nessuna tasca.\n" +
@@ -46,7 +45,7 @@ export const COMMON = {
 };
 
 const FOTO_DIDASCALIA = "Riconoscete questo dettaglio? Lì vi aspetta il prossimo foglietto.";
-const DARTS = { tipo: "sfida_frecciette", nascondiglio: "Postazione del festeggiato (frecciette)", foglietto: null, testo: COMMON.frecciette } as const;
+const DARTS = { tipo: "sfida_frecciette", nascondiglio: "Postazione del festeggiato (freccette)", foglietto: null, testo: COMMON.frecciette } as const;
 const FINALE = { tipo: "finale", nascondiglio: "Tesoro – casa di fronte", foglietto: null, testo: COMMON.finale } as const;
 
 export const HUNT: Record<TeamId, HuntStep[]> = {

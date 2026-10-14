@@ -10,7 +10,7 @@ import { generatePassword, normalizePassword } from "../passwords";
 const media = () => "/media";
 
 describe("contenuti della caccia", () => {
-  it.each(TEAM_IDS)("%s: 8 step, foglietti in ordine, frecciette seguite dal vocale, finale in fondo", (t) => {
+  it.each(TEAM_IDS)("%s: 8 step, foglietti in ordine, freccette seguite dal vocale, finale in fondo", (t) => {
     const steps = HUNT[t];
     expect(steps).toHaveLength(HUNT_TOTAL_STEPS);
     steps.forEach((s, i) => expect(s.n).toBe(i));
@@ -21,7 +21,7 @@ describe("contenuti della caccia", () => {
     for (const s of steps) if (s.tipo === "quiz") expect(s.opzioni).toContain(s.corretta);
     for (const s of steps) if (s.foglietto) expect(s.zona).toBeTruthy();
   });
-  it("le frecciette cadono in step diversi per ogni squadra", () => {
+  it("le freccette cadono in step diversi per ogni squadra", () => {
     const at = TEAM_IDS.map((t) => HUNT[t].findIndex((s) => s.tipo === "sfida_frecciette"));
     expect(new Set(at).size).toBe(4);
   });
@@ -51,7 +51,7 @@ describe("codici dei foglietti", () => {
     expect(checkCode(codes.R5, "R", "R2", 1, codes)).toBe("later");
     expect(checkCode("xxxx", "R", "R2", 1, codes)).toBe("wrong");
   });
-  it("durante le frecciette nessun codice sblocca", () => {
+  it("durante le freccette nessun codice sblocca", () => {
     expect(checkCode(codes.R3, "R", null, 2, codes)).toBe("later");
   });
 });

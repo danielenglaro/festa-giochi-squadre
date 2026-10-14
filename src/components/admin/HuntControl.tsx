@@ -98,7 +98,7 @@ export function HuntControl({
               <div className="flex flex-wrap gap-2">
                 {req === "darts" && (
                   <Button className="text-sm" disabled={busy} onClick={() => act({ action: "dartsPassed", teamId: t })}>
-                    🎯 Frecciette superate ({h.dartsThreshold})
+                    🎯 Freccette superate ({h.dartsThreshold})
                   </Button>
                 )}
                 {req === "treasure" && !event.winnerTeam && (

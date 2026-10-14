@@ -52,7 +52,7 @@ export async function requireTeam(req: NextRequest, slug: string): Promise<{ me:
   return { me, teamId: me.teamId };
 }
 
-/** Notizia breve per la TV ("I Verdi hanno superato le frecciette!"). */
+/** Notizia breve per la TV ("I Verdi hanno superato le freccette!"). */
 export function feedDoc(text: string, teamId: TeamId | null = null): FeedDoc {
   return { text, at: Date.now(), teamId };
 }

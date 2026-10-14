@@ -352,8 +352,8 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       await db.runTransaction(async (tx) => {
         const doc = await readHunt(tx, slug, body.teamId);
         const step = teamSteps(body.teamId)[doc.step];
-        if (requirement(step, doc) !== "darts") throw new ApiError(409, "Questa squadra non è alle frecciette");
-        advanceTeam(tx, slug, body.teamId, doc, `${TEAMS[body.teamId].article} hanno superato le frecciette! 🎯`);
+        if (requirement(step, doc) !== "darts") throw new ApiError(409, "Questa squadra non è alle freccette");
+        advanceTeam(tx, slug, body.teamId, doc, `${TEAMS[body.teamId].article} hanno superato le freccette! 🎯`);
       });
       return;
 

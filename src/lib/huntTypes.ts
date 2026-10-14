@@ -22,7 +22,7 @@ interface StepBase {
   nascondiglio: string;
   /** Stanza, per la guida "Nascondi i foglietti" (solo per gli step con foglietto). */
   zona?: Zone;
-  /** Foglietto nascosto nel nascondiglio (es. "R1"); null per frecciette e finale. */
+  /** Foglietto nascosto nel nascondiglio (es. "R1"); null per freccette e finale. */
   foglietto: string | null;
   /** Aiuto mostrato quando il regista lo invia ("💡 Invia aiuto"). */
   aiuto?: string;

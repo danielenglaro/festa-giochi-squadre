@@ -115,7 +115,7 @@ function Preview() {
         </span>
       </header>
       <p className="-mt-2 text-sm text-muted">
-        Il telefono qui sotto mostra esattamente quello che vedrà la squadra. Puoi giocarci: codici, quiz e frecciette restano solo in questa pagina. Le modifiche agli indizi
+        Il telefono qui sotto mostra esattamente quello che vedrà la squadra. Puoi giocarci: codici, quiz e freccette restano solo in questa pagina. Le modifiche agli indizi
         compaiono da sole.
       </p>
       {info.missingPlaceholders.length > 0 && (
@@ -238,7 +238,7 @@ function Controls(p: {
             </button>
           ))}
           <Button className="px-3 py-2 text-sm" onClick={p.onDarts}>
-            🎯 Frecciette superate
+            🎯 Freccette superate
           </Button>
         </div>
       )}

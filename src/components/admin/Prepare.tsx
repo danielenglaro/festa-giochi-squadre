@@ -139,7 +139,7 @@ function HideGuide({ info, hidden, act }: { info: NonNullable<ReturnType<typeof 
         })}
       </div>
       <p className="mt-4 text-sm text-muted">
-        Niente foglietto per la postazione delle frecciette (ci sei tu) e per il tesoro nella casa di fronte.
+        Niente foglietto per la postazione delle freccette (ci sei tu) e per il tesoro nella casa di fronte.
       </p>
     </Card>
   );

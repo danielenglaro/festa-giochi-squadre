@@ -163,7 +163,7 @@ export const STEP_TITLE: Record<StepView["kind"], string> = {
   foto_zoom: "🔍 Foto misteriosa",
   cifrato: "🔐 Messaggio cifrato",
   rebus: "🤔 Rebus",
-  sfida_frecciette: "🎯 Sfida delle frecciette",
+  sfida_frecciette: "🎯 Sfida delle freccette",
   vocale: "🎧 Messaggio vocale",
   quiz: "❓ Quiz",
   finale: "🏁 Ultimo indizio",
