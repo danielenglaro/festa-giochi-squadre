@@ -54,7 +54,11 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
         <div className="flex flex-col gap-3">
           {step.reversedUrl ? <audio controls src={step.reversedUrl} className="w-full" /> : <Missing what="Il vocale" />}
           {/* L'unica tappa in cui servono internet o un'app (per rovesciare l'audio). */}
-          <p className="rounded-2xl bg-green/15 p-3 text-center font-bold text-green">{"✅ Solo per questa tappa è permesso l'uso di internet e delle app."}</p>
+          <p className="rounded-xl bg-green/15 px-3 py-1.5 text-center text-sm leading-snug text-green">
+            ✅ <b>Solo per questa tappa</b>
+            <br />
+            potete usare internet e le app.
+          </p>
           {step.originalUrl && (
             <div className="rounded-2xl bg-white/5 p-3">
               <p className="mb-2 text-sm font-bold">Il messaggio originale:</p>
