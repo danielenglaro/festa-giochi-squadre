@@ -287,7 +287,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Ogni riga descrive a voce la precedente: 111221 = "tre 1, due 2, un 1" → 312211.
       domanda: "1 — 11 — 21 — 1211 — 111221 — ?",
       corretta: "312211",
-      aiuto: "Leggete ad alta voce: «11» sono «due 1», cioè 21. Ora guardate la riga dopo.",
+      aiuto: "Leggete ad alta voce: «11» sono «due 1», cioè 21.",
     },
     { n: 7, ...FINALE },
   ],
