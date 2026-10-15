@@ -167,9 +167,9 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       nascondiglio: "Dentro la custodia di Super Mario Galaxy (mobile alto e stretto dei giochi Wii)",
       zona: "Sala",
       foglietto: "B1",
-      // Baffi + fungo = Mario, galassia + stella = Galaxy: il gioco della Wii.
-      rebus: "🥸 + 🍄 + 🌌 + ⭐",
-      soluzione: "Baffi e fungo = Mario; galassia e stella = Galaxy → Super Mario Galaxy",
+      // Controller = un videogioco; fungo = Mario; galassia + stella = Galaxy: il gioco della Wii.
+      rebus: "🎮 + 🍄 + 🌌 + ⭐",
+      soluzione: "Controller = videogioco; fungo = Mario; galassia e stella = Galaxy → Super Mario Galaxy",
       aiuto: "Il fungo è il suo simbolo; la galassia è dove gioca stavolta. Cercatelo tra i giochi.",
     },
     {
