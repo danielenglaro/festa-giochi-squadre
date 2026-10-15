@@ -228,7 +228,12 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       testo_registrazione: "Le mie squadre non corrono mai, eppure ogni partita finisce col fiatone.",
     },
     { n: 3, ...tbdTastierino("V4", { nascondiglio: "Tasca di una giacca nell'armadio (camera)", zona: "Camera" }), testo_chiaro: "IN TASCA A CHI DORME APPESO" },
-    { n: 4, ...tbdHide("V5", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }) },
+    {
+      n: 4,
+      ...tbdHide("V5", { nascondiglio: "Frigorifero (foglietto in bustina di plastica)", zona: "Cucina" }),
+      // Parola nascosta a cavallo di due parole: offRI GOmme → FRIGO.
+      testo: "Se offri gomme a tutti, diventi il re della festa.",
+    },
     { n: 5, ...tbdQuiz() },
     { n: 6, ...DARTS },
     { n: 7, ...FINALE },
@@ -249,7 +254,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/gialli_tegola",
       aiuto: "È una tegola, ma non sta sul tetto.",
     },
-    { n: 3, ...tbdVocale("G3", "audio/gialli", { nascondiglio: "Frigorifero (foglietto in bustina di plastica)", zona: "Cucina" }) },
+    { n: 3, ...tbdVocale("G3", "audio/gialli", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }) },
     { n: 4, ...tbdTastierino("G4", { nascondiglio: "Dietro lo specchio del bagno", zona: "Bagno" }) },
     { n: 5, ...tbdHide("G5", { nascondiglio: "Sotto il cuscino del letto (camera)", zona: "Camera" }) },
     { n: 6, ...tbdQuiz() },
