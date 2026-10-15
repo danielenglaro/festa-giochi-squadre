@@ -10,22 +10,20 @@ import { generatePassword, normalizePassword } from "../passwords";
 const media = () => "/media";
 
 describe("contenuti della caccia", () => {
-  it.each(TEAM_IDS)("%s: 8 step, foglietti in ordine, freccette seguite dal vocale, finale in fondo", (t) => {
+  it.each(TEAM_IDS)("%s: 8 step, foglietti in ordine, finale in fondo", (t) => {
     const steps = HUNT[t];
     expect(steps).toHaveLength(HUNT_TOTAL_STEPS);
     steps.forEach((s, i) => expect(s.n).toBe(i));
     const slips = steps.filter((s) => s.foglietto).map((s) => s.foglietto);
     expect(slips.length).toBeGreaterThanOrEqual(5);
     expect(slips).toEqual(slips.map((_, i) => `${TEAMS[t].prefix}${i + 1}`));
-    const darts = steps.findIndex((s) => s.tipo === "sfida_frecciette");
-    expect(steps[darts + 1].tipo).toBe("vocale");
     expect(steps.at(-1)!.tipo).toBe("finale");
     for (const s of steps) if (s.tipo === "quiz" && s.opzioni) expect(s.opzioni).toContain(s.corretta);
     for (const s of steps) if (s.foglietto) expect(s.zona).toBeTruthy();
   });
-  it("le freccette cadono in step diversi per ogni squadra", () => {
+  it("freccette alle tappe 1, 3, 5 e 7: due tappe tra una squadra e l'altra", () => {
     const at = TEAM_IDS.map((t) => HUNT[t].findIndex((s) => s.tipo === "sfida_frecciette"));
-    expect(new Set(at).size).toBe(4);
+    expect([...at].sort()).toEqual([0, 2, 4, 6]);
   });
 });
 

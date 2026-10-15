@@ -45,7 +45,7 @@ function PrepareInner() {
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {info.missingPlaceholders.map((p) => (
               <li key={p}>
-                Manca <code className="text-yellow">{p}</code> in <code>src/config/hunt.ts</code> (soggetto del quadro)
+                Da decidere: <b className="text-yellow">{p}</b>
               </li>
             ))}
             {!info.codesReady && (

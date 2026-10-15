@@ -4,7 +4,7 @@
 /** Step per squadra (0–7): l'ultimo è il finale. Un test controlla che i contenuti lo rispettino. */
 export const HUNT_TOTAL_STEPS = 8;
 
-export const ZONES = ["Esterno", "Ingresso", "Sala", "Sala giochi", "Cucina", "Bagno", "Camera", "Homegym"] as const;
+export const ZONES = ["Esterno", "Ingresso", "Sala", "Sala giochi", "Cucina", "Bagno", "Camera", "Homegym", "Da decidere"] as const;
 export type Zone = (typeof ZONES)[number];
 
 export type CipherMode = "specchio" | "inverso" | "numeri" | "cesare_piu_1" | "tastierino";

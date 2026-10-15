@@ -1,24 +1,58 @@
 import "server-only";
 import type { TeamId } from "./teams";
-import type { HuntStep } from "../lib/huntTypes";
+import type { HuntStep, Zone } from "../lib/huntTypes";
 
 // Contenuti della caccia al tesoro (da caccia_al_tesoro_spec.md). SOLO LATO SERVER: questo file non deve mai
 // finire nel JavaScript dei telefoni, altrimenti gli indizi si leggerebbero dal codice della pagina.
 
 /* ------------------------------------------------------------------ */
-/* DA COMPILARE: soggetti dei quadri. La pagina "Prepara" avvisa finché restano tra graffe. */
+/* Tappe ancora da scrivere: anteprima e pagina "Prepara" le elencano finché c'è TBD.                */
 /* ------------------------------------------------------------------ */
-export const PLACEHOLDERS = {
-  /** Gialli step 3. Es. 🌊 se il quadro raffigura il mare */
-  EMOJI_SOGGETTO_QUADRO_B: "{EMOJI_SOGGETTO_QUADRO_B}",
-  /** Verdi step 6. Es. "i fiori" */
-  SOGGETTO_QUADRO_C: "{SOGGETTO_QUADRO_C}",
-};
+export const TBD = "⏳ DA DECIDERE";
 
+// Segnaposti delle tappe ancora da scrivere: la modalità è già decisa, il contenuto no.
+type Draft<T extends HuntStep["tipo"]> = Omit<Extract<HuntStep, { tipo: T }>, "n">;
+const SPOT = { nascondiglio: TBD, zona: "Da decidere" } as const;
+
+const tbdIndovinello = (foglietto: string): Draft<"indovinello"> => ({ ...SPOT, foglietto, tipo: "indovinello", testo: TBD });
+const tbdVocale = (foglietto: string, audio: string): Draft<"vocale"> => ({
+  ...SPOT,
+  foglietto,
+  tipo: "vocale",
+  testo_registrazione: TBD,
+  audio,
+  aiuto: "Ascoltate il messaggio originale qui sotto.",
+});
+const tbdTastierino = (foglietto: string): Draft<"cifrato"> => ({
+  ...SPOT,
+  foglietto,
+  tipo: "cifrato",
+  modalita: "tastierino",
+  istruzione: "",
+  testo_chiaro: "DA DECIDERE",
+  aiuto: "Aprite il tastierino del telefono e guardate cosa c'è scritto sotto i numeri.",
+});
+const tbdHide = (foglietto: string, spot: { nascondiglio: string; zona: Zone } = SPOT): Draft<"indovinello"> => ({
+  ...spot,
+  foglietto,
+  tipo: "indovinello",
+  titolo: "🧩 Hide and seek",
+  testo: TBD,
+  aiuto: "La risposta è nascosta dentro la frase.",
+});
+const tbdQuiz = (): Draft<"quiz"> => ({
+  nascondiglio: "Nessun foglietto: la risposta giusta sblocca la tappa dopo",
+  foglietto: null,
+  tipo: "quiz",
+  domanda: TBD,
+  corretta: TBD,
+});
+
+/** Le tappe ancora da scrivere, es. "Blu tappa 1". */
 export const missingPlaceholders = (): string[] =>
-  Object.entries(PLACEHOLDERS)
-    .filter(([, v]) => v.startsWith("{"))
-    .map(([k]) => k);
+  Object.entries(HUNT).flatMap(([team, steps]) =>
+    steps.filter((s) => JSON.stringify(s).includes(TBD) || s.nascondiglio === TBD).map((s) => `${team[0].toUpperCase()}${team.slice(1)} tappa ${s.n + 1}`),
+  );
 
 export const COMMON = {
   frecciette:
@@ -122,20 +156,10 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     { n: 7, ...FINALE },
   ],
 
+  // Stesso ordine dei Rossi, cambia solo dove cadono le freccette (1, 3, 5, 7: due tappe tra una squadra e l'altra).
+  // Blu: 🎯 alla 5.
   blu: [
-    {
-      n: 0,
-      tipo: "indovinello",
-      nascondiglio: "Sotto lo zerbino dell'ingresso",
-      zona: "Ingresso",
-      foglietto: "B1",
-      testo:
-        "Tutti mi passano sopra e nessuno mi chiede scusa,\n" +
-        "sto davanti alla porta, che sia aperta o chiusa.\n" +
-        "Chi entra si pulisce le scarpe sulla mia schiena:\n" +
-        "sollevatemi piano, il foglietto vale la pena.",
-      aiuto: "Lo incontrate prima ancora di entrare in casa.",
-    },
+    { n: 0, ...tbdIndovinello("B1") },
     {
       n: 1,
       tipo: "foto_zoom",
@@ -147,68 +171,17 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/blu_cucu",
       aiuto: "Ogni ora qualcuno si affaccia da una porticina.",
     },
-    {
-      n: 2,
-      tipo: "cifrato",
-      nascondiglio: "Tra i dischi appesi (homegym)",
-      zona: "Homegym",
-      foglietto: "B3",
-      modalita: "numeri",
-      istruzione: "Ogni numero è una lettera (A=1, B=2, C=3… alfabeto di 26 lettere).",
-      testo_mostrato: "20-18-1 / 9 / 4-9-19-3-8-9 / 1-16-16-5-19-9",
-      soluzione: "TRA I DISCHI APPESI",
-      aiuto: "La prima parola ha tre lettere e inizia con T.",
-    },
-    { n: 3, ...DARTS },
-    {
-      n: 4,
-      tipo: "vocale",
-      nascondiglio: "Tra i cuscini del divano",
-      zona: "Sala",
-      foglietto: "B4",
-      testo_registrazione: "Bravi! Adesso concedetevi un attimo di riposo: il foglietto è nascosto tra i cuscini del divano.",
-      audio: "audio/blu",
-      aiuto: "Ascoltate il messaggio originale qui sotto.",
-    },
-    {
-      n: 5,
-      tipo: "rebus",
-      nascondiglio: "Sotto il lavandino del bagno",
-      zona: "Bagno",
-      foglietto: "B5",
-      rebus: "🌋 + N + 🦖",
-      soluzione: "LAVA + N + DINO → LAVANDINO",
-      aiuto: "Un vulcano, una lettera e un animale preistorico.",
-    },
-    {
-      n: 6,
-      tipo: "quiz",
-      nascondiglio: "Lampadario (foglietto appeso, raggiungibile senza sedie)",
-      zona: "Sala",
-      foglietto: "B6",
-      domanda: "In che anno l'uomo ha messo piede sulla Luna per la prima volta?",
-      opzioni: ["1965", "1967", "1969", "1971", "1973"],
-      corretta: "1969",
-      testo_successo: "Esatto! Ultima tappa prima del tesoro: alzate lo sguardo, il foglietto è appeso alla luce più importante della sala.",
-      aiuto: "Fine anni Sessanta.",
-    },
+    { n: 2, ...tbdVocale("B3", "audio/blu") },
+    { n: 3, ...tbdTastierino("B4") },
+    { n: 4, ...DARTS },
+    { n: 5, ...tbdHide("B5", { nascondiglio: "Mensola dei vini", zona: "Sala" }) },
+    { n: 6, ...tbdQuiz() },
     { n: 7, ...FINALE },
   ],
 
+  // Verdi: 🎯 alla 7, subito prima del finale. Il quiz sblocca le freccette.
   verdi: [
-    {
-      n: 0,
-      tipo: "indovinello",
-      nascondiglio: "Pianoforte",
-      zona: "Sala",
-      foglietto: "V1",
-      testo:
-        "Ho denti bianchi e neri ma non ho mai morso,\n" +
-        "se mi sfiori con le dita rispondo senza sforzo.\n" +
-        "Non parlo con parole ma con note e melodia:\n" +
-        "cercate vicino a me, prima che il foglietto voli via.",
-      aiuto: "È uno strumento musicale.",
-    },
+    { n: 0, ...tbdIndovinello("V1") },
     {
       n: 1,
       tipo: "foto_zoom",
@@ -220,70 +193,20 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/verdi_pendolo",
       aiuto: "Fa tic-tac… ma non è il cucù.",
     },
-    {
-      n: 2,
-      tipo: "cifrato",
-      nascondiglio: "Tasca di una giacca nell'armadio (camera)",
-      zona: "Camera",
-      foglietto: "V3",
-      modalita: "cesare_piu_1",
-      istruzione: "Ogni lettera ha fatto un passo avanti nell'alfabeto: la A è diventata B, la B è diventata C.",
-      testo_mostrato: "VOB HJBDDB OFMM'BSNBEJP",
-      soluzione: "UNA GIACCA NELL'ARMADIO",
-      aiuto: "Fate fare a ogni lettera un passo indietro: la V torna U.",
-    },
-    {
-      n: 3,
-      tipo: "rebus",
-      nascondiglio: "Sotto il biliardino",
-      zona: "Sala giochi",
-      foglietto: "V4",
-      rebus: "🎱 − O + INO",
-      soluzione: "BILIARDO − O + INO → BILIARDINO",
-      aiuto: "Il gioco della palla numero 8, senza O, più un diminutivo.",
-    },
-    { n: 4, ...DARTS },
-    {
-      n: 5,
-      tipo: "vocale",
-      nascondiglio: "Cancellone in fondo al vialetto",
-      zona: "Esterno",
-      foglietto: "V5",
-      testo_registrazione: "Bravi! Uscite di casa e percorrete il vialetto fino in fondo: il foglietto vi aspetta al cancello.",
-      audio: "audio/verdi",
-      aiuto: "Ascoltate il messaggio originale qui sotto.",
-    },
-    {
-      n: 6,
-      tipo: "quiz",
-      nascondiglio: "Dietro il quadro C",
-      zona: "Sala",
-      foglietto: "V6",
-      domanda: "Quante tessere ha un domino classico?",
-      opzioni: ["24", "28", "32", "36", "40"],
-      corretta: "28",
-      testo_successo: `Esatto! Ultima tappa prima del tesoro: rientrate e cercate dietro il quadro con ${PLACEHOLDERS.SOGGETTO_QUADRO_C}.`,
-      aiuto: "È un multiplo di 7.",
-    },
+    { n: 2, ...tbdVocale("V3", "audio/verdi") },
+    { n: 3, ...tbdTastierino("V4") },
+    { n: 4, ...tbdHide("V5") },
+    { n: 5, ...tbdQuiz() },
+    { n: 6, ...DARTS },
     { n: 7, ...FINALE },
   ],
 
+  // Gialli: 🎯 alla 1, si parte dalla postazione delle freccette.
   gialli: [
+    { n: 0, ...DARTS },
+    { n: 1, ...tbdIndovinello("G1") },
     {
-      n: 0,
-      tipo: "indovinello",
-      nascondiglio: "Camino",
-      zona: "Sala",
-      foglietto: "G1",
-      testo:
-        "D'inverno tutti mi stanno intorno, d'estate nessuno mi guarda,\n" +
-        "mangio legna e sputo fumo, e la mia bocca nera non è bugiarda.\n" +
-        "Babbo Natale, si dice, scende da me ogni anno:\n" +
-        "cercate dove atterra, e i vostri sforzi ripagati saranno.",
-      aiuto: "Pensate a dove entra Babbo Natale.",
-    },
-    {
-      n: 1,
+      n: 2,
       tipo: "foto_zoom",
       nascondiglio: "Tegola decorata",
       zona: "Sala",
@@ -293,51 +216,10 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/gialli_tegola",
       aiuto: "È una tegola, ma non sta sul tetto.",
     },
-    {
-      n: 2,
-      tipo: "cifrato",
-      nascondiglio: "Dietro lo specchio del bagno",
-      zona: "Bagno",
-      foglietto: "G3",
-      modalita: "specchio",
-      istruzione: "Non riuscite a leggere? Forse vi serve un aiutino riflessivo.",
-      testo_chiaro: "LO SPECCHIO DEL BAGNO NASCONDE UN SEGRETO: GUARDATE DIETRO DI LUI",
-      aiuto: "Guardate lo schermo del telefono riflesso in uno specchio.",
-    },
-    {
-      n: 3,
-      tipo: "rebus",
-      nascondiglio: "Dietro il quadro B",
-      zona: "Sala",
-      foglietto: "G4",
-      rebus: `🟦 − ATO + O + ${PLACEHOLDERS.EMOJI_SOGGETTO_QUADRO_B}`,
-      soluzione: "QUADRATO − ATO + O = QUADRO; l'emoji finale indica quale quadro",
-      aiuto: "Partite da una forma geometrica.",
-    },
-    {
-      n: 4,
-      tipo: "quiz",
-      nascondiglio: "Sotto il cuscino del letto (camera)",
-      zona: "Camera",
-      foglietto: "G5",
-      domanda: "Quante ossa ha il corpo umano di un adulto?",
-      opzioni: ["186", "196", "206", "216", "226"],
-      corretta: "206",
-      testo_successo: "Esatto! Ora andate dove si sogna: il foglietto vi aspetta sotto il cuscino del letto.",
-      aiuto: "È un numero tra 200 e 210.",
-    },
-    { n: 5, ...DARTS },
-    {
-      n: 6,
-      tipo: "vocale",
-      nascondiglio: "Frigorifero (foglietto in bustina di plastica)",
-      zona: "Cucina",
-      foglietto: "G6",
-      testo_registrazione:
-        "Bravi! Ultima tappa prima del tesoro: andate dove le cose restano sempre fresche, il foglietto è nel frigorifero.",
-      audio: "audio/gialli",
-      aiuto: "Ascoltate il messaggio originale qui sotto.",
-    },
+    { n: 3, ...tbdVocale("G3", "audio/gialli") },
+    { n: 4, ...tbdTastierino("G4") },
+    { n: 5, ...tbdHide("G5") },
+    { n: 6, ...tbdQuiz() },
     { n: 7, ...FINALE },
   ],
 };

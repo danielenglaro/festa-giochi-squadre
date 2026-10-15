@@ -132,7 +132,7 @@ function Preview() {
         compaiono da sole.
       </p>
       {info.missingPlaceholders.length > 0 && (
-        <p className="rounded-xl bg-yellow/15 p-3 text-sm">⚠️ Mancano ancora: {info.missingPlaceholders.join(", ")} (soggetti dei quadri in src/config/hunt.ts)</p>
+        <p className="rounded-xl bg-yellow/15 p-3 text-sm">⏳ Da decidere: {info.missingPlaceholders.join(", ")}</p>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_390px_minmax(0,1fr)] lg:items-start">
