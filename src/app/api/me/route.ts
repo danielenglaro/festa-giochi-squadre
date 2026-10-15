@@ -12,6 +12,8 @@ export async function GET(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;
     const me = await requireGuest(req, slug);
+    // Entrato da questo telefono (anche senza riscrivere la password): pallino verde in regia e arrivo sulla TV.
+    if (!me.loggedInAt) await participantsCol(slug).doc(me.key).update({ loggedInAt: Date.now() });
     return NextResponse.json({ key: me.key, displayName: me.displayName });
   });
 }
