@@ -52,7 +52,6 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
     case "vocale":
       return (
         <div className="flex flex-col gap-3">
-          <p className="text-center text-lg">Ascoltate bene questo messaggio… 🎧</p>
           {step.reversedUrl ? <audio controls src={step.reversedUrl} className="w-full" /> : <Missing what="Il vocale" />}
           {step.originalUrl && (
             <div className="rounded-2xl bg-white/5 p-3">
