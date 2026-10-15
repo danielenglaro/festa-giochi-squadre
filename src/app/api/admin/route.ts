@@ -260,7 +260,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     /* ------------------------------ Sfide ------------------------------ */
     // Una squadra alla volta, a cronometro: il tempo parte e si ferma qui sul server, così tutti i
-    // dispositivi vedono lo stesso tempo. Vince chi ha il tempo totale più basso.
+    // dispositivi vedono lo stesso tempo. Il tempo dà la posizione nella sfida (e i punti).
     case "showChallenge": {
       const snap = await challengeRef(body.id).get();
       const batch = db.batch();

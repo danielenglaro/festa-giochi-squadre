@@ -3,10 +3,10 @@
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { useNow } from "@/lib/client/useNow";
-import { fmtDuration, fmtStopwatch } from "@/lib/format";
+import { fmtDuration, fmtPoints } from "@/lib/format";
 import { heatColor, requirement, stuckHeat } from "@/lib/hunt";
 import { HUNT_TOTAL_STEPS, type HuntStep } from "@/lib/huntTypes";
-import { standings } from "@/lib/ranking";
+import { MAX_CHALLENGE_POINTS, standings } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, FeedItem, HuntState } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
 import { Button, ErrorText } from "../ui";
@@ -20,9 +20,9 @@ export function AdvantageControl({ event, challenges, act, busy }: { event: Even
 
   return (
     <div className="flex flex-col gap-4">
-      <TeamBars values={st.total} order={st.order} format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Classifica finale delle sfide (vince il tempo più basso)" />
+      <TeamBars values={st.points} order={st.order} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Classifica finale delle sfide (punti, a parità il tempo)" />
       {blocked && (
-        <TieBreaker ties={st.ties} onResolve={(order) => act({ action: "setStandingsTiebreak", order })} label="Tempi identici: dopo lo spareggio indica l'ordine" />
+        <TieBreaker ties={st.ties} onResolve={(order) => act({ action: "setStandingsTiebreak", order })} label="Stessi punti e stesso tempo: dopo lo spareggio indica l'ordine" />
       )}
 
       <div className="rounded-2xl bg-white/5 p-3">

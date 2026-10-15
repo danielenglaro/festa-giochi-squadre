@@ -31,11 +31,13 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
    - Per ogni sfida: *Mostra* (descrizione su TV e telefoni), poi per ogni squadra *▶ Via!* e *⏹ Stop*.
    - Il cronometro gira sul server: TV, regia e telefoni mostrano lo stesso tempo. Sulla TV, mentre una squadra gioca, ci sono il suo nome e il cronometro gigante.
    - *Annulla* ferma senza salvare; *↺ Rifai* cancella il tempo di una squadra, che può rigiocare.
-   - Conta il **tempo totale**: vince il più basso. In classifica viene prima chi ha giocato più sfide, così chi deve ancora giocare non risulta in testa.
+   - Ogni sfida dà **punti per posizione**: 4 al tempo più basso, poi 3, 2, 1. Così una sfida andata malissimo costa al massimo qualche punto e si recupera.
+   - Vince chi ha **più punti**; a parità di punti, il **tempo totale** più basso. Durante le sfide i punti arrivano quando tutte e 4 le squadre hanno giocato quella sfida.
+   - Sulla TV, se alla fine due squadre hanno gli stessi punti, la classifica le svela con un po' di suspense (🥁) prima di mostrare chi passa col tempo.
    - “± Correzioni del tempo” (±5 s) serve per sistemare errori.
 6. **Vantaggio**
-   - È la soglia delle freccette nella caccia, in base alla classifica dei tempi: **30 / 40 / 50 / 60** dal 1° al 4°. Con 5–6 tiri (uno a testa) un dilettante fa circa 35–55 punti: la prima passa quasi sempre, l'ultima probabilmente ritira un giro.
-   - La TV mostra la classifica finale con le soglie. Se ci sono tempi identici va risolta la parità prima di partire.
+   - È la soglia delle freccette nella caccia, in base alla classifica delle sfide: **30 / 40 / 50 / 60** dal 1° al 4°. Con 5–6 tiri (uno a testa) un dilettante fa circa 35–55 punti: la prima passa quasi sempre, l'ultima probabilmente ritira un giro.
+   - La TV mostra la classifica finale con le soglie. Se due squadre hanno stessi punti e stesso tempo va risolta la parità prima di partire.
 7. **Caccia**
    - “Avvia la caccia”. Ogni squadra vede il suo indizio.
    - Trovato il foglietto, scrive il codice e lo step successivo si sblocca da solo. Un codice di un'altra squadra o di una tappa successiva viene riconosciuto.

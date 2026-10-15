@@ -5,9 +5,9 @@ import { TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useServerNow } from "@/lib/client/useServerClock";
-import { fmtStopwatch } from "@/lib/format";
+import { fmtPoints, fmtStopwatch } from "@/lib/format";
 import { teamMembers } from "@/lib/participants";
-import { standings } from "@/lib/ranking";
+import { MAX_CHALLENGE_POINTS, standings } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { Avatar, TeamBars } from "../party";
 import { Card, Notice } from "../ui";
@@ -74,7 +74,7 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
         <Notice emoji="💪" title="Le sfide stanno per cominciare" />
       )}
       <Card>
-        <TeamBars values={st.total} order={st.order} highlight={teamId} format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Tempo totale (vince il più basso)" />
+        <TeamBars values={st.points} order={st.order} highlight={teamId} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti: 4 al più veloce di ogni sfida, poi 3, 2, 1" />
       </Card>
     </div>
   );
@@ -90,13 +90,15 @@ export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc;
         <Card className="text-center animate-pop">
           <p className="text-muted">Dopo le sfide siete</p>
           <p className="text-6xl font-extrabold">{pos + 1}°</p>
-          <p className="text-muted">con {fmtStopwatch(st.total[teamId])} in tutto</p>
+          <p className="text-muted">
+            con {fmtPoints(st.points[teamId])} · {fmtStopwatch(st.total[teamId])} in tutto
+          </p>
           <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos)}</p>
           <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non arriva alla soglia, ritirate un giro.</p>
         </Card>
       )}
       <Card>
-        <TeamBars values={st.total} order={st.order} highlight={teamId} format={fmtStopwatch} pending={st.notStarted} caption="Classifica finale delle sfide" />
+        <TeamBars values={st.points} order={st.order} highlight={teamId} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="Classifica finale delle sfide" />
       </Card>
       <p className="text-center text-muted">Tra poco parte la caccia al tesoro! 🗺️</p>
     </div>

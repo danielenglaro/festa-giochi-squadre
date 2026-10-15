@@ -1,5 +1,5 @@
-// Fase 1: le sfide di gruppo. Si gioca una squadra alla volta, a cronometro: alla fine vince chi ha il
-// tempo totale più basso. La descrizione compare sui telefoni e sulla TV quando il regista mostra la sfida.
+// Fase 1: le sfide di gruppo. Si gioca una squadra alla volta, a cronometro: ogni sfida dà 4-3-2-1 punti
+// per posizione, vince chi ne ha di più (a parità, il tempo totale più basso). La descrizione compare sui telefoni e sulla TV quando il regista mostra la sfida.
 
 export interface Challenge {
   id: string;

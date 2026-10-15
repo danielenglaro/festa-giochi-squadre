@@ -57,8 +57,15 @@ export function challengeTimes(doc: Pick<ChallengeDoc, "times" | "run"> | undefi
   return times;
 }
 
+/** Punti di ogni sfida, dal 1° al 4° classificato (tempi identici: stessi punti). */
+export const CHALLENGE_POINTS = [4, 3, 2, 1];
+/** Il massimo dei punti: primi in tutte le sfide. */
+export const MAX_CHALLENGE_POINTS = CHALLENGE_POINTS[0] * CHALLENGES.length;
+
 export interface Standings extends Ranked {
-  /** Tempo totale (ms) delle sfide giocate, più le correzioni del regista. */
+  /** Punti delle sfide finite (tutte e 4 le squadre hanno un tempo): conta la posizione, non il distacco. */
+  points: TeamNumbers;
+  /** Tempo totale (ms) delle sfide giocate, più le correzioni del regista: decide a parità di punti. */
   total: TeamNumbers;
   /** Quante sfide ha già giocato ogni squadra (con `now`, conta anche quella in corso). */
   played: TeamNumbers;
@@ -69,12 +76,14 @@ export interface Standings extends Ranked {
 }
 
 /**
- * Classifica della fase 1: somma dei tempi (vince il più basso) più le correzioni del regista.
- * Durante le sfide chi ha giocato meno ha un totale più basso solo perché non ha ancora giocato:
- * per questo viene prima chi ha giocato più sfide, e a parità di sfide conta il tempo.
+ * Classifica della fase 1: in ogni sfida il tempo più basso prende 4 punti, poi 3, 2, 1. Così una sfida andata
+ * malissimo costa al massimo una posizione e si può recuperare. Vince chi ha più punti; a parità, il tempo
+ * totale più basso (con le correzioni del regista). Durante le sfide, a parità di punti viene prima chi ha
+ * giocato di più: chi non ha ancora giocato ha un tempo più basso solo per questo.
  */
 export function standings(event: Pick<EventDoc, "adjustMs" | "standingsTiebreak">, challenges: ChallengeState[], now?: number): Standings {
   const total = zeroTeams();
+  const points = zeroTeams();
   const played = zeroTeams();
   const byChallenge: Record<string, TeamNumbers> = {};
   for (const ch of CHALLENGES) {
@@ -85,13 +94,19 @@ export function standings(event: Pick<EventDoc, "adjustMs" | "standingsTiebreak"
       total[t] += times[t];
       if (doc?.times?.[t] !== undefined || (now !== undefined && doc?.run?.teamId === t)) played[t]++;
     }
+    if (challengeComplete(doc)) {
+      const { rank } = rankTeams(challengeTimes(doc), "asc");
+      for (const t of TEAM_IDS) points[t] += CHALLENGE_POINTS[rank[t] - 1];
+    }
   }
   for (const t of TEAM_IDS) total[t] = Math.max(0, total[t] + (event.adjustMs?.[t] ?? 0));
   const key = zeroTeams();
-  for (const t of TEAM_IDS) key[t] = -played[t] * 1e12 + total[t];
+  for (const t of TEAM_IDS) key[t] = -points[t] * 1e15 - played[t] * 1e12 + total[t];
   const notStarted = TEAM_IDS.filter((t) => played[t] === 0);
-  return { ...rankTeams(key, "asc", event.standingsTiebreak), total, played, byChallenge, notStarted };
+  return { ...rankTeams(key, "asc", event.standingsTiebreak), points, total, played, byChallenge, notStarted };
 }
 
 /** Hanno giocato tutte le squadre? */
-export const challengeComplete = (doc: Pick<ChallengeDoc, "times"> | undefined) => TEAM_IDS.every((t) => doc?.times?.[t] !== undefined);
+export function challengeComplete(doc: Pick<ChallengeDoc, "times"> | undefined): boolean {
+  return TEAM_IDS.every((t) => doc?.times?.[t] !== undefined);
+}

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { CHALLENGES } from "@/config/challenges";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
-import { fmtStopwatch } from "@/lib/format";
-import { challengeComplete, standings } from "@/lib/ranking";
+import { fmtPoints, fmtStopwatch } from "@/lib/format";
+import { MAX_CHALLENGE_POINTS, challengeComplete, standings } from "@/lib/ranking";
 import type { ChallengeState, EventDoc } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
 import { Button, Collapsible } from "../ui";
@@ -17,7 +17,7 @@ const STATUS: Record<string, string> = { none: "da fare", shown: "mostrata", run
 
 /**
  * Fase 1: una sfida alla volta, una squadra alla volta, a cronometro.
- * Mostra la sfida → per ogni squadra "Via!" e "Stop" → vince chi ha il tempo totale più basso.
+ * Mostra la sfida → per ogni squadra "Via!" e "Stop" → ogni sfida dà 4-3-2-1 punti per posizione; a parità di punti vince il tempo totale più basso.
  */
 export function ChallengeControl(props: Props) {
   const { event, challenges, act, busy } = props;
@@ -74,10 +74,10 @@ export function ChallengeControl(props: Props) {
         </Button>
       )}
 
-      <TeamBars values={st.total} order={st.order} format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Tempo totale (vince il più basso)" />
+      <TeamBars values={st.points} order={st.order} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti (4-3-2-1 per sfida) · a parità vince il tempo totale" />
 
       <Collapsible title="± Correzioni del tempo">
-        <p className="mb-3 text-sm text-muted">Per sistemare un errore: aggiunge o toglie secondi al tempo totale.</p>
+        <p className="mb-3 text-sm text-muted">Per sistemare un errore: aggiunge o toglie secondi al tempo totale, che conta solo a parità di punti. Per un tempo sbagliato in una sfida usa ↺ Rifai.</p>
         <ul className="flex flex-col gap-2">
           {TEAM_IDS.map((t) => (
             <li key={t} className="flex items-center gap-3">

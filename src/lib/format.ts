@@ -23,6 +23,9 @@ export function fmtStopwatch(ms: number): string {
 /** 0.784 → "78%" */
 export const fmtPercent = (x: number) => `${Math.round(x * 100)}%`;
 
+/** Punti delle sfide: "11 pt". */
+export const fmtPoints = (n: number) => `${n} pt`;
+
 /** "Mario Rossi" → "MR" (al posto della foto mancante). */
 export const initials = (name: string) =>
   name

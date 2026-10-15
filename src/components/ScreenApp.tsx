@@ -4,18 +4,18 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CHALLENGES } from "@/config/challenges";
 import { HUNT_RULES } from "@/config/huntRules";
-import { TEAM_IDS, TEAMS } from "@/config/teams";
+import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { getJson } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
 import { useNow } from "@/lib/client/useNow";
 import { useServerNow } from "@/lib/client/useServerClock";
-import { fmtDuration, fmtStopwatch } from "@/lib/format";
+import { fmtDuration, fmtPoints, fmtStopwatch } from "@/lib/format";
 import { HUNT_TOTAL_STEPS } from "@/lib/huntTypes";
 import { outfitSlides } from "@/lib/outfitSlides";
 import { teamMembers } from "@/lib/participants";
-import { challengeComplete, standings } from "@/lib/ranking";
+import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengeTimes, rankTeams, standings } from "@/lib/ranking";
 import type { OutfitResults } from "@/lib/server/outfit";
 import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
@@ -228,7 +228,7 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
             {!challengeComplete(state) && <p className="mt-4 text-3xl text-muted">{ch.description}</p>}
           </div>
         )}
-        <TeamBars values={st.total} order={st.order} big format={fmtStopwatch} pending={st.notStarted} caption="⏱️ Tempo totale · vince il più basso" />
+        <TeamBars values={st.points} order={st.order} big format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti: 4 al più veloce di ogni sfida, poi 3, 2, 1" />
       </div>
       <TimesTable ctx={ctx} />
     </div>
@@ -248,7 +248,7 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
               {c.emoji}
             </th>
           ))}
-          <th className="font-bold">Totale</th>
+          <th className="font-bold">Punti</th>
         </tr>
       </thead>
       <tbody>
@@ -259,14 +259,20 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
               {TEAMS[t].name}
             </td>
             {CHALLENGES.map((c) => {
-              const time = ctx.data.challenges.find((x) => x.id === c.id)?.times[t];
+              const doc = ctx.data.challenges.find((x) => x.id === c.id);
+              const time = doc?.times[t];
+              const pos = challengeComplete(doc) ? rankTeams(challengeTimes(doc), "asc").rank[t] : null;
               return (
-                <td key={c.id} className="font-mono text-lg tabular-nums text-muted">
+                <td key={c.id} className="font-mono text-lg leading-tight tabular-nums text-muted">
                   {time !== undefined ? fmtStopwatch(time) : "–"}
+                  {pos && <span className="block text-base font-bold text-ink">+{CHALLENGE_POINTS[pos - 1]}</span>}
                 </td>
               );
             })}
-            <td className="font-mono font-extrabold tabular-nums">{fmtStopwatch(st.total[t])}</td>
+            <td className="font-extrabold tabular-nums">
+              {st.points[t]}
+              <span className="block font-mono text-sm font-normal text-muted">{fmtStopwatch(st.total[t])}</span>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -276,23 +282,60 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
 
 /* ------------------------------ Vantaggio ------------------------------ */
 
+/** Quanto dura la suspense dello spareggio sui punti, dopo che tutte le righe sono entrate. */
+const TIE_SUSPENSE_MS = 3 * 600 + 4000;
+
 function AdvantageScene({ ctx }: { ctx: Ctx }) {
   const st = standings(ctx.event, ctx.data.challenges);
+  const tiedOnPoints = (t: TeamId) => TEAM_IDS.some((o) => o !== t && st.points[o] === st.points[t]);
+  const hasTie = TEAM_IDS.some(tiedOnPoints);
+  const [revealed, setRevealed] = useState(!hasTie);
+  useEffect(() => {
+    if (revealed) return;
+    const id = setTimeout(() => {
+      setRevealed(true);
+      celebrate();
+    }, TIE_SUSPENSE_MS);
+    return () => clearTimeout(id);
+  }, [revealed]);
   return (
     <div className="flex w-full max-w-6xl flex-col gap-8">
       <h1 className="text-center text-6xl font-extrabold">🏆 Classifica finale delle sfide</h1>
       <ol className="flex flex-col gap-4">
-        {st.order.map((t, i) => (
-          <li key={t} className="flex items-center gap-6 rounded-3xl p-5 animate-slide-up" style={{ background: `${TEAMS[t].color}33`, animationDelay: `${(3 - i) * 0.6}s` }}>
-            <span className="w-20 text-6xl font-extrabold">{i + 1}°</span>
-            <span className="w-56 rounded-2xl py-2 text-center text-4xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
-              {TEAMS[t].name}
-            </span>
-            <span className="flex-1 font-mono text-4xl font-extrabold tabular-nums">{fmtStopwatch(st.total[t])}</span>
-            <span className="rounded-full bg-black/30 px-6 py-2 text-4xl font-extrabold">🎯 {dartsFor(i)}</span>
-          </li>
-        ))}
+        {st.order.map((t, i) => {
+          const tied = tiedOnPoints(t);
+          const enter = `${(3 - i) * 0.6}s`;
+          // Pari punti: prima un mistero col tamburo, poi il tempo decide e la riga si svela.
+          if (tied && !revealed) {
+            return (
+              <li key={t} className="flex items-center gap-6 rounded-3xl bg-white/5 p-5 animate-slide-up" style={{ animationDelay: enter }}>
+                <span className="w-20 text-6xl font-extrabold">{i + 1}°</span>
+                <span className="w-56 rounded-2xl bg-white/10 py-2 text-center text-4xl font-extrabold animate-wiggle">🥁 ?</span>
+                <span className="flex-1 text-4xl font-extrabold tabular-nums">{fmtPoints(st.points[t])}</span>
+                <span className="text-3xl text-muted">⏱️ spareggio…</span>
+              </li>
+            );
+          }
+          return (
+            <li
+              key={t}
+              className={`flex items-center gap-6 rounded-3xl p-5 ${tied ? "animate-pop" : "animate-slide-up"}`}
+              style={{ background: `${TEAMS[t].color}33`, animationDelay: tied ? `${(3 - i) * 0.9}s` : enter }}
+            >
+              <span className="w-20 text-6xl font-extrabold">{i + 1}°</span>
+              <span className="w-56 rounded-2xl py-2 text-center text-4xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
+                {TEAMS[t].name}
+              </span>
+              <span className="flex flex-1 items-baseline gap-4 tabular-nums">
+                <span className="text-4xl font-extrabold">{fmtPoints(st.points[t])}</span>
+                <span className={`font-mono text-2xl ${tied ? "font-bold text-yellow" : "text-muted"}`}>⏱️ {fmtStopwatch(st.total[t])}</span>
+              </span>
+              <span className="rounded-full bg-black/30 px-6 py-2 text-4xl font-extrabold">🎯 {dartsFor(i)}</span>
+            </li>
+          );
+        })}
       </ol>
+      {hasTie && !revealed && <p className="text-center text-4xl font-extrabold text-yellow animate-pulse">⚖️ Pari punti! Decide il tempo totale…</p>}
       <p className="text-center text-3xl text-muted">
         Il vantaggio è la soglia delle freccette nella caccia: ognuno tira una freccetta e la somma deve arrivare alla vostra soglia, altrimenti si ritira un
         giro.

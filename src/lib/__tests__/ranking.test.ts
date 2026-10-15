@@ -45,18 +45,32 @@ describe("standings", () => {
     ch("penna", { times: { rossi: 60_000, blu: 40_000, verdi: 50_000, gialli: 70_000 } }),
     ch("cucchiaio", { times: { rossi: 30_000, blu: 45_000, verdi: 30_000, gialli: 20_000 } }),
   ];
-  it("somma i tempi delle sfide: vince il totale più basso", () => {
+  it("punti per posizione (4-3-2-1, tempi identici a pari punti); a parità di punti vince il tempo totale", () => {
     const st = standings({ adjustMs: {}, standingsTiebreak: null }, challenges);
+    expect(st.points).toEqual({ rossi: 5, blu: 5, verdi: 6, gialli: 5 });
     expect(st.total).toEqual({ rossi: 90_000, blu: 85_000, verdi: 80_000, gialli: 90_000 });
     expect(st.order.slice(0, 2)).toEqual(["verdi", "blu"]);
     expect(st.played).toEqual({ rossi: 2, blu: 2, verdi: 2, gialli: 2 });
     expect(st.ties).toEqual([["rossi", "gialli"]]);
   });
-  it("le correzioni del regista spostano il totale (mai sotto zero)", () => {
+  it("le correzioni del regista spostano il totale (mai sotto zero), che conta solo a parità di punti", () => {
     const st = standings({ adjustMs: { gialli: -5_000, rossi: -999_999 }, standingsTiebreak: null }, challenges);
     expect(st.total.gialli).toBe(85_000);
     expect(st.total.rossi).toBe(0);
+    expect(st.order.slice(0, 2)).toEqual(["verdi", "rossi"]);
+  });
+  it("una sfida disastrosa non condanna: tre vittorie battono un tempo totale migliore", () => {
+    const four = ["penna", "cucchiaio", "torre", "bicchieri"].map((id, i) =>
+      ch(id, { times: i === 0 ? { rossi: 900_000, blu: 20_000, verdi: 21_000, gialli: 22_000 } : { rossi: 10_000, blu: 32_000, verdi: 31_000, gialli: 30_000 } }),
+    );
+    const st = standings({ adjustMs: {}, standingsTiebreak: null }, four);
+    expect(st.points.rossi).toBe(1 + 4 * 3);
+    expect(st.total.rossi).toBeGreaterThan(st.total.blu);
     expect(st.order[0]).toBe("rossi");
+  });
+  it("una sfida a metà non dà ancora punti", () => {
+    const st = standings({ adjustMs: {}, standingsTiebreak: null }, [ch("penna", { times: { rossi: 1_000, blu: 2_000, verdi: 3_000 } })]);
+    expect(st.points).toEqual({ rossi: 0, blu: 0, verdi: 0, gialli: 0 });
   });
   it("a metà sfida chi non ha ancora giocato va in fondo, non in testa", () => {
     const mid = [ch("penna", { times: { rossi: 60_000, blu: 40_000 }, run: { teamId: "verdi", startedAt: 0 } })];
