@@ -26,7 +26,7 @@ interface StepBase {
   foglietto: string | null;
   /** Aiuto mostrato quando il regista lo invia ("💡 Invia aiuto"). */
   aiuto?: string;
-  /** Titolo sul telefono al posto di quello del tipo (es. "🙈 Hide and seek" invece di "🧩 Indovinello"). */
+  /** Titolo sul telefono al posto di quello del tipo (es. "🧩 Hide and seek" invece di "🧩 Indovinello"). */
   titolo?: string;
 }
 
