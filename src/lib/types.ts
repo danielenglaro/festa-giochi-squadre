@@ -68,6 +68,8 @@ export type ChallengeStatus = "shown" | "running" | "done";
 export interface ChallengeRun {
   teamId: TeamId;
   startedAt: number;
+  /** Quanti erano in squadra quando è partito il cronometro. */
+  players?: number;
 }
 
 /**
@@ -80,6 +82,8 @@ export interface ChallengeDoc {
   times: Partial<Record<TeamId, number>>;
   run: ChallengeRun | null;
   shownAt: number;
+  /** Giocatori di ogni squadra in quella prova (fissati alla partenza): servono a riportare i tempi a 5. */
+  players?: Partial<Record<TeamId, number>>;
 }
 export interface ChallengeState extends ChallengeDoc {
   id: string;

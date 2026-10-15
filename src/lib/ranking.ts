@@ -1,4 +1,4 @@
-import { TEAM_IDS, type TeamId } from "../config/teams";
+import { REFERENCE_PLAYERS, TEAM_IDS, type TeamId } from "../config/teams";
 import { CHALLENGES } from "../config/challenges";
 import type { ChallengeDoc, ChallengeState, EventDoc } from "./types";
 
@@ -51,9 +51,28 @@ export function rankTeams(
  * Tempi di una sfida per squadra (ms; 0 = non ha ancora giocato).
  * Con `now` include anche il tempo che sta scorrendo per la squadra in gioco (grafico dal vivo).
  */
-export function challengeTimes(doc: Pick<ChallengeDoc, "times" | "run"> | undefined, now?: number): TeamNumbers {
+export function rawChallengeTimes(doc: Pick<ChallengeDoc, "times" | "run"> | undefined, now?: number): TeamNumbers {
   const times = { ...zeroTeams(), ...(doc?.times ?? {}) };
   if (doc?.run && now !== undefined) times[doc.run.teamId] = Math.max(0, now - doc.run.startedAt);
+  return times;
+}
+
+/** Giocatori della squadra in quella prova (quelli fissati alla partenza del cronometro), se noti. */
+export function challengePlayers(doc: Pick<ChallengeDoc, "run" | "players"> | undefined, t: TeamId): number | undefined {
+  return doc?.players?.[t] ?? (doc?.run?.teamId === t ? doc.run.players : undefined);
+}
+
+/**
+ * Tempi VALIDI della sfida: nelle sfide "a persona" (si gioca uno dopo l'altro) il tempo è riportato a 5 giocatori,
+ * es. 60 s in 6 → 50 s. Le altre sfide, e i tempi senza numero di giocatori, restano come cronometrati.
+ */
+export function challengeTimes(doc: (Pick<ChallengeDoc, "times" | "run" | "players"> & { id?: string }) | undefined, now?: number): TeamNumbers {
+  const times = rawChallengeTimes(doc, now);
+  if (!CHALLENGES.find((c) => c.id === doc?.id)?.perPerson) return times;
+  for (const t of TEAM_IDS) {
+    const players = challengePlayers(doc, t);
+    if (players && players !== REFERENCE_PLAYERS) times[t] = Math.round((times[t] * REFERENCE_PLAYERS) / players);
+  }
   return times;
 }
 
@@ -61,6 +80,21 @@ export function challengeTimes(doc: Pick<ChallengeDoc, "times" | "run"> | undefi
 export const CHALLENGE_POINTS = [4, 3, 2, 1];
 /** Il massimo dei punti: primi in tutte le sfide. */
 export const MAX_CHALLENGE_POINTS = CHALLENGE_POINTS[0] * CHALLENGES.length;
+
+/** Tempo di una squadra in una sfida già giocata: quello valido e, se è stato riportato a 5, quello cronometrato. */
+export function teamTime(
+  doc: (Pick<ChallengeDoc, "times" | "run" | "players"> & { id?: string }) | undefined,
+  t: TeamId,
+): { ms: number; raw: number; players: number | null } | null {
+  const raw = doc?.times?.[t];
+  if (raw === undefined) return null;
+  const ms = challengeTimes(doc)[t];
+  return { ms, raw, players: ms !== raw ? (challengePlayers(doc, t) ?? null) : null };
+}
+
+/** "⚖️ 1:00 in 6": il tempo vero accanto a quello riportato a 5 (vuoto se non è stato corretto). */
+export const scaledNote = (time: { raw: number; players: number | null } | null, fmt: (ms: number) => string) =>
+  time?.players ? `⚖️ ${fmt(time.raw)} in ${time.players}` : "";
 
 export interface Standings extends Ranked {
   /** Punti delle sfide finite (tutte e 4 le squadre hanno un tempo): conta la posizione, non il distacco. */

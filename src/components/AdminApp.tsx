@@ -230,7 +230,7 @@ function NowCard(ctx: Ctx) {
     case "vantaggio":
       return (
         <StepCard title="🎁 Classifica e vantaggio">
-          <AdvantageControl {...ctx} challenges={data.challenges} />
+          <AdvantageControl {...ctx} challenges={data.challenges} participants={data.participants} />
         </StepCard>
       );
 

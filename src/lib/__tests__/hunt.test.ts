@@ -137,8 +137,13 @@ describe("avanzamento", () => {
 
 describe("vantaggio: soglia delle freccette", () => {
   it("30 / 40 / 50 / 60 dal primo al quarto", () => {
-    expect([0, 1, 2, 3].map(dartsFor)).toEqual([30, 40, 50, 60]);
+    expect([0, 1, 2, 3].map((i) => dartsFor(i))).toEqual([30, 40, 50, 60]);
     expect(DARTS_BY_POSITION).toHaveLength(4);
+  });
+  it("squadra da 6: un tiro in più, soglia più alta in proporzione", () => {
+    expect([0, 1, 2, 3].map((i) => dartsFor(i, 6))).toEqual([36, 48, 60, 72]);
+    expect(dartsFor(1, 5)).toBe(40);
+    expect(dartsFor(1, 4)).toBe(32);
   });
   it("fuori scala resta nei limiti", () => {
     expect(dartsFor(-1)).toBe(30);

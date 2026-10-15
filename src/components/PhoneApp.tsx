@@ -151,7 +151,7 @@ function Main({ me, data, event }: { me: Participant; data: EventData; event: Ev
     case "sfide":
       return <ChallengePhone event={event} challenges={data.challenges} teamId={me.teamId} />;
     case "vantaggio":
-      return <AdvantagePhone event={event} challenges={data.challenges} teamId={me.teamId} />;
+      return <AdvantagePhone event={event} challenges={data.challenges} teamId={me.teamId} participants={data.participants} />;
     case "caccia":
       return me.teamId ? (
         <HuntPhone teamId={me.teamId} state={data.hunt.find((h) => h.teamId === me.teamId)} winner={event.winnerTeam} />

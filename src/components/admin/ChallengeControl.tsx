@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { CHALLENGES } from "@/config/challenges";
-import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
+import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch } from "@/lib/format";
-import { MAX_CHALLENGE_POINTS, challengeComplete, standings } from "@/lib/ranking";
+import { MAX_CHALLENGE_POINTS, challengeComplete, scaledNote, standings, teamTime } from "@/lib/ranking";
 import type { ChallengeState, EventDoc } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
 import { Button, Collapsible } from "../ui";
@@ -132,12 +132,18 @@ function Runs({ act, busy, state, now, othersRunning }: Props & { state: Challen
       <ul className="flex flex-col gap-2">
         {TEAM_IDS.map((t) => {
           const time = state.times[t];
+          const valid = teamTime(state, t);
           const playing = run?.teamId === t;
           return (
             <li key={t} className="flex items-center gap-3 rounded-2xl bg-white/5 p-2">
               <TeamChip teamId={t} className="w-24 justify-center" />
               <span className="flex-1 font-mono text-xl font-bold tabular-nums">
-                {playing ? "⏱️ in gioco" : time !== undefined ? fmtStopwatch(time) : <span className="font-sans text-base font-normal text-muted">da giocare</span>}
+                {playing ? "⏱️ in gioco" : valid ? fmtStopwatch(valid.ms) : <span className="font-sans text-base font-normal text-muted">da giocare</span>}
+                {valid?.players && (
+                  <span className="ml-2 font-sans text-xs font-normal text-muted">
+                    {scaledNote(valid, fmtStopwatch)} → ×{REFERENCE_PLAYERS}/{valid.players}
+                  </span>
+                )}
               </span>
               {time === undefined && !playing && (
                 <Button onClick={() => act({ action: "startRun", id: state.id, teamId: t })} disabled={busy || !!run || othersRunning} className="px-5 py-2">

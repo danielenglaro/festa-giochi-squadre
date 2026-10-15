@@ -1,22 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
+import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { postJson } from "@/lib/client/api";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtDuration, fmtPoints } from "@/lib/format";
 import { heatColor, requirement, stuckHeat } from "@/lib/hunt";
 import { HUNT_TOTAL_STEPS, type HuntStep } from "@/lib/huntTypes";
+import { teamSize } from "@/lib/participants";
 import { MAX_CHALLENGE_POINTS, standings } from "@/lib/ranking";
-import type { ChallengeState, EventDoc, FeedItem, HuntState } from "@/lib/types";
+import type { ChallengeState, EventDoc, FeedItem, HuntState, Participant } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
 import { Button, ErrorText } from "../ui";
 import { TieBreaker } from "./ChallengeControl";
 import type { Actions } from "./useAdmin";
 
 /** Classifica finale delle sfide (tempi), soglie delle freccette e via alla caccia. */
-export function AdvantageControl({ event, challenges, act, busy, setError }: { event: EventDoc; challenges: ChallengeState[] } & Actions) {
+export function AdvantageControl({
+  event,
+  challenges,
+  participants,
+  act,
+  busy,
+  setError,
+}: { event: EventDoc; challenges: ChallengeState[]; participants: Participant[] } & Actions) {
   const [startError, setStartError] = useState<string | null>(null);
   const start = async () => {
     if (!confirm("Si parte con la caccia al tesoro?")) return;
@@ -51,7 +59,8 @@ export function AdvantageControl({ event, challenges, act, busy, setError }: { e
                 <span className="text-yellow">pari merito · soglia dopo lo spareggio</span>
               ) : (
                 <>
-                  {i + 1}° · soglia <b>{dartsFor(i)}</b>
+                  {i + 1}° · soglia <b>{dartsFor(i, teamSize(participants, t))}</b>
+                  {teamSize(participants, t) !== REFERENCE_PLAYERS && <span className="text-muted">(in {teamSize(participants, t)})</span>}
                 </>
               )}
             </li>

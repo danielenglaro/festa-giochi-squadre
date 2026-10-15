@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { challengeComplete, challengeTimes, rankTeams, standings } from "../ranking";
+import { challengeComplete, challengeTimes, rankTeams, standings, teamTime } from "../ranking";
 import type { ChallengeState } from "../types";
 
 const ch = (id: string, extra: Partial<ChallengeState> = {}): ChallengeState => ({
@@ -37,6 +37,28 @@ describe("challengeTimes", () => {
   it("una sfida è completa quando tutte e 4 hanno un tempo", () => {
     expect(challengeComplete(ch("penna", { times: { rossi: 1, blu: 2, verdi: 3 } }))).toBe(false);
     expect(challengeComplete(ch("penna", { times: { rossi: 1, blu: 2, verdi: 3, gialli: 4 } }))).toBe(true);
+  });
+});
+
+describe("squadra più numerosa", () => {
+  it("sfide a persona: il tempo si riporta a 5 giocatori (60 s in 6 → 50 s)", () => {
+    const doc = ch("cucchiaio", { times: { rossi: 60_000, blu: 55_000 }, players: { rossi: 6, blu: 5 } });
+    expect(challengeTimes(doc)).toMatchObject({ rossi: 50_000, blu: 55_000 });
+    expect(teamTime(doc, "rossi")).toEqual({ ms: 50_000, raw: 60_000, players: 6 });
+    expect(teamTime(doc, "blu")).toEqual({ ms: 55_000, raw: 55_000, players: null });
+  });
+  it("penna e torre non si correggono; tempi vecchi senza giocatori restano come sono", () => {
+    expect(challengeTimes(ch("penna", { times: { rossi: 60_000 }, players: { rossi: 6 } })).rossi).toBe(60_000);
+    expect(challengeTimes(ch("bicchieri", { times: { rossi: 60_000 } })).rossi).toBe(60_000);
+  });
+  it("anche il cronometro dal vivo vale riportato a 5", () => {
+    const doc = ch("bicchieri", { times: {}, run: { teamId: "verdi", startedAt: 0, players: 6 } });
+    expect(challengeTimes(doc, 12_000).verdi).toBe(10_000);
+  });
+  it("i punti si danno sui tempi riportati a 5", () => {
+    const doc = ch("cucchiaio", { times: { rossi: 58_000, blu: 50_000, verdi: 52_000, gialli: 70_000 }, players: { rossi: 6, blu: 5, verdi: 5, gialli: 5 } });
+    const st = standings({ adjustMs: {}, standingsTiebreak: null }, [doc]);
+    expect(st.points).toEqual({ rossi: 4, blu: 3, verdi: 2, gialli: 1 });
   });
 });
 

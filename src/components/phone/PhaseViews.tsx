@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { CHALLENGES } from "@/config/challenges";
-import { TEAMS, type TeamId } from "@/config/teams";
+import { REFERENCE_PLAYERS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch } from "@/lib/format";
-import { teamMembers } from "@/lib/participants";
-import { MAX_CHALLENGE_POINTS, TIE_SUSPENSE_MS, standings, tiedOnPoints } from "@/lib/ranking";
+import { teamMembers, teamSize } from "@/lib/participants";
+import { MAX_CHALLENGE_POINTS, TIE_SUSPENSE_MS, standings, teamTime, tiedOnPoints } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { Avatar, TeamBars } from "../party";
 import { Card, Notice } from "../ui";
@@ -46,7 +46,7 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
   const run = challenges.find((c) => c.run)?.run ?? null;
   const now = useServerNow(!!run);
   const st = standings(event, challenges, now);
-  const myTime = teamId ? state?.times[teamId] : undefined;
+  const myTime = teamId ? teamTime(state, teamId) : null;
   return (
     <div className="flex flex-col gap-4">
       {ch && state ? (
@@ -66,7 +66,12 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
           ) : (
             teamId && (
               <p className="mt-4 rounded-2xl bg-black/25 p-3 text-center text-xl font-bold">
-                {myTime !== undefined ? `Il vostro tempo: ${fmtStopwatch(myTime)}` : "Non avete ancora giocato questa sfida"}
+                {myTime ? `Il vostro tempo: ${fmtStopwatch(myTime.ms)}` : "Non avete ancora giocato questa sfida"}
+                {myTime?.players && (
+                  <span className="block text-sm font-normal text-muted">
+                    ({fmtStopwatch(myTime.raw)} in {myTime.players}, riportato a {REFERENCE_PLAYERS})
+                  </span>
+                )}
               </p>
             )
           )}
@@ -82,7 +87,17 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
 }
 
 /** Fine fase 1: posizione, tempo totale e soglia delle freccette della propria squadra. */
-export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc; challenges: ChallengeState[]; teamId: TeamId | null }) {
+export function AdvantagePhone({
+  event,
+  challenges,
+  teamId,
+  participants,
+}: {
+  event: EventDoc;
+  challenges: ChallengeState[];
+  teamId: TeamId | null;
+  participants: Participant[];
+}) {
   const st = standings(event, challenges);
   const pos = teamId ? st.order.indexOf(teamId) : -1;
   // Pari punti: la TV svela la classifica con un po' di suspense, il telefono non deve rovinare la sorpresa.
@@ -112,7 +127,7 @@ export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc;
           <p className="text-muted">
             con {fmtPoints(st.points[teamId])} · {fmtStopwatch(st.total[teamId])} in tutto
           </p>
-          <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos)}</p>
+          <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos, teamSize(participants, teamId!))}</p>
           <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non arriva alla soglia, ritirate un giro.</p>
         </Card>
       )}

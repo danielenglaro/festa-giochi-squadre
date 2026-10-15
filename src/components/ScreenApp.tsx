@@ -13,8 +13,19 @@ import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtDuration, fmtPoints, fmtStopwatch } from "@/lib/format";
 import { HUNT_TOTAL_STEPS } from "@/lib/huntTypes";
 import { outfitSlides } from "@/lib/outfitSlides";
-import { teamMembers } from "@/lib/participants";
-import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, TIE_SUSPENSE_MS, challengeComplete, challengeTimes, rankTeams, standings, tiedOnPoints } from "@/lib/ranking";
+import { teamMembers, teamSize } from "@/lib/participants";
+import {
+  CHALLENGE_POINTS,
+  MAX_CHALLENGE_POINTS,
+  TIE_SUSPENSE_MS,
+  challengeComplete,
+  challengeTimes,
+  rankTeams,
+  scaledNote,
+  standings,
+  teamTime,
+  tiedOnPoints,
+} from "@/lib/ranking";
 import type { OutfitResults } from "@/lib/server/outfit";
 import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
@@ -185,7 +196,8 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
   // Una squadra in gioco: tutto lo schermo è per lei e per il suo cronometro.
   if (run && ch && state) {
     const team = TEAMS[run.teamId];
-    const done = TEAM_IDS.filter((t) => state.times[t] !== undefined).sort((a, b) => state.times[a]! - state.times[b]!);
+    const valid = challengeTimes(state);
+    const done = TEAM_IDS.filter((t) => state.times[t] !== undefined).sort((a, b) => valid[a] - valid[b]);
     return (
       <div className="grid w-full max-w-7xl grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-center gap-12">
         <div className="flex flex-col items-center gap-6 text-center">
@@ -205,7 +217,10 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
               <span>
                 {i + 1}° {TEAMS[t].name}
               </span>
-              <span className="font-mono tabular-nums">{fmtStopwatch(state.times[t]!)}</span>
+              <span className="flex flex-col items-end font-mono tabular-nums">
+                {fmtStopwatch(valid[t])}
+                <span className="text-lg font-normal text-muted">{scaledNote(teamTime(state, t), fmtStopwatch)}</span>
+              </span>
             </p>
           ))}
         </div>
@@ -259,11 +274,12 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
             </td>
             {CHALLENGES.map((c) => {
               const doc = ctx.data.challenges.find((x) => x.id === c.id);
-              const time = doc?.times[t];
+              const time = teamTime(doc, t);
               const pos = challengeComplete(doc) ? rankTeams(challengeTimes(doc), "asc").rank[t] : null;
               return (
                 <td key={c.id} className="font-mono text-lg leading-tight tabular-nums text-muted">
-                  {time !== undefined ? fmtStopwatch(time) : "–"}
+                  {time ? fmtStopwatch(time.ms) : "–"}
+                  {time?.players && <span className="block text-xs">{scaledNote(time, fmtStopwatch)}</span>}
                   {pos && <span className="block text-base font-bold text-ink">+{CHALLENGE_POINTS[pos - 1]}</span>}
                 </td>
               );
@@ -327,7 +343,7 @@ function AdvantageScene({ ctx }: { ctx: Ctx }) {
                 <span className="text-4xl font-extrabold">{fmtPoints(st.points[t])}</span>
                 <span className={`font-mono text-2xl ${isTied ? "font-bold text-yellow" : "text-muted"}`}>⏱️ {fmtStopwatch(st.total[t])}</span>
               </span>
-              <span className="rounded-full bg-black/30 px-6 py-2 text-4xl font-extrabold">🎯 {unresolved.has(t) ? "?" : dartsFor(i)}</span>
+              <span className="rounded-full bg-black/30 px-6 py-2 text-4xl font-extrabold">🎯 {unresolved.has(t) ? "?" : dartsFor(i, teamSize(ctx.data.participants, t))}</span>
             </li>
           );
         })}

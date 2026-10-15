@@ -11,7 +11,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { newHuntDoc, requirement } from "@/lib/hunt";
 import { ADMIN_COOKIE, isAdminRequest, screenKey } from "@/lib/identity";
 import { cleanDisplayName, nameKey } from "@/lib/names";
-import { balanceTeams } from "@/lib/participants";
+import { balanceTeams, teamSize } from "@/lib/participants";
 import { generatePassword } from "@/lib/passwords";
 import { challengeComplete, standings } from "@/lib/ranking";
 import { fmtStopwatch } from "@/lib/format";
@@ -279,6 +279,8 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     case "startRun": {
       const ch = CHALLENGES.find((c) => c.id === body.id)!;
+      // Si fissa adesso quanti giocano: serve a riportare a 5 il tempo delle sfide a persona.
+      const players = teamSize(await loadParticipants(slug), body.teamId);
       await db.runTransaction(async (tx) => {
         const challenges = await tx.get(challengesCol(slug));
         const busy = challenges.docs.find((d) => (d.data() as ChallengeDoc).run);
@@ -286,7 +288,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         const doc = challenges.docs.find((d) => d.id === body.id);
         if (!doc) throw new ApiError(409, "Prima mostra la sfida");
         if ((doc.data() as ChallengeDoc).times[body.teamId] !== undefined) throw new ApiError(409, "Questa squadra ha già un tempo: usa “Rifai” per farla rigiocare");
-        tx.update(challengeRef(body.id), { run: { teamId: body.teamId, startedAt: Date.now() }, status: "running" });
+        tx.update(challengeRef(body.id), { run: { teamId: body.teamId, startedAt: Date.now(), players }, status: "running" });
       });
       await addFeed(slug, `${ch.emoji} Tocca ${TEAMS[body.teamId].article.replace(/^I /, "ai ")}! ⏱️`, body.teamId);
       return;
@@ -300,7 +302,8 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         const ms = Math.max(0, Date.now() - doc.run.startedAt);
         result = { teamId: doc.run.teamId, ms };
         const times = { ...doc.times, [doc.run.teamId]: ms };
-        return { times, run: null, status: challengeComplete({ times }) ? "done" : "running" };
+        const players = { ...doc.players, ...(doc.run.players ? { [doc.run.teamId]: doc.run.players } : {}) };
+        return { times, players, run: null, status: challengeComplete({ times }) ? "done" : "running" };
       });
       const r = result as { teamId: TeamId; ms: number } | null;
       if (r) await addFeed(slug, `${TEAMS[r.teamId].article}: ${fmtStopwatch(r.ms)} in “${ch.title}”`, r.teamId);
@@ -317,7 +320,9 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         if (doc.run?.teamId === body.teamId) throw new ApiError(409, "Questa squadra sta giocando adesso");
         const times = { ...doc.times };
         delete times[body.teamId];
-        return { times, status: Object.keys(times).length || doc.run ? "running" : "shown" };
+        const players = { ...doc.players };
+        delete players[body.teamId];
+        return { times, players, status: Object.keys(times).length || doc.run ? "running" : "shown" };
       });
       await ev.update({ standingsTiebreak: null });
       return;
@@ -343,7 +348,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       return;
 
     case "startHunt": {
-      const [event, challenges, codes] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get()]);
+      const [event, challenges, codes, guests] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get(), loadParticipants(slug)]);
       if (!codes.exists) throw new ApiError(409, "Mancano i codici dei foglietti: generali dalla pagina Prepara");
       const todo = missingPlaceholders();
       if (todo.length && !body.force) throw new ApiError(409, `${MISSING_CLUES} ${todo.join(", ")}`);
@@ -355,7 +360,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       const now = Date.now();
       const batch = db.batch();
       st.order.forEach((teamId, position) => {
-        batch.set(huntCol(slug).doc(teamId), newHuntDoc({ startAt: now, darts: dartsFor(position) }) satisfies HuntDoc);
+        batch.set(huntCol(slug).doc(teamId), newHuntDoc({ startAt: now, darts: dartsFor(position, teamSize(guests, teamId)) }) satisfies HuntDoc);
       });
       batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null, huntRules: false });
       batch.create(feedCol(slug).doc(), feedDoc("La caccia al tesoro è iniziata! 🗺️"));

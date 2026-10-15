@@ -32,11 +32,12 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
    - Il cronometro gira sul server: TV, regia e telefoni mostrano lo stesso tempo. Sulla TV, mentre una squadra gioca, ci sono il suo nome e il cronometro gigante.
    - *Annulla* ferma senza salvare; *↺ Rifai* cancella il tempo di una squadra, che può rigiocare.
    - Ogni sfida dà **punti per posizione**: 4 al tempo più basso, poi 3, 2, 1. Così una sfida andata malissimo costa al massimo qualche punto e si recupera.
+   - **Squadra più numerosa** (es. 21 ospiti: una squadra da 6): nelle sfide che si giocano uno dopo l'altro (🥄 cucchiaio, 🏓 pallina nei bicchieri) il tempo viene riportato a 5 persone (60 s in 6 → 50 s); il numero di giocatori si fissa quando parte il cronometro. Penna e torre non si correggono.
    - Vince chi ha **più punti**; a parità di punti, il **tempo totale** più basso. Durante le sfide i punti arrivano quando tutte e 4 le squadre hanno giocato quella sfida.
    - Sulla TV, se alla fine due squadre hanno gli stessi punti, la classifica le svela con un po' di suspense (🥁) prima di mostrare chi passa col tempo.
    - “± Correzioni del tempo” (±5 s) serve per sistemare errori.
 6. **Vantaggio**
-   - È la soglia delle freccette nella caccia, in base alla classifica delle sfide: **30 / 40 / 50 / 60** dal 1° al 4°. Con 5–6 tiri (uno a testa) un dilettante fa circa 35–55 punti: la prima passa quasi sempre, l'ultima probabilmente ritira un giro.
+   - È la soglia delle freccette nella caccia, in base alla classifica delle sfide: **30 / 40 / 50 / 60** dal 1° al 4°. Una squadra da 6 tira una freccetta in più, quindi la sua soglia sale in proporzione (40 → 48). Con 5–6 tiri (uno a testa) un dilettante fa circa 35–55 punti: la prima passa quasi sempre, l'ultima probabilmente ritira un giro.
    - La TV mostra la classifica finale con le soglie. Se due squadre hanno stessi punti e stesso tempo va risolta la parità prima di partire.
 7. **Caccia**
    - “Avvia la caccia”. Ogni squadra vede il suo indizio.

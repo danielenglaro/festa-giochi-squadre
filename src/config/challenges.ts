@@ -7,7 +7,11 @@ export interface Challenge {
   emoji: string;
   /** Come si gioca, per chi legge dal telefono. Il cronometro si ferma quando la squadra ha finito. */
   description: string;
+  /** Si gioca uno dopo l'altro: in più persone ci vuole di più, quindi il tempo si riporta a 5 giocatori. */
+  perPerson?: boolean;
 }
+
+const PER_PERSON_NOTE = " Per una squadra più numerosa il tempo viene riportato a 5 persone.";
 
 export const CHALLENGES: Challenge[] = [
   {
@@ -22,7 +26,9 @@ export const CHALLENGES: Challenge[] = [
     title: "Pallina col cucchiaio",
     emoji: "🥄",
     description:
-      "Cucchiaio in bocca: la pallina da ping pong deve passare da tutti i membri della squadra senza usare le mani. Se cade, si riparte dal primo! Il cronometro si ferma quando arriva all'ultimo.",
+      "Cucchiaio in bocca: la pallina da ping pong deve passare da tutti i membri della squadra senza usare le mani. Se cade, si riparte dal primo! Il cronometro si ferma quando arriva all'ultimo." +
+      PER_PERSON_NOTE,
+    perPerson: true,
   },
   {
     id: "torre",
@@ -36,6 +42,8 @@ export const CHALLENGES: Challenge[] = [
     title: "Pallina nei bicchieri",
     emoji: "🏓",
     description:
-      "A turno, ognuno tira la pallina da ping pong finché non fa centro in un bicchiere, poi passa al prossimo. Il cronometro si ferma quando tutta la squadra ha fatto centro.",
+      "A turno, ognuno tira la pallina da ping pong finché non fa centro in un bicchiere, poi passa al prossimo. Il cronometro si ferma quando tutta la squadra ha fatto centro." +
+      PER_PERSON_NOTE,
+    perPerson: true,
   },
 ];
