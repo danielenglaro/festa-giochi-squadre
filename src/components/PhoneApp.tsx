@@ -202,16 +202,43 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
   const [character, setCharacter] = useState(me.character ?? "");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const save = async () => {
+  // Foto e risposta già fatte: schermata d'attesa, così non sembra che manchi qualcosa.
+  const [editing, setEditing] = useState(!(me.photoAt && me.character));
+  // Uscendo dal campo si salva soltanto; col pulsante, se c'è tutto, si passa all'attesa.
+  const save = async (done = false) => {
     setError(null);
     try {
       await postJson(`/api/me`, { character });
       setSaved(true);
+      if (done && me.photoAt && character.trim()) setEditing(false);
     } catch (e) {
       setSaved(false);
       setError((e as Error).message);
     }
   };
+
+  if (!editing) {
+    return (
+      <Card className="flex flex-col items-center gap-4 py-10 text-center animate-pop">
+        <span className="text-7xl">🎉</span>
+        <span className="text-3xl font-extrabold">Tutto pronto!</span>
+        <span className="text-lg text-muted">
+          Goditi la festa: quando si parte
+          <br />
+          te ne accorgerai su questo telefono.
+        </span>
+        <span className="flex gap-2 py-2" aria-hidden>
+          {[0, 0.2, 0.4].map((d) => (
+            <span key={d} className="h-3 w-3 animate-pulse rounded-full bg-pink" style={{ animationDelay: `${d}s` }} />
+          ))}
+        </span>
+        <button onClick={() => setEditing(true)} className="text-sm text-muted underline">
+          Cambia foto o risposta
+        </button>
+      </Card>
+    );
+  }
+
   return (
     <Card className="flex flex-col items-center gap-4 text-center animate-slide-up">
       <Avatar name={me.displayName} src={photoUrlFor(me)} size={160} />
@@ -226,12 +253,12 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
         <input
           value={character}
           onChange={(e) => (setCharacter(e.target.value), setSaved(false))}
-          onBlur={save}
+          onBlur={() => save()}
           placeholder="es. Funerale, Matrimonio, Sala operatoria…"
           maxLength={40}
           className="w-full rounded-2xl border border-line bg-night px-4 py-3 text-center text-xl outline-none focus:border-pink"
         />
-        <Button variant="ghost" onClick={save} className="w-full text-lg">
+        <Button variant="ghost" onClick={() => save(true)} className="w-full text-lg">
           {saved ? "✓ Salvato" : "Salva"}
         </Button>
         <ErrorText>{error}</ErrorText>
