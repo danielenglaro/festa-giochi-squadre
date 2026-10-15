@@ -77,7 +77,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       nascondiglio: "Tra i manubri (homegym)",
       zona: "Homegym",
       foglietto: "R3",
-      testo_registrazione: "Bravi! Ora andate dove si suda senza correre: il foglietto vi aspetta tra i manubri.",
+      testo_registrazione: "Non sono la spada nella roccia, ma sollevarmi è un'impresa altrettanto ardua. Chi di voi riuscirà ad alzarmi?",
       audio: "audio/rossi",
       aiuto: "Ascoltate il messaggio originale qui sotto.",
     },
