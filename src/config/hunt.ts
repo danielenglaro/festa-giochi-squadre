@@ -172,7 +172,11 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/blu_cucu",
       aiuto: "Ogni ora qualcuno si affaccia da una porticina.",
     },
-    { n: 2, ...tbdVocale("B3", "audio/blu", { nascondiglio: "Lampadario (foglietto appeso, raggiungibile senza sedie)", zona: "Sala" }) },
+    {
+      n: 2,
+      ...tbdVocale("B3", "audio/blu", { nascondiglio: "Lampadario (foglietto appeso, raggiungibile senza sedie)", zona: "Sala" }),
+      testo_registrazione: "Sto sempre appeso a testa in giù, la sera divento il centro della stanza.",
+    },
     { n: 3, ...tbdTastierino("B4", { nascondiglio: "Sotto il lavandino del bagno", zona: "Bagno" }) },
     { n: 4, ...DARTS },
     {
