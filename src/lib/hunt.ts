@@ -47,6 +47,9 @@ export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: 
   return nums.length === 1 && accepted.some((a) => /^\d+(?:[.,]\d+)?$/.test(a.trim()) && numbersIn(a)[0] === nums[0]);
 }
 
+/** Attesa dopo un codice sbagliato: 10 s, poi 20 s, 30 s… fino a 60 s, finché non indovinano un codice. */
+export const codeLockMs = (wrongStreak: number) => Math.min(wrongStreak * 10_000, 60_000);
+
 /** Dopo una risposta sbagliata al quiz si aspetta prima di riprovare. */
 export const QUIZ_RETRY_MS = 60_000;
 
@@ -122,6 +125,7 @@ export function huntMe(teamId: TeamId, steps: HuntStep[], doc: HuntDoc, now: num
     current: doc.step,
     steps: waiting ? [] : steps.filter((s) => s.n <= doc.step).map((s) => stepView(s, doc, media)),
     next: winner ? (winner === teamId ? "won" : "lost") : requirement(current, doc),
+    codeLockUntil: doc.codeLockUntil,
     totalSteps: steps.length,
   };
 }

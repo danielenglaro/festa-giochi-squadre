@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { QuizResponse } from "@/app/api/hunt/quiz/route";
 import { useServerNow } from "@/lib/client/useServerClock";
+import { CODE_MESSAGES } from "@/lib/codes";
 import type { HuntMe, StepView } from "@/lib/huntTypes";
 import { Button, Card, ErrorText } from "../ui";
 import { STEP_TITLE, StepContent } from "./StepContent";
@@ -61,7 +62,7 @@ function NextAction({ me, step, actions, onDone }: { me: HuntMe; step: StepView;
     );
   }
   if (me.next === "quiz" && step.kind === "quiz") return <QuizPad step={step} actions={actions} onDone={onDone} />;
-  return <CodeForm actions={actions} onDone={onDone} />;
+  return <CodeForm lockUntil={me.codeLockUntil} actions={actions} onDone={onDone} />;
 }
 
 function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "quiz" }>; actions: HuntActions; onDone: () => void }) {
@@ -137,10 +138,12 @@ function OpenAnswer({ busy, wait, error, onAnswer }: { busy: boolean; wait: numb
   );
 }
 
-function CodeForm({ actions, onDone }: { actions: HuntActions; onDone: () => void }) {
+function CodeForm({ lockUntil, actions, onDone }: { lockUntil: number; actions: HuntActions; onDone: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const now = useServerNow(lockUntil > 0, 250);
+  const wait = Math.ceil((lockUntil - now) / 1000);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,7 +151,8 @@ function CodeForm({ actions, onDone }: { actions: HuntActions; onDone: () => voi
     setMessage(null);
     try {
       const r = await actions.code(code);
-      setMessage({ ok: r.ok, text: r.message });
+      // Il codice sbagliato lo dice già il conto alla rovescia al posto del pulsante.
+      if (r.message !== CODE_MESSAGES.wrong) setMessage({ ok: r.ok, text: r.message });
       if (r.ok) {
         setCode("");
         onDone();
@@ -176,9 +180,13 @@ function CodeForm({ actions, onDone }: { actions: HuntActions; onDone: () => voi
           placeholder="0000"
           className="rounded-2xl border border-line bg-night px-4 py-3 text-center font-mono text-4xl tracking-[0.5em] outline-none focus:border-pink"
         />
-        <Button type="submit" disabled={busy || code.length < 4} className="text-lg">
-          {busy ? "Controllo…" : "Sblocca"}
-        </Button>
+        {wait > 0 ? (
+          <p className="rounded-2xl bg-pink/15 px-4 py-3 text-center text-lg font-bold text-pink tabular-nums">❌ Codice sbagliato! Potete riprovare tra {wait} secondi.</p>
+        ) : (
+          <Button type="submit" disabled={busy || code.length < 4} className="text-lg">
+            {busy ? "Controllo…" : "Sblocca"}
+          </Button>
+        )}
         {message && (
           <p className={`rounded-xl px-3 py-2 text-center ${message.ok ? "bg-green/15 text-green" : "bg-pink/15 text-pink"}`}>{message.text}</p>
         )}

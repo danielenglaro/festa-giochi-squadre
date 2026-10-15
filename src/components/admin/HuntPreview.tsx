@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { TEAM_IDS, TEAMS, isTeamId, type TeamId } from "@/config/teams";
 import { DARTS_BY_POSITION } from "@/lib/advantage";
 import { CODE_MESSAGES, checkCode } from "@/lib/codes";
-import { foundSlips, huntMe, newHuntDoc, quizAnswerOk, quizRetryAt, requirement, type MediaKind } from "@/lib/hunt";
+import { codeLockMs, foundSlips, huntMe, newHuntDoc, quizAnswerOk, quizRetryAt, requirement, type MediaKind } from "@/lib/hunt";
 import type { HuntStep } from "@/lib/huntTypes";
 import type { QuizAttempt } from "@/lib/types";
 import { HuntScreen, type HuntActions } from "../hunt/HuntScreen";
@@ -24,8 +24,10 @@ interface Sim {
   help: number[];
   solved: number[];
   attempts: QuizAttempt[];
+  wrongStreak: number;
+  codeLockUntil: number;
 }
-const freshSim = (step = 0): Sim => ({ step, help: [], solved: [], attempts: [] });
+const freshSim = (step = 0): Sim => ({ step, help: [], solved: [], attempts: [], wrongStreak: 0, codeLockUntil: 0 });
 
 /** Squadra e tappa restano nell'indirizzo: ricaricando (o dopo una modifica) si torna allo stesso punto. */
 function readUrl(): { team: TeamId; step: number } {
@@ -65,6 +67,8 @@ function Preview() {
     helpShown: sim.help,
     quizSolved: sim.solved,
     quizAttempts: sim.attempts,
+    wrongStreak: sim.wrongStreak,
+    codeLockUntil: sim.codeLockUntil,
   };
   const media = (n: number, kind: MediaKind) => {
     const id = `${team}-${n}-${kind}`;
@@ -83,9 +87,16 @@ function Preview() {
   // Le stesse regole del server, ma solo su questa pagina.
   const actions: HuntActions = {
     code: async (raw) => {
+      const wait = sim.codeLockUntil - Date.now();
+      if (wait > 0) throw new Error(`Codice sbagliato: riprovate tra ${Math.ceil(wait / 1000)} secondi`);
       const check = checkCode(raw, TEAMS[team].prefix, step.foglietto, foundSlips(steps, doc), codes);
+      if (check === "wrong") {
+        const streak = sim.wrongStreak + 1;
+        setSim((s) => ({ ...s, wrongStreak: streak, codeLockUntil: Date.now() + codeLockMs(streak) }));
+      }
       if (check !== "ok") return { ok: false, message: CODE_MESSAGES[check] };
       if (next === "quiz") return { ok: false, message: "Prima rispondete alla domanda del quiz!" };
+      setSim((s) => ({ ...s, wrongStreak: 0 }));
       advance();
       return { ok: true, message: "Foglietto giusto! Ecco il prossimo indizio 🎉" };
     },

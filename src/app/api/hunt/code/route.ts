@@ -3,7 +3,7 @@ import { z } from "zod";
 import { TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
 import { CODE_MESSAGES, checkCode } from "@/lib/codes";
-import { foundSlips, requirement } from "@/lib/hunt";
+import { codeLockMs, foundSlips, requirement } from "@/lib/hunt";
 import { ApiError, handle } from "@/lib/server/http";
 import { requireTeam } from "@/lib/server/data";
 import { advanceTeam, assertHuntRunning, readHunt, teamSteps } from "@/lib/server/hunt";
@@ -11,9 +11,6 @@ import { codesRef, huntCol } from "@/lib/server/paths";
 import { EVENT_ID } from "@/config/defaultEvent";
 
 const Body = z.object({ code: z.string().max(20) });
-
-const MAX_WRONG = 5;
-const LOCK_MS = 30_000;
 
 /** "Ho trovato un foglietto": se il codice è quello giusto lo step successivo si sblocca da solo. */
 export async function POST(req: NextRequest) {
@@ -30,7 +27,7 @@ export async function POST(req: NextRequest) {
       const codes = ((await tx.get(codesRef(slug))).data() ?? {}) as Record<string, string>;
       const now = Date.now();
       if (now < doc.codeLockUntil) {
-        throw new ApiError(429, `Troppi codici sbagliati: riprovate tra ${Math.ceil((doc.codeLockUntil - now) / 1000)} secondi`);
+        throw new ApiError(429, `Codice sbagliato: riprovate tra ${Math.ceil((doc.codeLockUntil - now) / 1000)} secondi`);
       }
       const step = steps[doc.step];
       const check = checkCode(code, team.prefix, step.foglietto, foundSlips(steps, doc), codes);
@@ -42,11 +39,12 @@ export async function POST(req: NextRequest) {
         return { ok: true, message: "Foglietto giusto! Ecco il prossimo indizio 🎉" };
       }
 
+      // Solo i codici inventati fanno aspettare (10 s, 20 s… fino a 60 s); quelli di altre squadre o già usati no.
       const streak = check === "wrong" ? doc.wrongStreak + 1 : doc.wrongStreak;
       tx.update(huntCol(slug).doc(teamId), {
         wrongCodes: doc.wrongCodes + 1,
-        wrongStreak: streak >= MAX_WRONG ? 0 : streak,
-        codeLockUntil: streak >= MAX_WRONG ? now + LOCK_MS : doc.codeLockUntil,
+        wrongStreak: streak,
+        codeLockUntil: check === "wrong" ? now + codeLockMs(streak) : doc.codeLockUntil,
       });
       return { ok: false, message: CODE_MESSAGES[check] };
     });

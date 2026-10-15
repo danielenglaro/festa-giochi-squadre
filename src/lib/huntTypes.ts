@@ -105,6 +105,8 @@ export interface HuntMe {
   steps: StepView[];
   /** Cosa serve per andare avanti dallo step corrente. */
   next: "code" | "darts" | "quiz" | "treasure" | "won" | "lost";
+  /** Dopo un codice sbagliato non si può riprovare fino a qui (ora del server). */
+  codeLockUntil: number;
   totalSteps: number;
 }
 

@@ -25,7 +25,7 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
 
   // Ricarica gli indizi ogni volta che cambia l'avanzamento pubblico della squadra.
   const version = state
-    ? [state.step, state.startAt, state.helpShown.length, state.quizAttempts.length, state.quizSolved.length, winner].join("|")
+    ? [state.step, state.startAt, state.helpShown.length, state.quizAttempts.length, state.quizSolved.length, state.codeLockUntil, winner].join("|")
     : "none";
   useEffect(() => {
     if (version !== "none") load();

@@ -3,7 +3,7 @@ import { HUNT } from "../../config/hunt";
 import { TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
 import { DARTS_BY_POSITION, dartsFor } from "../advantage";
 import { checkCode, generateCodes } from "../codes";
-import { advance, cipherText, foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement } from "../hunt";
+import { advance, cipherText, codeLockMs, foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement } from "../hunt";
 import { HUNT_TOTAL_STEPS } from "../huntTypes";
 import { generatePassword, normalizePassword } from "../passwords";
 
@@ -99,6 +99,9 @@ describe("avanzamento", () => {
     const quiz = { n: 0, tipo: "quiz" as const, nascondiglio: "", foglietto: null, domanda: "", corretta: "47", accetta: ["quarantasette"], testo_successo: "" };
     for (const a of ["47", " 47 giorni", "Il 47° giorno", "QUARANTASETTE!"]) expect(quizAnswerOk(quiz, a)).toBe(true);
     for (const a of ["24", "48", "47 o 24", "", "470"]) expect(quizAnswerOk(quiz, a)).toBe(false);
+  });
+  it("codici sbagliati: attesa di 10 s in più ogni volta, al massimo 60", () => {
+    expect([1, 2, 3, 6, 7, 20].map(codeLockMs)).toEqual([10_000, 20_000, 30_000, 60_000, 60_000, 60_000]);
   });
   it("il vocale originale arriva solo con l'aiuto", () => {
     const vocale = steps.find((s) => s.tipo === "vocale")!;
