@@ -159,7 +159,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   // Stesso ordine dei Rossi, cambia solo dove cadono le freccette (1, 3, 5, 7: due tappe tra una squadra e l'altra).
   // Blu: 🎯 alla 5.
   blu: [
-    { n: 0, ...tbdIndovinello("B1", { nascondiglio: "Tra i cuscini del divano", zona: "Sala" }) },
+    { n: 0, ...tbdIndovinello("B1", { nascondiglio: "Mobile alto e stretto dei DVD (sopra o dietro, non tra i DVD)", zona: "Sala" }) },
     {
       n: 1,
       tipo: "foto_zoom",
@@ -174,7 +174,12 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     { n: 2, ...tbdVocale("B3", "audio/blu", { nascondiglio: "Lampadario (foglietto appeso, raggiungibile senza sedie)", zona: "Sala" }) },
     { n: 3, ...tbdTastierino("B4", { nascondiglio: "Sotto il lavandino del bagno", zona: "Bagno" }) },
     { n: 4, ...DARTS },
-    { n: 5, ...tbdHide("B5", { nascondiglio: "Mensola dei vini", zona: "Sala" }) },
+    {
+      n: 5,
+      ...tbdHide("B5", { nascondiglio: "Mensola dei vini", zona: "Sala" }),
+      // Parola nascosta a cavallo di due parole: braVI NIente → VINI.
+      testo: "I ladri più bravi niente lasciano, nemmeno le briciole.",
+    },
     { n: 6, ...tbdQuiz() },
     { n: 7, ...FINALE },
   ],
