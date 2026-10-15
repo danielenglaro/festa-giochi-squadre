@@ -6,6 +6,7 @@ import { TEAMS } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { CODE_MESSAGES } from "@/lib/codes";
 import type { HuntMe, StepView } from "@/lib/huntTypes";
+import { celebrate } from "../celebrate";
 import { Button, Card, ErrorText } from "../ui";
 import { STEP_TITLE, StepContent } from "./StepContent";
 
@@ -58,8 +59,9 @@ function useUnlockFlash(step: number, hasHelp: boolean): { id: number; kind: Fla
     const kind: FlashKind | null = step > prev.step ? "step" : hasHelp && !prev.hasHelp && step === prev.step ? "help" : null;
     if (!kind) return;
     setFlash({ id: Date.now(), kind });
-    navigator.vibrate?.(kind === "step" ? [120, 60, 120] : [80, 50, 80, 50, 80]);
-    const t = setTimeout(() => setFlash(null), 2400);
+    navigator.vibrate?.(kind === "step" ? [200, 80, 200, 80, 400] : [100, 60, 100, 60, 100, 60, 300]);
+    celebrate(["#ffffff", "#ffd23f", "#ff4fa3", "#3ee6ff"], 900);
+    const t = setTimeout(() => setFlash(null), 3200);
     return () => clearTimeout(t);
   }, [step, hasHelp]);
   return flash;
@@ -71,10 +73,20 @@ function UnlockFlash({ kind, color }: { kind: FlashKind; color: string }) {
   if (closed) return null;
   const [emoji, title, sub] = kind === "step" ? ["🔓", "Nuovo indizio!", "Si riparte!"] : ["💡", "È arrivato un aiuto!", "Guardate sotto l'indizio"];
   return (
-    <div className="unlock-flash fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-night/85" onClick={() => setClosed(true)}>
-      <div className="unlock-swoosh absolute inset-y-[-20%] w-[70%]" style={{ background: `linear-gradient(90deg, transparent, ${color}, #ffffff, ${color}, transparent)` }} />
-      <div className="unlock-swoosh unlock-swoosh-late absolute inset-y-[-20%] w-[35%]" style={{ background: `linear-gradient(90deg, transparent, ${color}aa, transparent)` }} />
-      <div className="unlock-text relative flex flex-col items-center gap-2 text-center">
+    <div className="unlock-flash fixed inset-0 z-50 flex items-center justify-center overflow-hidden" style={{ ["--c" as string]: color }} onClick={() => setClosed(true)}>
+      {/* Lampi a tutto schermo del colore della squadra */}
+      <div className="unlock-strobe absolute inset-0" />
+      {/* Raggi che girano dietro la scritta */}
+      <div className="unlock-rays absolute left-1/2 top-1/2 aspect-square w-[260vmax]" />
+      {/* Tre fasce che attraversano lo schermo */}
+      {[0, 0.18, 0.36].map((delay, i) => (
+        <div key={i} className="unlock-swoosh absolute inset-y-[-30%] w-[60%]" style={{ animationDelay: `${delay}s` }} />
+      ))}
+      {/* Onde d'urto dal centro */}
+      {[0.25, 0.55].map((delay) => (
+        <div key={delay} className="unlock-ring absolute left-1/2 top-1/2 aspect-square w-40 rounded-full border-[10px]" style={{ animationDelay: `${delay}s` }} />
+      ))}
+      <div className="unlock-text relative flex flex-col items-center gap-2 rounded-3xl bg-night/70 px-6 py-5 text-center backdrop-blur-sm">
         <span className="text-8xl">{emoji}</span>
         <span className="text-4xl font-extrabold" style={{ textShadow: `0 0 24px ${color}` }}>
           {title}
