@@ -89,8 +89,8 @@ body {
   32% { opacity: 1; transform: scale(1.25) rotate(4deg); }
   40% { transform: scale(0.95) rotate(-2deg); }
   48% { transform: scale(1.06) rotate(1deg); }
-  56%, 89% { opacity: 1; transform: scale(1) rotate(0); }
-  100% { opacity: 0; transform: scale(1.1); }
+  56%, 62% { opacity: 1; transform: scale(1) rotate(0); }
+  80%, 100% { opacity: 0; transform: scale(1.1); }
 }
 .unlock-flash { animation: unlock-bg 3.2s ease-out both; }
 .unlock-strobe { animation: unlock-strobe 3.2s linear both; }

@@ -59,7 +59,7 @@ function useUnlockFlash(step: number, hasHelp: boolean): { id: number; kind: Fla
     if (!kind) return;
     setFlash({ id: Date.now(), kind });
     navigator.vibrate?.(kind === "step" ? [200, 80, 200, 80, 400] : [100, 60, 100, 60, 100, 60, 300]);
-    const t = setTimeout(() => setFlash(null), 3200);
+    const t = setTimeout(() => setFlash(null), 2600);
     return () => clearTimeout(t);
   }, [step, hasHelp]);
   return flash;
