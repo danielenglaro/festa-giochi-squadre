@@ -13,7 +13,7 @@ const Body = z.object({ option: z.string().trim().min(1).max(60) });
 
 export type QuizResponse = { correct: true; successo: string } | { correct: false };
 
-/** Risposta al quiz (scelta o scritta): sbagliata → si riprova dopo 30 secondi, e la risposta resta barrata; giusta → indica il nascondiglio. */
+/** Risposta al quiz (scelta o scritta): sbagliata → si riprova dopo 60 secondi, e la risposta resta barrata; giusta → indica il nascondiglio. */
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;

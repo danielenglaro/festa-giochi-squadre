@@ -48,7 +48,7 @@ export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: 
 }
 
 /** Dopo una risposta sbagliata al quiz si aspetta prima di riprovare. */
-export const QUIZ_RETRY_MS = 30_000;
+export const QUIZ_RETRY_MS = 60_000;
 
 /** Da quando la squadra può rispondere di nuovo al quiz dello step n (null = subito). */
 export function quizRetryAt(doc: Pick<HuntDoc, "quizAttempts">, n: number): number | null {
