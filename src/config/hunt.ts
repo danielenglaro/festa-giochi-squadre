@@ -107,14 +107,12 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     {
       n: 6,
       tipo: "quiz",
-      nascondiglio: "Piano bar",
-      zona: "Sala",
-      foglietto: "R6",
+      nascondiglio: "Nessun foglietto: la risposta giusta sblocca il finale",
+      foglietto: null,
       // Domanda aperta di logica: la risposta di pancia (24) è sbagliata.
       domanda: "In uno stagno le ninfee raddoppiano ogni giorno. In 48 giorni coprono tutto lo stagno. In quanti giorni ne coprono metà?",
       corretta: "47",
       accetta: ["quarantasette"],
-      testo_successo: "Esatto! Ultima tappa prima del tesoro: andate dove si brinda alla salute del festeggiato.",
       aiuto: "Pensate al giorno prima di quello in cui lo stagno è pieno.",
     },
     { n: 7, ...FINALE },

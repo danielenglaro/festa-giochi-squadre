@@ -106,7 +106,7 @@ export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepVie
         eliminated: doc.quizAttempts.filter((a) => a.n === step.n).map((a) => a.option),
         retryAt: solved ? null : quizRetryAt(doc, step.n),
         solved,
-        successo: solved ? step.testo_successo : null,
+        successo: solved ? (step.testo_successo ?? null) : null,
       };
     }
     case "finale":

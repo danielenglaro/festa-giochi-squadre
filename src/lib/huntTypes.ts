@@ -65,7 +65,8 @@ export type HuntStep = StepBase &
         corretta: string;
         /** Domanda aperta: altre risposte accettate oltre a quella giusta (i numeri valgono anche con unità, es. "47 giorni"). */
         accetta?: string[];
-        testo_successo: string;
+        /** Dopo la risposta giusta, dove cercare il foglietto. Senza foglietto la risposta giusta sblocca subito la tappa dopo. */
+        testo_successo?: string;
       }
     | { tipo: "finale"; testo: string }
   );

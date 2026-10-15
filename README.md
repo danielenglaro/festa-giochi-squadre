@@ -5,7 +5,7 @@ Web app per la festa di compleanno: torneo del miglior outfit, sfide fisiche a s
 - **Telefono** (`/`, l'indirizzo del sito): ogni ospite entra con la sua password, si fa un selfie col costume, vota gli outfit, vede la sua squadra, le sfide e gli indizi della caccia.
 - **Regia** (`/admin`): il riquadro "Adesso" guida fase per fase (arrivi → torneo outfit → squadre → sfide → vantaggio → caccia → tesoro → premiazione), più l'elenco ospiti con squadre e credenziali. La TV segue da sola la fase in corso.
 - **TV** (`/screen`, da aprire con il link della regia): QR e foto degli arrivi, squadre, grafico dei punti in diretta, avanzamento della caccia, premiazione.
-- **Prepara** (`/admin/prepara`) e **Foglietti** (`/admin/foglietti`): guida per nascondere i foglietti stanza per stanza, stato di foto zoom e vocali, stampa dei 24 foglietti con codice.
+- **Prepara** (`/admin/prepara`) e **Foglietti** (`/admin/foglietti`): guida per nascondere i foglietti stanza per stanza, stato di foto zoom e vocali, stampa dei foglietti con codice.
 
 Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel. Tutto nel piano gratuito: le foto degli ospiti stanno in Firestore già compresse, senza Firebase Storage.
 

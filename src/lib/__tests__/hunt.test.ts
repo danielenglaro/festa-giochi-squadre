@@ -14,7 +14,9 @@ describe("contenuti della caccia", () => {
     const steps = HUNT[t];
     expect(steps).toHaveLength(HUNT_TOTAL_STEPS);
     steps.forEach((s, i) => expect(s.n).toBe(i));
-    expect(steps.filter((s) => s.foglietto).map((s) => s.foglietto)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `${TEAMS[t].prefix}${n}`));
+    const slips = steps.filter((s) => s.foglietto).map((s) => s.foglietto);
+    expect(slips.length).toBeGreaterThanOrEqual(5);
+    expect(slips).toEqual(slips.map((_, i) => `${TEAMS[t].prefix}${i + 1}`));
     const darts = steps.findIndex((s) => s.tipo === "sfida_frecciette");
     expect(steps[darts + 1].tipo).toBe("vocale");
     expect(steps.at(-1)!.tipo).toBe("finale");

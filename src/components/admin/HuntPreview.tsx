@@ -106,7 +106,8 @@ function Preview() {
       if (wait > 0) throw new Error(`Aspettate ancora ${Math.ceil(wait / 1000)} secondi prima di riprovare`);
       if (quizAnswerOk(step, option)) {
         setSim((s) => ({ ...s, solved: [...s.solved, step.n] }));
-        return { correct: true, successo: step.testo_successo };
+        if (!step.foglietto) advance();
+        return { correct: true };
       }
       setSim((s) => ({ ...s, attempts: [...s.attempts, { n: step.n, option, at: Date.now() }] }));
       return { correct: false };
@@ -268,7 +269,7 @@ function Backstage({ step, code, media }: { step: HuntStep; code: string | null;
   if (step.tipo === "rebus" || step.tipo === "classifica") rows.push(["Soluzione", step.soluzione]);
   if (step.tipo === "quiz") {
     rows.push(["Risposta giusta", [step.corretta, ...(step.accetta ?? [])].join(" · ") + (step.opzioni ? "" : " (risposta aperta)")]);
-    rows.push(["Dopo la risposta giusta", step.testo_successo]);
+    rows.push(["Dopo la risposta giusta", step.testo_successo ?? "Si passa subito alla tappa dopo (nessun foglietto)"]);
   }
   if (step.tipo === "vocale") {
     rows.push(["Cosa dice il vocale", step.testo_registrazione]);

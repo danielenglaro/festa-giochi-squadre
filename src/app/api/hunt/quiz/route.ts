@@ -5,15 +5,15 @@ import { adminDb } from "@/lib/firebase/admin";
 import { quizAnswerOk, quizRetryAt, requirement } from "@/lib/hunt";
 import { ApiError, handle } from "@/lib/server/http";
 import { feedDoc, requireTeam } from "@/lib/server/data";
-import { assertHuntRunning, readHunt, teamSteps } from "@/lib/server/hunt";
+import { advanceTeam, assertHuntRunning, readHunt, teamSteps } from "@/lib/server/hunt";
 import { feedCol, huntCol } from "@/lib/server/paths";
 import { EVENT_ID } from "@/config/defaultEvent";
 
 const Body = z.object({ option: z.string().trim().min(1).max(60) });
 
-export type QuizResponse = { correct: true; successo: string } | { correct: false };
+export type QuizResponse = { correct: true } | { correct: false };
 
-/** Risposta al quiz (scelta o scritta): sbagliata → si riprova dopo 60 secondi, e la risposta resta barrata; giusta → indica il nascondiglio. */
+/** Risposta al quiz (scelta o scritta): sbagliata → si riprova dopo 60 secondi, e la risposta resta barrata; giusta → indica il nascondiglio, o senza foglietto passa subito alla tappa dopo. */
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;
@@ -34,8 +34,11 @@ export async function POST(req: NextRequest) {
 
       if (quizAnswerOk(step, option)) {
         tx.update(ref, { quizSolved: [...doc.quizSolved, step.n] });
-        tx.create(feedCol(slug).doc(), feedDoc(`${TEAMS[teamId].article} hanno risolto il quiz! 🧠`, teamId));
-        return { correct: true, successo: step.testo_successo };
+        const feed = `${TEAMS[teamId].article} hanno risolto il quiz! 🧠`;
+        // Quiz senza foglietto: la risposta giusta porta direttamente alla tappa dopo.
+        if (step.foglietto) tx.create(feedCol(slug).doc(), feedDoc(feed, teamId));
+        else advanceTeam(tx, slug, teamId, doc, feed);
+        return { correct: true };
       }
       tx.update(ref, { quizAttempts: [...doc.quizAttempts, { n: step.n, option, at: Date.now() }] });
       return { correct: false };

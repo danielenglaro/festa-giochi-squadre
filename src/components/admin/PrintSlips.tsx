@@ -8,7 +8,7 @@ export default function PrintSlips() {
   return <AdminGate>{() => <Sheet />}</AdminGate>;
 }
 
-/** I 24 foglietti da ritagliare: colore della squadra, numero grande e codice. Niente nascondiglio! */
+/** I foglietti da ritagliare: colore della squadra, numero grande e codice. Niente nascondiglio! */
 function Sheet() {
   const { info, error } = useHuntInfo();
   if (error) return <ErrorText>{error}</ErrorText>;
