@@ -38,6 +38,9 @@ export function AdvantageControl({ event, challenges, act, busy }: { event: Even
         <p className="mt-2 text-xs text-muted">Ognuno tira una freccetta; se la somma non arriva alla soglia, la squadra ritira un giro.</p>
       </div>
 
+      <Button variant="ghost" disabled={busy} onClick={() => act({ action: "showHuntRules", show: !event.huntRules })}>
+        {event.huntRules ? "🏆 Torna alla classifica sulla TV" : "📜 Mostra le regole della caccia sulla TV"}
+      </Button>
       <Button className="text-lg" disabled={busy || blocked} onClick={() => confirm("Si parte con la caccia al tesoro?") && act({ action: "startHunt" })}>
         🗺️ Avvia la caccia al tesoro
       </Button>

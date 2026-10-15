@@ -41,6 +41,8 @@ export interface EventDoc {
   revealStep: number;
   /** Foglietti già nascosti (guida "Nascondi i foglietti"). */
   hiddenSlips: string[];
+  /** Fase "Vantaggio": la TV mostra le regole della caccia al posto della classifica. */
+  huntRules?: boolean;
 }
 
 export interface ParticipantDoc {

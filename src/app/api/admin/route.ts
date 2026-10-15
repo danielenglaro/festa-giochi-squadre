@@ -76,6 +76,7 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("setStandingsTiebreak"), order: z.array(Team).max(4) }),
 
   /* Caccia */
+  z.object({ action: z.literal("showHuntRules"), show: z.boolean() }),
   z.object({ action: z.literal("startHunt") }),
   z.object({ action: z.literal("dartsPassed"), teamId: Team }),
   z.object({ action: z.literal("sendHelp"), teamId: Team }),
@@ -331,6 +332,10 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       return;
 
     /* ------------------------------ Caccia ------------------------------ */
+    case "showHuntRules":
+      await ev.update({ huntRules: body.show });
+      return;
+
     case "startHunt": {
       const [event, challenges, codes] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get()]);
       if (!codes.exists) throw new ApiError(409, "Mancano i codici dei foglietti: generali dalla pagina Prepara");
@@ -342,7 +347,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       st.order.forEach((teamId, position) => {
         batch.set(huntCol(slug).doc(teamId), newHuntDoc({ startAt: now, darts: dartsFor(position) }) satisfies HuntDoc);
       });
-      batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null });
+      batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null, huntRules: false });
       batch.create(feedCol(slug).doc(), feedDoc("La caccia al tesoro è iniziata! 🗺️"));
       await batch.commit();
       return;

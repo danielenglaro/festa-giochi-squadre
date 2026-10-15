@@ -3,6 +3,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CHALLENGES } from "@/config/challenges";
+import { HUNT_RULES } from "@/config/huntRules";
 import { TEAM_IDS, TEAMS } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { getJson } from "@/lib/client/api";
@@ -62,7 +63,7 @@ function Scene({ ctx }: { ctx: Ctx }) {
     case "sfide":
       return <ChallengesLive ctx={ctx} />;
     case "vantaggio":
-      return <AdvantageScene ctx={ctx} />;
+      return ctx.event.huntRules ? <HuntRules /> : <AdvantageScene ctx={ctx} />;
     case "caccia":
       return <HuntLive ctx={ctx} />;
     case "finale":
@@ -296,6 +297,25 @@ function AdvantageScene({ ctx }: { ctx: Ctx }) {
         Il vantaggio è la soglia delle freccette nella caccia: ognuno tira una freccetta e la somma deve arrivare alla vostra soglia, altrimenti si ritira un
         giro.
       </p>
+    </div>
+  );
+}
+
+function HuntRules() {
+  return (
+    <div className="flex w-full max-w-6xl flex-col gap-10">
+      <h1 className="text-center text-6xl font-extrabold">📜 Le regole della caccia</h1>
+      <ul className="flex flex-col gap-6">
+        {HUNT_RULES.map((r, i) => (
+          <li key={r.titolo} className="flex items-center gap-8 rounded-3xl bg-white/5 p-6 animate-slide-up" style={{ animationDelay: `${i * 0.5}s` }}>
+            <span className="text-7xl">{r.icona}</span>
+            <div className="flex flex-col gap-1">
+              <span className="text-4xl font-extrabold">{r.titolo}</span>
+              <span className="text-3xl text-muted">{r.testo}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
