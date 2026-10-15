@@ -37,6 +37,11 @@ export function Guests(props: Props) {
 
   const counts = TEAM_IDS.map((t) => participants.filter((p) => p.teamId === t).length);
   const shown = filter ? matchParticipants(filter, participants, 100) : [...participants].sort(byName);
+  type Group = { id: string; title: string | null; color: string | null; ink: string | null; people: Participant[] };
+  const groups: Group[] = [
+    { id: "none", title: "Senza squadra", color: null, ink: null, people: shown.filter((p) => !p.teamId) },
+    ...TEAM_IDS.map((t) => ({ id: t, title: TEAMS[t].name, color: TEAMS[t].color, ink: TEAMS[t].ink, people: shown.filter((p) => p.teamId === t) })),
+  ].filter((g) => g.people.length > 0);
   const selected = open && participants.find((p) => p.key === open.key);
 
   return (
@@ -73,44 +78,58 @@ export function Guests(props: Props) {
 
         <input className={inputClass} placeholder="🔍 Cerca un ospite…" value={filter} onChange={(e) => setFilter(e.target.value)} />
 
-        <ul className="flex flex-col divide-y divide-line">
-          {shown.map((p) => (
-            <li key={p.key} className="flex items-center gap-3 py-2">
-              <button onClick={() => setOpen({ key: p.key, mode: "photo" })} title="Scatta o cambia la foto">
-                <Avatar name={p.displayName} src={photoUrlFor(p)} size={44} />
-              </button>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold">
-                  {p.loggedInAt ? "🟢" : "⚪"} {p.displayName}
-                </span>
-                {p.character && <span className="block truncate text-sm text-muted">{p.character}</span>}
-              </span>
-              <span className="flex gap-1" role="group" aria-label={`Squadra di ${p.displayName}`}>
-                {TEAM_IDS.map((t) => (
-                  <button
-                    key={t}
-                    title={TEAMS[t].name}
-                    aria-pressed={p.teamId === t}
-                    onClick={() => {
-                      // Dopo l'annuncio delle squadre un tocco sbagliato sposterebbe l'ospite a festa in corso.
-                      if (props.event.teamsRevealed) {
-                        if (p.teamId === t || !confirm(`Spostare ${p.displayName} nei ${TEAMS[t].name}?`)) return;
-                        act({ action: "updateGuest", key: p.key, teamId: t });
-                      } else act({ action: "updateGuest", key: p.key, teamId: p.teamId === t ? null : t });
-                    }}
-                    className={`h-7 w-7 rounded-full text-xs font-bold transition ${p.teamId === t ? "scale-110 ring-2 ring-ink" : "opacity-30 hover:opacity-70"}`}
-                    style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}
-                  >
-                    {TEAMS[t].prefix}
+        {/* Senza ricerca: raggruppati per squadra (prima chi non ce l'ha ancora). Con la ricerca: i risultati e basta. */}
+        {(filter ? [{ id: "found", title: null, color: null, ink: null, people: shown }] : groups).map((g) => (
+          <section key={g.id} className="flex flex-col gap-1">
+            {g.title && (
+              <h3
+                className="sticky top-0 z-10 flex items-center justify-between rounded-xl px-3 py-1.5 text-sm font-extrabold"
+                style={{ background: g.color ?? "rgb(255 255 255 / 0.08)", color: g.ink ?? undefined }}
+              >
+                <span>{g.title}</span>
+                <span>{g.people.length}</span>
+              </h3>
+            )}
+            <ul className="flex flex-col divide-y divide-line">
+              {g.people.map((p) => (
+                <li key={p.key} className="flex items-center gap-3 border-l-4 py-2 pl-2" style={{ borderColor: p.teamId ? TEAMS[p.teamId].color : "transparent" }}>
+                  <button onClick={() => setOpen({ key: p.key, mode: "photo" })} title="Scatta o cambia la foto">
+                    <Avatar name={p.displayName} src={photoUrlFor(p)} size={44} />
                   </button>
-                ))}
-              </span>
-              <button onClick={() => setOpen({ key: p.key, mode: "credentials" })} className="rounded-xl bg-white/5 px-2 py-1" title="Credenziali">
-                🔑
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">
+                      {p.loggedInAt ? "🟢" : "⚪"} {p.displayName}
+                    </span>
+                    {p.character && <span className="block truncate text-sm text-muted">{p.character}</span>}
+                  </span>
+                  <span className="flex gap-1" role="group" aria-label={`Squadra di ${p.displayName}`}>
+                    {TEAM_IDS.map((t) => (
+                      <button
+                        key={t}
+                        title={TEAMS[t].name}
+                        aria-pressed={p.teamId === t}
+                        onClick={() => {
+                          // Dopo l'annuncio delle squadre un tocco sbagliato sposterebbe l'ospite a festa in corso.
+                          if (props.event.teamsRevealed) {
+                            if (p.teamId === t || !confirm(`Spostare ${p.displayName} nei ${TEAMS[t].name}?`)) return;
+                            act({ action: "updateGuest", key: p.key, teamId: t });
+                          } else act({ action: "updateGuest", key: p.key, teamId: p.teamId === t ? null : t });
+                        }}
+                        className={`h-7 w-7 rounded-full text-xs font-bold transition ${p.teamId === t ? "scale-110 ring-2 ring-ink" : "opacity-30 hover:opacity-70"}`}
+                        style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}
+                      >
+                        {TEAMS[t].prefix}
+                      </button>
+                    ))}
+                  </span>
+                  <button onClick={() => setOpen({ key: p.key, mode: "credentials" })} className="rounded-xl bg-white/5 px-2 py-1" title="Credenziali">
+                    🔑
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
         <Collapsible title="➕ Aggiungi ospiti">
           <div className="flex flex-col gap-2">
