@@ -227,7 +227,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       ...tbdVocale("V3", "audio/verdi", { nascondiglio: "Sotto il biliardino", zona: "Sala giochi" }),
       testo_registrazione: "Le mie squadre non corrono mai, eppure ogni partita finisce col fiatone.",
     },
-    { n: 3, ...tbdTastierino("V4", { nascondiglio: "Tasca di una giacca nell'armadio (camera)", zona: "Camera" }) },
+    { n: 3, ...tbdTastierino("V4", { nascondiglio: "Tasca di una giacca nell'armadio (camera)", zona: "Camera" }), testo_chiaro: "IN TASCA A CHI DORME APPESO" },
     { n: 4, ...tbdHide("V5", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }) },
     { n: 5, ...tbdQuiz() },
     { n: 6, ...DARTS },
