@@ -234,7 +234,16 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Parola nascosta a cavallo di due parole: offRI GOmme → FRIGO.
       testo: "Se offri gomme a tutti, diventi il re della festa.",
     },
-    { n: 5, ...tbdQuiz() },
+    {
+      n: 5,
+      ...tbdQuiz(),
+      // Domanda aperta di logica: la risposta di pancia (10) è sbagliata; l'ottavo giorno esce prima di scivolare.
+      domanda:
+        "Una lumaca è in fondo a un pozzo profondo 10 metri. Di giorno sale di 3 metri, di notte scivola giù di 2. In quanti giorni esce dal pozzo?",
+      corretta: "8",
+      accetta: ["otto"],
+      aiuto: "Attenzione all'ultimo giorno: se arriva in cima, scivola ancora?",
+    },
     { n: 6, ...DARTS },
     { n: 7, ...FINALE },
   ],
