@@ -90,7 +90,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Senza aiuto: solo i numeri. È un SMS scritto sul tastierino del vecchio cellulare (666 = O, 0 = spazio).
       modalita: "tastierino",
       istruzione: "",
-      testo_chiaro: "DOVE I FIORI NON APPASSISCONO",
+      testo_chiaro: "PRIMAVERA IN CORNICE",
       aiuto: "Aprite il tastierino del telefono e guardate cosa c'è scritto sotto i numeri.",
     },
     {
