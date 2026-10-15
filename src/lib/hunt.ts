@@ -45,7 +45,7 @@ export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepVie
     case "rebus":
       return { ...base, kind: "rebus", rebus: step.rebus };
     case "sfida_frecciette":
-      return { ...base, kind: "sfida_frecciette", soglia: doc.dartsThreshold, testo: step.testo.replace("{SOGLIA}", String(doc.dartsThreshold)) };
+      return { ...base, kind: "sfida_frecciette", soglia: doc.dartsThreshold, testo: step.testo };
     case "vocale":
       return {
         ...base,

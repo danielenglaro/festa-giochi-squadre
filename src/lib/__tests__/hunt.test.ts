@@ -74,7 +74,6 @@ describe("avanzamento", () => {
     expect(me.next).toBe("darts");
     expect(me.steps.at(-1)).toMatchObject({ kind: "sfida_frecciette", soglia: 80 });
     const json = JSON.stringify(me);
-    expect(json).toContain("80 punti");
     expect(json).not.toContain("Cabinato");
     expect(json).not.toContain("Forno");
     expect(foundSlips(steps, doc)).toBe(2);

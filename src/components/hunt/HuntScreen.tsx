@@ -136,7 +136,7 @@ function CodeForm({ actions, onDone }: { actions: HuntActions; onDone: () => voi
     <Card>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label htmlFor="slip-code" className="text-center font-bold">
-          📝 Avete trovato il foglietto? Scrivete il codice
+          📝 Trovato il foglietto? Scrivete il codice.
         </label>
         <input
           id="slip-code"

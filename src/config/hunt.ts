@@ -25,8 +25,7 @@ export const missingPlaceholders = (): string[] =>
 export const COMMON = {
   frecciette:
     "Prima di proseguire dovete superare la prova delle freccette.\n" +
-    "Raggiungete Daniele alla postazione: ognuno tira una freccetta\n" +
-    "e la somma deve superare i {SOGLIA} punti.",
+    "Raggiungete Daniele alla postazione: ognuno tira una freccetta e la somma deve superare i:",
   finale:
     "Avete frugato ovunque, dal camino fino alla vasca,\n" +
     "ma il tesoro non è qui: non cercatelo in nessuna tasca.\n" +
