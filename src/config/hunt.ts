@@ -274,7 +274,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       ...tbdVocale("G3", "audio/gialli", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }),
       testo_registrazione: "Ho le sbarre ma non sono una prigione: chi vuole entrare deve passare da me.",
     },
-    { n: 4, ...tbdTastierino("G4", { nascondiglio: "Dietro lo specchio del bagno", zona: "Bagno" }) },
+    { n: 4, ...tbdTastierino("G4", { nascondiglio: "Dietro lo specchio del bagno", zona: "Bagno" }), testo_chiaro: "DIETRO CHI TI GUARDA OGNI MATTINA" },
     { n: 5, ...tbdHide("G5", { nascondiglio: "Sotto il cuscino del letto (camera)", zona: "Camera" }) },
     { n: 6, ...tbdQuiz() },
     { n: 7, ...FINALE },
