@@ -112,7 +112,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Parola nascosta a cavallo di due parole: la diVA SCAppa → VASCA. Nessuna spiegazione sul telefono.
       titolo: "🧩 Hide and seek",
       testo: "Alla festa la diva scappa sempre prima della torta.",
-      aiuto: "La risposta è nascosta dentro la frase, a cavallo di due parole.",
+      aiuto: "La risposta è nascosta dentro la frase.",
     },
     {
       n: 6,
