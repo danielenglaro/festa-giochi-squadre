@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { QuizResponse } from "@/app/api/hunt/quiz/route";
+import { useServerNow } from "@/lib/client/useServerClock";
 import type { HuntMe, StepView } from "@/lib/huntTypes";
 import { Button, Card, ErrorText } from "../ui";
 import { STEP_TITLE, StepContent } from "./StepContent";
@@ -66,13 +67,16 @@ function NextAction({ me, step, actions, onDone }: { me: HuntMe; step: StepView;
 function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "quiz" }>; actions: HuntActions; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const now = useServerNow(!!step.retryAt, 250);
+  const wait = step.retryAt ? Math.ceil((step.retryAt - now) / 1000) : 0;
+  const locked = busy || wait > 0;
+  const notice = wait > 0 ? `❌ Risposta sbagliata! Potete riprovare tra ${wait} secondi.` : error;
 
   const answer = async (option: string) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await actions.quiz(option);
-      if (!r.correct) setError("❌ Risposta sbagliata, riprovate.");
+      await actions.quiz(option);
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -81,25 +85,25 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
     }
   };
 
-  if (!step.opzioni) return <OpenAnswer tried={step.eliminated} busy={busy} error={error} onAnswer={answer} />;
+  if (!step.opzioni) return <OpenAnswer tried={step.eliminated} locked={locked} notice={notice} onAnswer={answer} />;
 
   return (
     <div className="grid grid-cols-1 gap-2">
       {step.opzioni.map((o) => {
         const out = step.eliminated.includes(o);
         return (
-          <Button key={o} variant={out ? "ghost" : "secondary"} disabled={busy || out} onClick={() => answer(o)} className={`py-4 text-2xl ${out ? "line-through" : ""}`}>
+          <Button key={o} variant={out ? "ghost" : "secondary"} disabled={locked || out} onClick={() => answer(o)} className={`py-4 text-2xl ${out ? "line-through" : ""}`}>
             {o}
           </Button>
         );
       })}
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{notice}</ErrorText>
     </div>
   );
 }
 
 /** Domanda aperta: la squadra scrive la risposta, quelle sbagliate restano barrate sotto. */
-function OpenAnswer({ tried, busy, error, onAnswer }: { tried: string[]; busy: boolean; error: string | null; onAnswer: (a: string) => Promise<void> }) {
+function OpenAnswer({ tried, locked, notice, onAnswer }: { tried: string[]; locked: boolean; notice: string | null; onAnswer: (a: string) => Promise<void> }) {
   const [text, setText] = useState("");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,10 +124,10 @@ function OpenAnswer({ tried, busy, error, onAnswer }: { tried: string[]; busy: b
           onChange={(e) => setText(e.target.value)}
           className="rounded-2xl border border-line bg-night px-4 py-3 text-center text-3xl font-bold outline-none focus:border-pink"
         />
-        <Button type="submit" disabled={busy || !text.trim()} className="text-lg">
-          {busy ? "Controllo…" : "Rispondi"}
+        <Button type="submit" disabled={locked || !text.trim()} className="text-lg">
+          Rispondi
         </Button>
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{notice}</ErrorText>
         {tried.length > 0 && <p className="text-center text-muted">Già provate: {tried.map((t, i) => <s key={i} className="mx-1">{t}</s>)}</p>}
       </form>
     </Card>

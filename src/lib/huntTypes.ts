@@ -90,8 +90,8 @@ export type StepView = {
   | { kind: "rebus"; rebus: string }
   | { kind: "sfida_frecciette"; testo: string; soglia: number }
   | { kind: "vocale"; reversedUrl: string | null; originalUrl: string | null }
-  /** opzioni null = domanda aperta; eliminated sono le risposte sbagliate già provate. */
-  | { kind: "quiz"; domanda: string; opzioni: string[] | null; eliminated: string[]; solved: boolean; successo: string | null }
+  /** opzioni null = domanda aperta; eliminated sono le risposte sbagliate già provate; prima di retryAt (ora del server) non si risponde. */
+  | { kind: "quiz"; domanda: string; opzioni: string[] | null; eliminated: string[]; retryAt: number | null; solved: boolean; successo: string | null }
   | { kind: "finale"; testo: string }
 );
 

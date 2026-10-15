@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
-import { quizAnswerOk, requirement } from "@/lib/hunt";
+import { quizAnswerOk, quizRetryAt, requirement } from "@/lib/hunt";
 import { ApiError, handle } from "@/lib/server/http";
 import { feedDoc, requireTeam } from "@/lib/server/data";
 import { assertHuntRunning, readHunt, teamSteps } from "@/lib/server/hunt";
@@ -13,7 +13,7 @@ const Body = z.object({ option: z.string().trim().min(1).max(60) });
 
 export type QuizResponse = { correct: true; successo: string } | { correct: false };
 
-/** Risposta al quiz (scelta o scritta): sbagliata → si riprova, e la risposta resta barrata; giusta → indica il nascondiglio. */
+/** Risposta al quiz (scelta o scritta): sbagliata → si riprova dopo 30 secondi, e la risposta resta barrata; giusta → indica il nascondiglio. */
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;
@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
       if (step.tipo !== "quiz" || requirement(step, doc) !== "quiz") throw new ApiError(409, "Non c'è nessun quiz da risolvere adesso");
       const tried = doc.quizAttempts.filter((a) => a.n === step.n).map((a) => a.option);
       if (step.opzioni && (!step.opzioni.includes(option) || tried.includes(option))) throw new ApiError(400, "Scegli una delle risposte rimaste");
+      const wait = (quizRetryAt(doc, step.n) ?? 0) - Date.now();
+      if (wait > 0) throw new ApiError(429, `Aspettate ancora ${Math.ceil(wait / 1000)} secondi prima di riprovare`);
       const ref = huntCol(slug).doc(teamId);
 
       if (quizAnswerOk(step, option)) {

@@ -47,6 +47,15 @@ export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: 
   return nums.length === 1 && accepted.some((a) => /^\d+(?:[.,]\d+)?$/.test(a.trim()) && numbersIn(a)[0] === nums[0]);
 }
 
+/** Dopo una risposta sbagliata al quiz si aspetta prima di riprovare. */
+export const QUIZ_RETRY_MS = 30_000;
+
+/** Da quando la squadra può rispondere di nuovo al quiz dello step n (null = subito). */
+export function quizRetryAt(doc: Pick<HuntDoc, "quizAttempts">, n: number): number | null {
+  const last = doc.quizAttempts.filter((a) => a.n === n).at(-1);
+  return last ? last.at + QUIZ_RETRY_MS : null;
+}
+
 export type Requirement = "code" | "darts" | "quiz" | "treasure";
 
 /** Cosa serve per superare lo step. */
@@ -92,6 +101,7 @@ export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepVie
         domanda: step.domanda,
         opzioni: step.opzioni ?? null,
         eliminated: doc.quizAttempts.filter((a) => a.n === step.n).map((a) => a.option),
+        retryAt: solved ? null : quizRetryAt(doc, step.n),
         solved,
         successo: solved ? step.testo_successo : null,
       };

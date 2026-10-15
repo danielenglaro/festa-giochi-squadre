@@ -90,7 +90,7 @@ describe("avanzamento", () => {
     };
     expect(requirement(quiz, doc)).toBe("quiz");
     const view = huntMe("rossi", steps, doc, 1, media, null).steps.at(-1)!;
-    expect(view).toMatchObject({ kind: "quiz", eliminated: ["72"], solved: false, successo: null });
+    expect(view).toMatchObject({ kind: "quiz", eliminated: ["72"], retryAt: 30_001, solved: false, successo: null });
     const solved = { ...doc, quizSolved: [quiz.n] };
     expect(requirement(quiz, solved)).toBe("code");
     expect(huntMe("rossi", steps, solved, 1, media, null).steps.at(-1)).toMatchObject({ solved: true });
