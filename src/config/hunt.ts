@@ -185,7 +185,15 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Parola nascosta a cavallo di due parole: braVI NIente → VINI.
       testo: "I ladri più bravi niente lasciano, nemmeno le briciole.",
     },
-    { n: 6, ...tbdQuiz() },
+    {
+      n: 6,
+      ...tbdQuiz(),
+      // Domanda aperta di logica: la risposta di pancia (10 centesimi) è sbagliata.
+      domanda: "Una mazza e una palla costano in tutto 1,10 €. La mazza costa 1 € più della palla. Quanto costa la palla?",
+      corretta: "0,05",
+      accetta: ["5 centesimi", "5 cent", "cinque centesimi", "5"],
+      aiuto: "Se la palla costasse 10 centesimi, quanto costerebbe la mazza? E in tutto?",
+    },
     { n: 7, ...FINALE },
   ],
 
