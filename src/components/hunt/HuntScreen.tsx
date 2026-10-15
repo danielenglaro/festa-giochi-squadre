@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { QuizResponse } from "@/app/api/hunt/quiz/route";
+import { TEAMS } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { CODE_MESSAGES } from "@/lib/codes";
 import type { HuntMe, StepView } from "@/lib/huntTypes";
@@ -20,9 +21,11 @@ export interface HuntActions {
  */
 export function HuntScreen({ me, actions, onChanged }: { me: HuntMe; actions: HuntActions; onChanged: () => void }) {
   const current = me.steps.find((s) => s.n === me.current)!;
+  const flash = useUnlockFlash(me.current, !!current.help);
 
   return (
     <div className="flex flex-col gap-4">
+      {flash && <UnlockFlash key={flash.id} kind={flash.kind} color={TEAMS[me.teamId].color} />}
       <p className="text-sm font-bold">
         Tappa {me.current + 1} di {me.totalSteps}
       </p>
@@ -39,6 +42,45 @@ export function HuntScreen({ me, actions, onChanged }: { me: HuntMe; actions: Hu
 
       <NextAction me={me} step={current} actions={actions} onDone={onChanged} />
 
+    </div>
+  );
+}
+
+type FlashKind = "step" | "help";
+
+/** Si accende quando arriva una nuova tappa o un aiuto dalla regia (non all'apertura della pagina). */
+function useUnlockFlash(step: number, hasHelp: boolean): { id: number; kind: FlashKind } | null {
+  const seen = useRef({ step, hasHelp });
+  const [flash, setFlash] = useState<{ id: number; kind: FlashKind } | null>(null);
+  useEffect(() => {
+    const prev = seen.current;
+    seen.current = { step, hasHelp };
+    const kind: FlashKind | null = step > prev.step ? "step" : hasHelp && !prev.hasHelp && step === prev.step ? "help" : null;
+    if (!kind) return;
+    setFlash({ id: Date.now(), kind });
+    navigator.vibrate?.(kind === "step" ? [120, 60, 120] : [80, 50, 80, 50, 80]);
+    const t = setTimeout(() => setFlash(null), 2400);
+    return () => clearTimeout(t);
+  }, [step, hasHelp]);
+  return flash;
+}
+
+/** A tutto schermo: una fascia del colore della squadra attraversa lo schermo, poi il messaggio. Si chiude da sola o toccandola. */
+function UnlockFlash({ kind, color }: { kind: FlashKind; color: string }) {
+  const [closed, setClosed] = useState(false);
+  if (closed) return null;
+  const [emoji, title, sub] = kind === "step" ? ["🔓", "Nuovo indizio!", "Si riparte!"] : ["💡", "È arrivato un aiuto!", "Guardate sotto l'indizio"];
+  return (
+    <div className="unlock-flash fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-night/85" onClick={() => setClosed(true)}>
+      <div className="unlock-swoosh absolute inset-y-[-20%] w-[70%]" style={{ background: `linear-gradient(90deg, transparent, ${color}, #ffffff, ${color}, transparent)` }} />
+      <div className="unlock-swoosh unlock-swoosh-late absolute inset-y-[-20%] w-[35%]" style={{ background: `linear-gradient(90deg, transparent, ${color}aa, transparent)` }} />
+      <div className="unlock-text relative flex flex-col items-center gap-2 text-center">
+        <span className="text-8xl">{emoji}</span>
+        <span className="text-4xl font-extrabold" style={{ textShadow: `0 0 24px ${color}` }}>
+          {title}
+        </span>
+        <span className="text-lg text-muted">{sub}</span>
+      </div>
     </div>
   );
 }

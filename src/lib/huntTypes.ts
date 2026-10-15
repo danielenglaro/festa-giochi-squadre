@@ -1,3 +1,5 @@
+import type { TeamId } from "../config/teams";
+
 // Tipi della caccia al tesoro. I CONTENUTI (indizi, soluzioni, nascondigli) stanno in src/config/hunt.ts,
 // che è solo lato server: al telefono arriva una "vista" ripulita (StepView) dalle API.
 
@@ -98,7 +100,7 @@ export type StepView = {
 );
 
 export interface HuntMe {
-  teamId: string;
+  teamId: TeamId;
   /** La caccia non è ancora partita per questa squadra. */
   waiting: boolean;
   /** Partenza scaglionata: quando parte (ms). */

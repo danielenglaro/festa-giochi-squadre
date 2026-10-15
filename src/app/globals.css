@@ -54,6 +54,27 @@ body {
 .animate-wiggle { animation: wiggle 1.2s ease-in-out infinite; }
 .animate-glow { animation: pulse-glow 2s infinite; }
 
+/* Sblocco sul telefono: fascia che attraversa lo schermo ("swoosh"), poi il messaggio che rimbalza dentro. */
+@keyframes unlock-bg {
+  0% { opacity: 0; }
+  8%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes unlock-swoosh {
+  from { transform: translateX(-160%) skewX(-20deg); }
+  to { transform: translateX(260%) skewX(-20deg); }
+}
+@keyframes unlock-text {
+  0%, 22% { opacity: 0; transform: scale(0.3) rotate(-8deg); }
+  40% { opacity: 1; transform: scale(1.15) rotate(2deg); }
+  52%, 85% { transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+.unlock-flash { animation: unlock-bg 2.4s ease-out both; }
+.unlock-swoosh { left: 0; animation: unlock-swoosh 0.75s cubic-bezier(0.7, 0, 0.3, 1) both; }
+.unlock-swoosh-late { animation-delay: 0.15s; }
+.unlock-text { animation: unlock-text 2.4s ease-out both; }
+
 /* Scritta al neon: corsivo, tubo chiaro con alone rosa, sfarfallio come un'insegna che si accende. */
 .neon-title {
   font-family: var(--font-neon), cursive;
@@ -95,4 +116,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .neon-flicker, .neon-flicker-once, .animate-countdown { animation: none; }
   .animate-pop, .animate-slide-up, .animate-wiggle, .animate-glow, .animate-blink { animation: none; }
+  .unlock-swoosh { display: none; }
+  .unlock-text { animation: none; }
 }

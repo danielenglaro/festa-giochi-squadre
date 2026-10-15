@@ -138,7 +138,7 @@ function Preview() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_390px_minmax(0,1fr)] lg:items-start">
         <StepList team={team} current={sim.step} steps={info.steps} onPick={goTo} />
         <PhoneFrame team={team}>
-          <HuntScreen key={`${team}-${sim.step}`} me={me} actions={actions} onChanged={() => {}} />
+          <HuntScreen key={team} me={me} actions={actions} onChanged={() => {}} />
         </PhoneFrame>
         <div className="flex flex-col gap-4">
           <Controls
@@ -196,7 +196,7 @@ function PhoneFrame({ team, children }: { team: TeamId; children: React.ReactNod
   const c = TEAMS[team].color;
   return (
     <div
-      className="mx-auto h-[780px] w-[390px] overflow-y-auto rounded-[2.75rem] border-[10px] border-black/70 p-4 shadow-2xl"
+      className="relative mx-auto h-[780px] w-[390px] transform-gpu overflow-y-auto rounded-[2.75rem] border-[10px] border-black/70 p-4 shadow-2xl"
       style={{ background: `radial-gradient(30rem 22rem at 50% -10%, ${c}cc, transparent 70%), linear-gradient(${c}33, ${c}33), var(--color-night)` }}
     >
       <div className="mb-4 flex items-center justify-between rounded-2xl bg-black/25 px-3 py-2 text-sm">
