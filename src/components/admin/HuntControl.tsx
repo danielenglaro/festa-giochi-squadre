@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
+import { postJson } from "@/lib/client/api";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtDuration, fmtPoints } from "@/lib/format";
 import { heatColor, requirement, stuckHeat } from "@/lib/hunt";
@@ -14,7 +16,21 @@ import { TieBreaker } from "./ChallengeControl";
 import type { Actions } from "./useAdmin";
 
 /** Classifica finale delle sfide (tempi), soglie delle freccette e via alla caccia. */
-export function AdvantageControl({ event, challenges, act, busy }: { event: EventDoc; challenges: ChallengeState[] } & Actions) {
+export function AdvantageControl({ event, challenges, act, busy, setError }: { event: EventDoc; challenges: ChallengeState[] } & Actions) {
+  const [startError, setStartError] = useState<string | null>(null);
+  const start = async () => {
+    if (!confirm("Si parte con la caccia al tesoro?")) return;
+    setStartError(null);
+    try {
+      await postJson("/api/admin", { action: "startHunt" });
+    } catch (e) {
+      const msg = (e as Error).message;
+      // Indizi ancora da scrivere: per le prove si può partire lo stesso.
+      if (msg.startsWith("Mancano ancora degli indizi") && confirm(`${msg}\n\nAvviare lo stesso? (va bene per le prove)`)) {
+        if (await act({ action: "startHunt", force: true })) setError(null);
+      } else setStartError(msg);
+    }
+  };
   const st = standings(event, challenges);
   const blocked = st.ties.length > 0;
 
@@ -47,9 +63,10 @@ export function AdvantageControl({ event, challenges, act, busy }: { event: Even
       <Button variant="ghost" disabled={busy} onClick={() => act({ action: "showHuntRules", show: !event.huntRules })}>
         {event.huntRules ? "🏆 Torna alla classifica sulla TV" : "📜 Mostra le regole della caccia sulla TV"}
       </Button>
-      <Button className="text-lg" disabled={busy || blocked} onClick={() => confirm("Si parte con la caccia al tesoro?") && act({ action: "startHunt" })}>
+      <Button className="text-lg" disabled={busy || blocked} onClick={start}>
         🗺️ Avvia la caccia al tesoro
       </Button>
+      <ErrorText>{startError}</ErrorText>
       {blocked && <ErrorText>Prima risolvi la parità in classifica.</ErrorText>}
     </div>
   );

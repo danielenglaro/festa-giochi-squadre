@@ -41,6 +41,9 @@ const Team = z.enum(TEAM_IDS);
 const ChallengeId = z.enum(CHALLENGES.map((c) => c.id) as [string, ...string[]]);
 const Phase = z.enum(PHASES);
 
+/** Inizio del messaggio quando mancano indizi: la regia lo riconosce e chiede se partire lo stesso. */
+const MISSING_CLUES = "Mancano ancora degli indizi:";
+
 const Action = z.discriminatedUnion("action", [
   /* Ospiti */
   z.object({ action: z.literal("addGuests"), names: z.array(z.string().max(100)).min(1).max(100) }),
@@ -78,7 +81,8 @@ const Action = z.discriminatedUnion("action", [
 
   /* Caccia */
   z.object({ action: z.literal("showHuntRules"), show: z.boolean() }),
-  z.object({ action: z.literal("startHunt") }),
+  /** `force`: parte anche con indizi ancora da scrivere (per le prove). */
+  z.object({ action: z.literal("startHunt"), force: z.boolean().optional() }),
   z.object({ action: z.literal("dartsPassed"), teamId: Team }),
   /** `step`: la tappa che la regia sta guardando; se nel frattempo la squadra è andata avanti, non si fa nulla. */
   z.object({ action: z.literal("sendHelp"), teamId: Team, step: z.number().int().optional() }),
@@ -342,7 +346,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       const [event, challenges, codes] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get()]);
       if (!codes.exists) throw new ApiError(409, "Mancano i codici dei foglietti: generali dalla pagina Prepara");
       const todo = missingPlaceholders();
-      if (todo.length) throw new ApiError(409, `Mancano ancora degli indizi: ${todo.join(", ")}`);
+      if (todo.length && !body.force) throw new ApiError(409, `${MISSING_CLUES} ${todo.join(", ")}`);
       // Ripartire cancellerebbe l'avanzamento di tutte le squadre: prima va azzerata la caccia apposta.
       if (event.huntStartedAt) throw new ApiError(409, "La caccia è già partita. Per ricominciarla da capo usa «Azzera la caccia al tesoro».");
       const st = standings(event, challenges);
