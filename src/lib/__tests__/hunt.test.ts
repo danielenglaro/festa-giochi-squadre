@@ -29,6 +29,9 @@ describe("contenuti della caccia", () => {
 
 describe("cifrati", () => {
   it("inverso: genera il testo al contrario", () => {
+    expect(cipherText({ n: 0, tipo: "cifrato", nascondiglio: "", foglietto: null, modalita: "tastierino", istruzione: "", testo_chiaro: "DOVE I PP" })).toBe(
+      "3 666 888 33 0 444 0 7 7",
+    );
     expect(cipherText({ n: 0, tipo: "cifrato", nascondiglio: "", foglietto: null, modalita: "inverso", istruzione: "", testo_chiaro: "CON LA BARCA" })).toBe(
       "ACRAB AL NOC",
     );

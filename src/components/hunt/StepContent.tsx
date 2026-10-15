@@ -25,7 +25,7 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
     case "cifrato":
       return (
         <div className="flex flex-col gap-3">
-          <p className="text-center text-muted">{step.istruzione}</p>
+          {step.istruzione && <p className="text-center text-muted">{step.istruzione}</p>}
           <p
             className={`break-words rounded-2xl bg-black/30 p-4 text-center font-mono font-bold leading-snug tracking-wider ${compact ? "text-lg" : "text-2xl"}`}
             style={step.modalita === "specchio" ? { transform: "scaleX(-1)" } : undefined}

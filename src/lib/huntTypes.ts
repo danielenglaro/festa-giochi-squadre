@@ -7,7 +7,7 @@ export const HUNT_TOTAL_STEPS = 8;
 export const ZONES = ["Esterno", "Ingresso", "Sala", "Sala giochi", "Cucina", "Bagno", "Camera", "Homegym"] as const;
 export type Zone = (typeof ZONES)[number];
 
-export type CipherMode = "specchio" | "inverso" | "numeri" | "cesare_piu_1";
+export type CipherMode = "specchio" | "inverso" | "numeri" | "cesare_piu_1" | "tastierino";
 
 /** Una riga della classifica dei record (stile vecchio videogioco). */
 export interface ScoreRow {

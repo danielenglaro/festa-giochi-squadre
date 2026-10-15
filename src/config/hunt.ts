@@ -9,8 +9,6 @@ import type { HuntStep } from "../lib/huntTypes";
 /* DA COMPILARE: soggetti dei quadri. La pagina "Prepara" avvisa finché restano tra graffe. */
 /* ------------------------------------------------------------------ */
 export const PLACEHOLDERS = {
-  /** Rossi step 4, in maiuscolo. Es. "LA BARCA" */
-  SOGGETTO_QUADRO_A: "{SOGGETTO_QUADRO_A}",
   /** Gialli step 3. Es. 🌊 se il quadro raffigura il mare */
   EMOJI_SOGGETTO_QUADRO_B: "{EMOJI_SOGGETTO_QUADRO_B}",
   /** Verdi step 6. Es. "i fiori" */
@@ -96,13 +94,14 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     {
       n: 4,
       tipo: "cifrato",
-      nascondiglio: "Dietro il quadro A",
+      nascondiglio: "Dietro il quadro con i fiori",
       zona: "Sala",
       foglietto: "R4",
-      modalita: "inverso",
-      istruzione: "Leggete da destra a sinistra.",
-      testo_chiaro: `DIETRO IL QUADRO CON ${PLACEHOLDERS.SOGGETTO_QUADRO_A}`,
-      aiuto: "Partite dall'ultima lettera e tornate indietro.",
+      // Senza aiuto: solo i numeri. È un SMS scritto sul tastierino del vecchio cellulare (666 = O, 0 = spazio).
+      modalita: "tastierino",
+      istruzione: "",
+      testo_chiaro: "DOVE I FIORI NON APPASSISCONO",
+      aiuto: "Aprite il tastierino del telefono e guardate cosa c'è scritto sotto i numeri.",
     },
     {
       n: 5,

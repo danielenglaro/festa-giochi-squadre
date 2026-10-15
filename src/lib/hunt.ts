@@ -6,10 +6,23 @@ export const STUCK_AFTER_MS = 10 * 60_000;
 
 export const reverseText = (s: string) => [...s].reverse().join("");
 
+const KEYPAD = ["", "", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"];
+
+/** Come si scriveva un SMS sul vecchio cellulare: D = 3, O = 666, spazio = 0. */
+export const keypadText = (s: string) =>
+  [...s.toUpperCase()]
+    .map((c) => {
+      if (c === " ") return "0";
+      const key = KEYPAD.findIndex((letters) => letters.includes(c));
+      return key < 0 ? c : String(key).repeat(KEYPAD[key].indexOf(c) + 1);
+    })
+    .join(" ");
+
 /** Testo da mostrare per un cifrato (lo specchio si rovescia con il CSS). */
 export function cipherText(step: Extract<HuntStep, { tipo: "cifrato" }>): string {
   if (step.modalita === "inverso") return step.testo_mostrato ?? reverseText(step.testo_chiaro ?? "");
   if (step.modalita === "specchio") return step.testo_chiaro ?? "";
+  if (step.modalita === "tastierino") return keypadText(step.testo_chiaro ?? "");
   return step.testo_mostrato ?? "";
 }
 
