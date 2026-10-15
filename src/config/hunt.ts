@@ -24,16 +24,19 @@ export const COMMON = {
   frecciette:
     "Prima di proseguire dovete superare la prova delle freccette.\n" +
     "Raggiungete Daniele alla postazione: ognuno tira una freccetta e la somma deve superare i:",
-  finale:
-    "Avete frugato ovunque, dal camino fino alla vasca,\n" +
-    "ma il tesoro non è qui: non cercatelo in nessuna tasca.\n" +
-    "Uscite dalla porta e guardate di fronte a voi:\n" +
-    "un'altra casa aspetta i suoi nuovi eroi. Correte!",
 };
 
 const FOTO_DIDASCALIA = "Riconoscete questo dettaglio? Lì vi aspetta il prossimo foglietto.";
 const DARTS = { tipo: "sfida_frecciette", nascondiglio: "Postazione del festeggiato (freccette)", foglietto: null, testo: COMMON.frecciette } as const;
-const FINALE = { tipo: "finale", nascondiglio: "Tesoro – casa di fronte", foglietto: null, testo: COMMON.finale } as const;
+// Uguale per tutte le squadre. 💺 = POSTO − O + A = POSTA; le due case che si guardano = di fronte.
+const FINALE = {
+  tipo: "finale",
+  nascondiglio: "Tesoro – cassetta della posta della casa di fronte (chiave scotchata dietro)",
+  foglietto: null,
+  rebus: "💺 − O + A\n🏠 ⟷ 🏠",
+  soluzione: "POSTO − O + A = POSTA, di fronte → la cassetta della posta della casa di fronte",
+  aiuto: "🕳️ + DELLE + 🔤",
+} as const;
 
 export const HUNT: Record<TeamId, HuntStep[]> = {
   rossi: [

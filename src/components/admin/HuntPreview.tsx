@@ -267,6 +267,7 @@ function Backstage({ step, code, media }: { step: HuntStep; code: string | null;
   if (step.tipo === "cifrato" && step.soluzione) rows.push(["Soluzione", step.soluzione]);
   if (step.tipo === "cifrato" && step.testo_chiaro) rows.push(["Testo in chiaro", step.testo_chiaro]);
   if (step.tipo === "rebus" || step.tipo === "classifica") rows.push(["Soluzione", step.soluzione]);
+  if (step.tipo === "finale" && step.soluzione) rows.push(["Soluzione", step.soluzione]);
   if (step.tipo === "quiz") {
     rows.push(["Risposta giusta", [step.corretta, ...(step.accetta ?? [])].join(" · ") + (step.opzioni ? "" : " (risposta aperta)")]);
     rows.push(["Dopo la risposta giusta", step.testo_successo ?? "Si passa subito alla tappa dopo (nessun foglietto)"]);

@@ -68,7 +68,8 @@ export type HuntStep = StepBase &
         /** Dopo la risposta giusta, dove cercare il foglietto. Senza foglietto la risposta giusta sblocca subito la tappa dopo. */
         testo_successo?: string;
       }
-    | { tipo: "finale"; testo: string }
+    /** Il finale è un rebus (su più righe), oppure un testo. */
+    | { tipo: "finale"; rebus?: string; testo?: string; soluzione?: string }
   );
 
 export type StepKind = HuntStep["tipo"];
@@ -93,7 +94,7 @@ export type StepView = {
   | { kind: "vocale"; reversedUrl: string | null; originalUrl: string | null }
   /** opzioni null = domanda aperta; eliminated sono le risposte sbagliate già provate; prima di retryAt (ora del server) non si risponde. */
   | { kind: "quiz"; domanda: string; opzioni: string[] | null; eliminated: string[]; retryAt: number | null; solved: boolean; successo: string | null }
-  | { kind: "finale"; testo: string }
+  | { kind: "finale"; rebus: string | null; testo: string | null }
 );
 
 export interface HuntMe {

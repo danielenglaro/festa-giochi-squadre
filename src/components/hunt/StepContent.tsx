@@ -71,7 +71,12 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
       );
 
     case "finale":
-      return <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>;
+      return (
+        <div className="flex flex-col gap-3">
+          {step.rebus && <p className={`whitespace-pre-line text-center font-extrabold leading-tight ${compact ? "text-3xl" : "text-6xl"}`}>{step.rebus}</p>}
+          {step.testo && <p className={`whitespace-pre-line text-center italic leading-relaxed ${compact ? "text-base" : "text-xl"}`}>{step.testo}</p>}
+        </div>
+      );
   }
 }
 

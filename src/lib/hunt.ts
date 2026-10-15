@@ -110,7 +110,7 @@ export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepVie
       };
     }
     case "finale":
-      return { ...base, kind: "finale", testo: step.testo };
+      return { ...base, kind: "finale", rebus: step.rebus ?? null, testo: step.testo ?? null };
   }
 }
 
