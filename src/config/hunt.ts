@@ -160,8 +160,18 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   // cambia solo dove cadono le freccette: tappe 1, 3, 5, 7, due tappe tra una squadra e l'altra.
   // Blu: 🎯 alla 5.
   blu: [
-    // Citazioni di un film: il foglietto è dentro la custodia di quel DVD.
-    { n: 0, ...tbdIndovinello("B1", { nascondiglio: `Dentro la custodia del DVD di ${TBD} (mobile alto e stretto dei DVD)`, zona: "Sala" }) },
+    {
+      n: 0,
+      tipo: "rebus",
+      titolo: "🧩 Indovinello",
+      nascondiglio: "Dentro la custodia di Super Mario Galaxy (mobile alto e stretto dei giochi Wii)",
+      zona: "Sala",
+      foglietto: "B1",
+      // Baffi + fungo = Mario, galassia + stella = Galaxy: il gioco della Wii.
+      rebus: "🥸 + 🍄 + 🌌 + ⭐",
+      soluzione: "Baffi e fungo = Mario; galassia e stella = Galaxy → Super Mario Galaxy",
+      aiuto: "Il fungo è il suo simbolo; la galassia è dove gioca stavolta. Cercatelo tra i giochi.",
+    },
     {
       n: 1,
       tipo: "foto_zoom",
