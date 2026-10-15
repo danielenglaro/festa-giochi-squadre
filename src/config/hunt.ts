@@ -281,7 +281,14 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Parola nascosta a cavallo di due parole: PAN CArrè → PANCA.
       testo: "Per fare i toast serve il pan carrè.",
     },
-    { n: 6, ...tbdQuiz() },
+    {
+      n: 6,
+      ...tbdQuiz(),
+      // Ogni riga descrive a voce la precedente: 111221 = "tre 1, due 2, un 1" → 312211.
+      domanda: "1 — 11 — 21 — 1211 — 111221 — ?",
+      corretta: "312211",
+      aiuto: "Leggete ad alta voce: «11» sono «due 1», cioè 21. Ora guardate la riga dopo.",
+    },
     { n: 7, ...FINALE },
   ],
 };
