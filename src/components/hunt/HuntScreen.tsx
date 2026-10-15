@@ -85,7 +85,7 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
     }
   };
 
-  if (!step.opzioni) return <OpenAnswer tried={step.eliminated} locked={locked} notice={notice} onAnswer={answer} />;
+  if (!step.opzioni) return <OpenAnswer busy={busy} wait={wait} error={error} onAnswer={answer} />;
 
   return (
     <div className="grid grid-cols-1 gap-2">
@@ -102,8 +102,8 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
   );
 }
 
-/** Domanda aperta: la squadra scrive la risposta, quelle sbagliate restano barrate sotto. */
-function OpenAnswer({ tried, locked, notice, onAnswer }: { tried: string[]; locked: boolean; notice: string | null; onAnswer: (a: string) => Promise<void> }) {
+/** Domanda aperta: la squadra scrive la risposta; dopo una sbagliata il pulsante lascia il posto all'attesa. */
+function OpenAnswer({ busy, wait, error, onAnswer }: { busy: boolean; wait: number; error: string | null; onAnswer: (a: string) => Promise<void> }) {
   const [text, setText] = useState("");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,11 +124,14 @@ function OpenAnswer({ tried, locked, notice, onAnswer }: { tried: string[]; lock
           onChange={(e) => setText(e.target.value)}
           className="rounded-2xl border border-line bg-night px-4 py-3 text-center text-3xl font-bold outline-none focus:border-pink"
         />
-        <Button type="submit" disabled={locked || !text.trim()} className="text-lg">
-          Rispondi
-        </Button>
-        <ErrorText>{notice}</ErrorText>
-        {tried.length > 0 && <p className="text-center text-muted">Già provate: {tried.map((t, i) => <s key={i} className="mx-1">{t}</s>)}</p>}
+        {wait > 0 ? (
+          <p className="rounded-2xl bg-pink/15 px-4 py-3 text-center text-lg font-bold text-pink tabular-nums">❌ Risposta sbagliata! Potete riprovare tra {wait} secondi.</p>
+        ) : (
+          <Button type="submit" disabled={busy || !text.trim()} className="text-lg">
+            Rispondi
+          </Button>
+        )}
+        <ErrorText>{error}</ErrorText>
       </form>
     </Card>
   );
