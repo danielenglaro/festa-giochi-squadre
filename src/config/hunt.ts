@@ -199,7 +199,18 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
 
   // Verdi: 🎯 alla 7, subito prima del finale. Il quiz sblocca le freccette.
   verdi: [
-    { n: 0, ...tbdIndovinello("V1", { nascondiglio: "Pianoforte", zona: "Sala" }) },
+    {
+      n: 0,
+      tipo: "rebus",
+      titolo: "🧩 Indovinello",
+      nascondiglio: "Pianoforte",
+      zona: "Sala",
+      foglietto: "V1",
+      // Il pianoforte ha 52 tasti bianchi e 36 neri: 88 in tutto.
+      rebus: "52 ⚪ + 36 ⚫",
+      soluzione: "52 tasti bianchi + 36 neri = gli 88 tasti del pianoforte",
+      aiuto: "Fate la somma: dove trovate 88 cose bianche e nere?",
+    },
     {
       n: 1,
       tipo: "foto_zoom",
