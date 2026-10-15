@@ -4,6 +4,7 @@ import { EVENT_ID } from "@/config/defaultEvent";
 import { adminCookie, guestCookie, isAdminName } from "@/lib/identity";
 import { normalizePassword } from "@/lib/passwords";
 import { ApiError, handle } from "@/lib/server/http";
+import { clientIp, loginWait, noteWrongLogin } from "@/lib/server/loginLimit";
 import { credentialsCol, participantsCol } from "@/lib/server/paths";
 import type { ParticipantDoc } from "@/lib/types";
 
@@ -19,6 +20,9 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;
     const { password } = Body.parse(await req.json());
+    const ip = clientIp(req.headers);
+    const wait = loginWait(ip);
+    if (wait > 0) throw new ApiError(429, `Troppi tentativi sbagliati: riprova tra ${wait} secondi`);
 
     if (isAdminName(password)) {
       const res = NextResponse.json<LoginResponse>({ role: "admin" });
@@ -26,14 +30,17 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
-    const wrong = new ApiError(401, "Parola segreta sbagliata: controlla quella che ti ha dato il festeggiato");
+    const wrong = () => {
+      noteWrongLogin(ip);
+      return new ApiError(401, "Parola segreta sbagliata: controlla quella che ti ha dato il festeggiato");
+    };
     const pwd = normalizePassword(password);
-    if (pwd.length < 3) throw wrong;
+    if (pwd.length < 3) throw wrong();
     const match = await credentialsCol(slug).where("password", "==", pwd).limit(1).get();
-    if (match.empty) throw wrong;
+    if (match.empty) throw wrong();
     const key = match.docs[0].id;
     const pSnap = await participantsCol(slug).doc(key).get();
-    if (!pSnap.exists) throw wrong;
+    if (!pSnap.exists) throw wrong();
 
     const p = pSnap.data() as ParticipantDoc;
     if (!p.loggedInAt) await pSnap.ref.update({ loggedInAt: Date.now() });

@@ -26,7 +26,11 @@ export default function PhoneApp() {
     setExpectedGuest(null);
     return getJson<{ key: string }>(`/api/me`)
       .then((r) => setMyKey(r.key))
-      .catch(() => setMyKey(null));
+      // Solo il server che dice "non sei entrato" riporta al login: con la rete che va e viene resta com'era.
+      .catch((e: Error & { status?: number }) => {
+        if (e.status === 401 || e.status === 403) setMyKey(null);
+        else setMyKey((k) => (k === undefined ? null : k));
+      });
   }, []);
 
   useEffect(() => setExpectedGuest(myKey ?? null), [myKey]);

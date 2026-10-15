@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HUNT } from "../../config/hunt";
-import { TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
+import { SLIPS_PER_TEAM, TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
 import { DARTS_BY_POSITION, dartsFor } from "../advantage";
 import { checkCode, generateCodes } from "../codes";
 import { advance, cipherText, codeLockMs, stuckHeat, foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement } from "../hunt";
@@ -15,7 +15,7 @@ describe("contenuti della caccia", () => {
     expect(steps).toHaveLength(HUNT_TOTAL_STEPS);
     steps.forEach((s, i) => expect(s.n).toBe(i));
     const slips = steps.filter((s) => s.foglietto).map((s) => s.foglietto);
-    expect(slips.length).toBeGreaterThanOrEqual(5);
+    expect(slips.length).toBe(SLIPS_PER_TEAM);
     expect(slips).toEqual(slips.map((_, i) => `${TEAMS[t].prefix}${i + 1}`));
     expect(steps.at(-1)!.tipo).toBe("finale");
     for (const s of steps) if (s.tipo === "quiz" && s.opzioni) expect(s.opzioni).toContain(s.corretta);
@@ -40,10 +40,10 @@ describe("cifrati", () => {
 
 describe("codici dei foglietti", () => {
   const codes = generateCodes(allSlipIds());
-  it("24 codici diversi da 4 cifre", () => {
+  it("20 codici diversi da 4 cifre", () => {
     const values = Object.values(codes);
-    expect(values).toHaveLength(24);
-    expect(new Set(values).size).toBe(24);
+    expect(values).toHaveLength(20);
+    expect(new Set(values).size).toBe(20);
     values.forEach((c) => expect(c).toMatch(/^\d{4}$/));
   });
   it("riconosce giusto, altra squadra, già usato e tappa successiva", () => {

@@ -59,9 +59,13 @@ function useUnlockFlash(step: number, hasHelp: boolean): { id: number; kind: Fla
     if (!kind) return;
     setFlash({ id: Date.now(), kind });
     navigator.vibrate?.(kind === "step" ? [200, 80, 200, 80, 400] : [100, 60, 100, 60, 100, 60, 300]);
+  }, [step, hasHelp]);
+  // Lo spegnimento dipende solo dal lampo acceso: altri cambi (es. una risposta in ritardo) non lo lasciano a metà.
+  useEffect(() => {
+    if (!flash) return;
     const t = setTimeout(() => setFlash(null), 2600);
     return () => clearTimeout(t);
-  }, [step, hasHelp]);
+  }, [flash]);
   return flash;
 }
 
@@ -205,12 +209,14 @@ function CodeForm({ lockUntil, actions, onDone }: { lockUntil: number; actions: 
       const r = await actions.code(code);
       // Il codice sbagliato lo dice già il conto alla rovescia al posto del pulsante.
       if (r.message !== CODE_MESSAGES.wrong) setMessage({ ok: r.ok, text: r.message });
-      if (r.ok) {
-        setCode("");
-        onDone();
-      }
+      if (r.ok) setCode("");
+      // Anche col codice sbagliato: il conto alla rovescia arriva subito, senza aspettare il tempo reale.
+      onDone();
     } catch (err) {
-      setMessage({ ok: false, text: (err as Error).message });
+      const e = err as Error & { status?: number };
+      // L'attesa la mostra già il conto alla rovescia al posto del pulsante.
+      if (e.status !== 429) setMessage({ ok: false, text: e.message });
+      onDone();
     } finally {
       setBusy(false);
     }

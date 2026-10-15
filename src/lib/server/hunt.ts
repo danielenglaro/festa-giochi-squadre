@@ -66,7 +66,8 @@ export function advanceTeam(tx: Transaction, slug: string, teamId: TeamId, doc: 
   tx.update(huntCol(slug).doc(teamId), patch);
   tx.create(feedCol(slug).doc(), feedDoc(feedText, teamId));
   if (steps[patch.step].tipo === "finale") {
-    tx.create(feedCol(slug).doc(), feedDoc(`${TEAMS[teamId].article} stanno correndo verso il tesoro! 🏃`, teamId));
+    // Un millisecondo dopo: sulla TV deve comparire sopra la notizia della tappa appena superata.
+    tx.create(feedCol(slug).doc(), { ...feedDoc(`${TEAMS[teamId].article} stanno correndo verso il tesoro! 🏃`, teamId), at: Date.now() + 1 });
   }
 }
 

@@ -24,7 +24,7 @@ export const HUNT_RULES: { icona: string; titolo: string; testo: string }[] = [
   {
     icona: "⏳",
     titolo: "Niente tentativi a caso",
-    testo: "Ogni codice o risposta sbagliata blocca la squadra per un po', e l'attesa si allunga a ogni errore.",
+    testo: "Ogni codice o risposta sbagliata blocca tutta la squadra per un po' (fino a un minuto): con i codici, più sbagliate più aspettate.",
   },
   {
     icona: "🙈",

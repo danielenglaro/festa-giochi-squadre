@@ -2,6 +2,7 @@ import { FieldValue, type CollectionReference } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { CHALLENGES } from "@/config/challenges";
+import { missingPlaceholders } from "@/config/hunt";
 import { EVENT_ID } from "@/config/defaultEvent";
 import { TEAM_IDS, TEAMS, allSlipIds } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
@@ -79,8 +80,9 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("showHuntRules"), show: z.boolean() }),
   z.object({ action: z.literal("startHunt") }),
   z.object({ action: z.literal("dartsPassed"), teamId: Team }),
-  z.object({ action: z.literal("sendHelp"), teamId: Team }),
-  z.object({ action: z.literal("forceUnlock"), teamId: Team }),
+  /** `step`: la tappa che la regia sta guardando; se nel frattempo la squadra è andata avanti, non si fa nulla. */
+  z.object({ action: z.literal("sendHelp"), teamId: Team, step: z.number().int().optional() }),
+  z.object({ action: z.literal("forceUnlock"), teamId: Team, step: z.number().int().optional() }),
   z.object({ action: z.literal("setWinner"), teamId: Team.nullable() }),
   z.object({ action: z.literal("resetHunt") }),
 
@@ -339,6 +341,10 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "startHunt": {
       const [event, challenges, codes] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get()]);
       if (!codes.exists) throw new ApiError(409, "Mancano i codici dei foglietti: generali dalla pagina Prepara");
+      const todo = missingPlaceholders();
+      if (todo.length) throw new ApiError(409, `Mancano ancora degli indizi: ${todo.join(", ")}`);
+      // Ripartire cancellerebbe l'avanzamento di tutte le squadre: prima va azzerata la caccia apposta.
+      if (event.huntStartedAt) throw new ApiError(409, "La caccia è già partita. Per ricominciarla da capo usa «Azzera la caccia al tesoro».");
       const st = standings(event, challenges);
       // Le soglie delle freccette dipendono dalla posizione: con una parità non sapremmo chi è davanti.
       if (st.ties.length) throw new ApiError(409, "C'è una parità in classifica: risolvila prima di partire");
@@ -365,6 +371,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "sendHelp":
       await db.runTransaction(async (tx) => {
         const doc = await readHunt(tx, slug, body.teamId);
+        if (body.step !== undefined && body.step !== doc.step) throw new ApiError(409, "Nel frattempo la squadra è andata avanti: nessun aiuto inviato");
         const step = teamSteps(body.teamId)[doc.step];
         if (!step.aiuto) throw new ApiError(409, "Questo step non ha un aiuto");
         if (doc.helpShown.includes(step.n)) throw new ApiError(409, "Aiuto già inviato");
@@ -375,13 +382,14 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "forceUnlock":
       await db.runTransaction(async (tx) => {
         const doc = await readHunt(tx, slug, body.teamId);
+        if (body.step !== undefined && body.step !== doc.step) throw new ApiError(409, "Nel frattempo la squadra è andata avanti da sola");
         if (teamSteps(body.teamId)[doc.step].tipo === "finale") throw new ApiError(409, "Sono già all'ultimo step");
         advanceTeam(tx, slug, body.teamId, doc, `${TEAMS[body.teamId].article} passano alla tappa successiva`);
       });
       return;
 
     case "setWinner": {
-      await ev.update({ winnerTeam: body.teamId, huntEndedAt: body.teamId ? Date.now() : null, ...(body.teamId ? { phase: "finale" } : {}) });
+      await ev.update({ winnerTeam: body.teamId, huntEndedAt: body.teamId ? Date.now() : null, phase: body.teamId ? "finale" : "caccia" });
       if (body.teamId) await addFeed(slug, `🏆 ${TEAMS[body.teamId].article} hanno trovato il tesoro!`, body.teamId);
       return;
     }
@@ -389,7 +397,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "resetHunt":
       await deleteAll(huntCol(slug));
       await deleteAll(feedCol(slug));
-      await ev.update({ huntStartedAt: null, huntEndedAt: null, winnerTeam: null });
+      await ev.update({ huntStartedAt: null, huntEndedAt: null, winnerTeam: null, huntRules: false });
       return;
 
     /* --------------------------- Preparazione --------------------------- */
@@ -434,6 +442,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         huntEndedAt: null,
         winnerTeam: null,
         revealStep: 0,
+        huntRules: false,
         hiddenSlips: event.hiddenSlips ?? [],
       } satisfies Partial<EventDoc>);
       return;

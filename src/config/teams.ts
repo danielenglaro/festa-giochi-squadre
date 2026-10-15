@@ -23,6 +23,6 @@ export const TEAMS: Record<TeamId, Team> = {
 
 export const isTeamId = (x: unknown): x is TeamId => typeof x === "string" && (TEAM_IDS as readonly string[]).includes(x);
 
-/** Foglietti fisici per squadra: R1…R6. */
-export const SLIPS_PER_TEAM = 6;
+/** Foglietti fisici per squadra: R1…R5 (il quiz non ha foglietto). Un test controlla che torni con src/config/hunt.ts. */
+export const SLIPS_PER_TEAM = 5;
 export const allSlipIds = (): string[] => TEAM_IDS.flatMap((t) => Array.from({ length: SLIPS_PER_TEAM }, (_, i) => `${TEAMS[t].prefix}${i + 1}`));

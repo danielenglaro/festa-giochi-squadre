@@ -91,7 +91,13 @@ export function Guests(props: Props) {
                     key={t}
                     title={TEAMS[t].name}
                     aria-pressed={p.teamId === t}
-                    onClick={() => act({ action: "updateGuest", key: p.key, teamId: p.teamId === t ? null : t })}
+                    onClick={() => {
+                      // Dopo l'annuncio delle squadre un tocco sbagliato sposterebbe l'ospite a festa in corso.
+                      if (props.event.teamsRevealed) {
+                        if (p.teamId === t || !confirm(`Spostare ${p.displayName} nei ${TEAMS[t].name}?`)) return;
+                        act({ action: "updateGuest", key: p.key, teamId: t });
+                      } else act({ action: "updateGuest", key: p.key, teamId: p.teamId === t ? null : t });
+                    }}
                     className={`h-7 w-7 rounded-full text-xs font-bold transition ${p.teamId === t ? "scale-110 ring-2 ring-ink" : "opacity-30 hover:opacity-70"}`}
                     style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}
                   >

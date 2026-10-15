@@ -39,10 +39,21 @@ export function OutfitTournament({ status }: { status: OutfitVoteStatus }) {
     }
   };
 
-  if (!view) return error ? <ErrorText>{error}</ErrorText> : <Spinner label="Preparo il tuo torneo…" />;
+  if (!view) {
+    if (!error) return <Spinner label="Preparo il tuo torneo…" />;
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <ErrorText>{error}</ErrorText>
+        <Button variant="ghost" onClick={() => (setError(null), load())}>
+          Riprova
+        </Button>
+      </div>
+    );
+  }
 
   // Finito il torneo non mostriamo la scelta personale: solo il grazie, la classifica è una sorpresa.
-  if (view.champion) {
+  // Con un solo altro outfit non c'è un vero torneo: niente "grazie del voto" a chi non ha votato.
+  if (view.champion && !view.empty) {
     return (
       <Notice emoji="💌" title="Grazie del voto!">
         La classifica del miglior outfit si scopre alla premiazione, a fine serata 👑

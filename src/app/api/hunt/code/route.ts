@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
-import { CODE_MESSAGES, checkCode } from "@/lib/codes";
+import { CODE_MESSAGES, checkCode, normalizeCode } from "@/lib/codes";
 import { codeLockMs, foundSlips, requirement } from "@/lib/hunt";
 import { ApiError, handle } from "@/lib/server/http";
 import { requireTeam } from "@/lib/server/data";
@@ -31,6 +31,13 @@ export async function POST(req: NextRequest) {
       }
       const step = steps[doc.step];
       const check = checkCode(code, team.prefix, step.foglietto, foundSlips(steps, doc), codes);
+
+      // Due compagni scrivono lo stesso codice insieme: per il secondo è "già usato", ma è un successo.
+      const last = doc.completed.at(-1);
+      const justDone = last && now - last.at < 15_000 ? steps[last.n].foglietto : null;
+      if (check === "used" && justDone && codes[justDone] === normalizeCode(code)) {
+        return { ok: true, message: "Foglietto giusto! Ecco il prossimo indizio 🎉" };
+      }
 
       if (check === "ok") {
         if (requirement(step, doc) === "quiz") return { ok: false, message: "Prima rispondete alla domanda del quiz!" };

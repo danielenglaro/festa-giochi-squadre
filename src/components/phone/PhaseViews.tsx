@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { CHALLENGES } from "@/config/challenges";
 import { TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
@@ -7,7 +8,7 @@ import { photoUrlFor } from "@/lib/client/photos";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch } from "@/lib/format";
 import { teamMembers } from "@/lib/participants";
-import { MAX_CHALLENGE_POINTS, standings } from "@/lib/ranking";
+import { MAX_CHALLENGE_POINTS, TIE_SUSPENSE_MS, standings, tiedOnPoints } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { Avatar, TeamBars } from "../party";
 import { Card, Notice } from "../ui";
@@ -84,6 +85,24 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
 export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc; challenges: ChallengeState[]; teamId: TeamId | null }) {
   const st = standings(event, challenges);
   const pos = teamId ? st.order.indexOf(teamId) : -1;
+  // Pari punti: la TV svela la classifica con un po' di suspense, il telefono non deve rovinare la sorpresa.
+  const suspense = !!teamId && tiedOnPoints(st, teamId);
+  const [waiting, setWaiting] = useState(suspense);
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => setWaiting(false), TIE_SUSPENSE_MS);
+    return () => clearTimeout(id);
+  }, [waiting]);
+  const unresolved = !!teamId && st.ties.some((g) => g.includes(teamId));
+
+  if (teamId && (waiting || unresolved)) {
+    return (
+      <Notice emoji="🥁" title={unresolved ? "Pari merito!" : "Pari punti!"}>
+        {unresolved ? "Siete pari con un'altra squadra: decide lo spareggio. Guardate la TV!" : "Decide il tempo totale… guardate la TV! 📺"}
+      </Notice>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {teamId && (
@@ -94,7 +113,7 @@ export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc;
             con {fmtPoints(st.points[teamId])} · {fmtStopwatch(st.total[teamId])} in tutto
           </p>
           <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos)}</p>
-          <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non arriva alla soglia, ritirate un giro.</p>
+          <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non supera la soglia, ritirate un giro.</p>
         </Card>
       )}
       <Card>

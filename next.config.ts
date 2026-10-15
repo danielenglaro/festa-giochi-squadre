@@ -6,9 +6,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["10.*.*.*", "192.168.*.*", "172.*.*.*", "*.local"],
   // Foto e audio della caccia in assets/ (privati, non in public/): vanno inclusi nelle funzioni che li leggono.
   outputFileTracingIncludes: {
-    "/api/events/\\[slug\\]/hunt/me": ["./assets/**/*"],
-    "/api/events/\\[slug\\]/hunt/media/\\[id\\]": ["./assets/**/*"],
-    "/api/events/\\[slug\\]/admin/info": ["./assets/**/*"],
+    "/api/hunt/me": ["./assets/**/*"],
+    "/api/hunt/media/\\[id\\]": ["./assets/**/*"],
+    "/api/admin/info": ["./assets/**/*"],
   },
 };
 

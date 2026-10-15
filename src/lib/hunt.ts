@@ -40,7 +40,9 @@ export const normalizeAnswer = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[^a-z0-9]/g, "");
+    .replace(/,/g, ".")
+    .replace(/[^a-z0-9.]/g, "")
+    .replace(/^\.+|\.+$/g, "");
 
 const numbersIn = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
 
@@ -48,7 +50,8 @@ const numbersIn = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => 
 export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: string): boolean {
   if (step.opzioni) return answer === step.corretta;
   const accepted = [step.corretta, ...(step.accetta ?? [])];
-  if (accepted.some((a) => normalizeAnswer(a) === normalizeAnswer(answer))) return true;
+  const core = (s: string) => normalizeAnswer(s.toLowerCase().replace(/\b(il|l'|lo|al|dopo|in|giorn[oi]|centesim[oi]|cent|di|euro)\b|€/g, " "));
+  if (accepted.some((a) => normalizeAnswer(a) === normalizeAnswer(answer) || core(a) === core(answer))) return true;
   const nums = numbersIn(answer);
   return nums.length === 1 && accepted.some((a) => /^\d+(?:[.,]\d+)?$/.test(a.trim()) && numbersIn(a)[0] === nums[0]);
 }
@@ -136,10 +139,14 @@ export function huntMe(teamId: TeamId, steps: HuntStep[], doc: HuntDoc, now: num
   };
 }
 
-/** Passa allo step successivo. */
-export function advance(doc: HuntDoc, steps: HuntStep[], now: number): Pick<HuntDoc, "step" | "stepStartedAt" | "completed"> {
+/** Passa allo step successivo: si riparte senza attese per i codici sbagliati della tappa prima. */
+export function advance(
+  doc: HuntDoc,
+  steps: HuntStep[],
+  now: number,
+): Pick<HuntDoc, "step" | "stepStartedAt" | "completed" | "wrongStreak" | "codeLockUntil"> {
   if (doc.step >= steps.length - 1) throw new Error("Già all'ultimo step");
-  return { step: doc.step + 1, stepStartedAt: now, completed: [...doc.completed, { n: doc.step, at: now }] };
+  return { step: doc.step + 1, stepStartedAt: now, completed: [...doc.completed, { n: doc.step, at: now }], wrongStreak: 0, codeLockUntil: 0 };
 }
 
 export function newHuntDoc(o: { startAt: number; darts: number }): HuntDoc {

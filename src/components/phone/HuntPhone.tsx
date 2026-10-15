@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TEAMS, type TeamId } from "@/config/teams";
 import { getJson, postJson } from "@/lib/client/api";
 import { useNow } from "@/lib/client/useNow";
@@ -9,7 +9,7 @@ import type { HuntMe } from "@/lib/huntTypes";
 import type { HuntState } from "@/lib/types";
 import { celebrate } from "../celebrate";
 import { HuntScreen, type HuntActions } from "../hunt/HuntScreen";
-import { ErrorText, Notice, Spinner } from "../ui";
+import { Button, ErrorText, Notice, Spinner } from "../ui";
 
 /** La caccia vista dal telefono di una squadra. */
 export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: HuntState | undefined; winner: TeamId | null }) {
@@ -17,11 +17,21 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
   const [error, setError] = useState<string | null>(null);
   const now = useNow(!!me?.waiting, 500);
 
+  // Più richieste in volo (cambi ravvicinati): vale solo l'ultima partita, non l'ultima arrivata.
+  const latest = useRef(0);
   const load = useCallback(() => {
+    const id = ++latest.current;
     getJson<HuntMe>(`/api/hunt/me`)
-      .then((m) => (setMe(m), setError(null)))
-      .catch((e) => setError((e as Error).message));
+      .then((m) => id === latest.current && (setMe(m), setError(null)))
+      .catch((e) => id === latest.current && setError((e as Error).message));
   }, []);
+
+  // Tornando sul telefono (schermo riacceso) si riallinea, anche se nel frattempo la rete è caduta.
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [load]);
 
   // Ricarica gli indizi ogni volta che cambia l'avanzamento pubblico della squadra.
   const version = state
@@ -42,7 +52,17 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
   }, [me?.next, teamId]);
 
   if (!state) return <Notice emoji="🗺️" title="La caccia sta per cominciare">Tenete il telefono a portata di mano!</Notice>;
-  if (!me) return error ? <ErrorText>{error}</ErrorText> : <Spinner label="Carico l'indizio…" />;
+  if (!me) {
+    if (!error) return <Spinner label="Carico l'indizio…" />;
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <ErrorText>{error}</ErrorText>
+        <Button variant="ghost" onClick={load}>
+          Riprova
+        </Button>
+      </div>
+    );
+  }
 
   if (me.waiting) {
     return (
@@ -58,7 +78,12 @@ export function HuntPhone({ teamId, state, winner }: { teamId: TeamId; state: Hu
     return <Notice emoji="🏁" title={`${TEAMS[winner].article} hanno trovato il tesoro!`}>La caccia è finita. Guardate lo schermo!</Notice>;
   }
 
-  return <HuntScreen me={me} actions={LIVE_ACTIONS} onChanged={load} />;
+  return (
+    <>
+      {error && <ErrorText>{error}</ErrorText>}
+      <HuntScreen key={me.teamId} me={me} actions={LIVE_ACTIONS} onChanged={load} />
+    </>
+  );
 }
 
 /** Le azioni vere: scrivono sull'avanzamento della squadra. */

@@ -2,7 +2,7 @@ import "server-only";
 import type { TeamId } from "./teams";
 import type { HuntStep, Zone } from "../lib/huntTypes";
 
-// Contenuti della caccia al tesoro (da caccia_al_tesoro_spec.md). SOLO LATO SERVER: questo file non deve mai
+// Contenuti della caccia al tesoro. SOLO LATO SERVER: questo file non deve mai
 // finire nel JavaScript dei telefoni, altrimenti gli indizi si leggerebbero dal codice della pagina.
 
 /* ------------------------------------------------------------------ */
@@ -150,13 +150,14 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Domanda aperta di logica: la risposta di pancia (24) è sbagliata.
       domanda: "In uno stagno le ninfee raddoppiano ogni giorno. In 48 giorni coprono tutto lo stagno. In quanti giorni ne coprono metà?",
       corretta: "47",
-      accetta: ["quarantasette"],
+      accetta: ["quarantasette", "quarantasettesimo"],
       aiuto: "Pensate al giorno prima di quello in cui lo stagno è pieno.",
     },
     { n: 7, ...FINALE },
   ],
 
-  // Stesso ordine dei Rossi, cambia solo dove cadono le freccette (1, 3, 5, 7: due tappe tra una squadra e l'altra).
+  // Stesse modalità dei Rossi nello stesso ordine (indovinello, foto, vocale, tastierino, hide and seek, quiz, finale);
+  // cambia solo dove cadono le freccette: tappe 1, 3, 5, 7, due tappe tra una squadra e l'altra.
   // Blu: 🎯 alla 5.
   blu: [
     // Citazioni di un film: il foglietto è dentro la custodia di quel DVD.
@@ -241,7 +242,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       domanda:
         "Una lumaca è in fondo a un pozzo profondo 10 metri. Di giorno sale di 3 metri, di notte scivola giù di 2. In quanti giorni esce dal pozzo?",
       corretta: "8",
-      accetta: ["otto"],
+      accetta: ["otto", "ottavo"],
       aiuto: "Attenzione all'ultimo giorno: se arriva in cima, scivola ancora?",
     },
     { n: 6, ...DARTS },

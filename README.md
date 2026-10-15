@@ -41,7 +41,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 7. **Caccia**
    - “Avvia la caccia”. Ogni squadra vede il suo indizio.
    - Trovato il foglietto, scrive il codice e lo step successivo si sblocca da solo. Un codice di un'altra squadra o di una tappa successiva viene riconosciuto.
-   - Le freccette le sblocchi tu (“🎯 Freccette superate”): ognuno tira una freccetta, se la somma non arriva alla soglia la squadra ritira un giro.
+   - Le freccette le sblocchi tu (“🎯 Freccette superate”): ognuno tira una freccetta, se la somma non supera la soglia la squadra ritira un giro.
    - Nel quiz la risposta si scrive (o si sceglie tra le opzioni): se è sbagliata tutta la squadra aspetta 60 secondi prima di riprovare.
    - Dopo un codice sbagliato la squadra aspetta 10 secondi, poi 20, 30… fino a 60, finché non indovina un codice. I codici di altre squadre o già usati non fanno aspettare.
    - In regia vedi per ogni squadra la tappa, da quanto è ferma sulla tappa (la scheda passa piano dal verde al rosso in 15 minuti, e segna quante tappe è dietro alla prima), i tentativi, la soglia delle freccette, e puoi inviare un aiuto. In “Emergenza” puoi sbloccare a mano se un foglietto si perde.
@@ -54,7 +54,9 @@ La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare all
 
 Foto e audio della caccia vanno in [assets/](assets/README.md) (non in `public/`). Indizi, nascondigli e quiz sono in [src/config/hunt.ts](src/config/hunt.ts) (solo lato server: non arrivano mai nel codice dei telefoni).
 
-In cima al file ci sono da compilare i soggetti dei quadri A, B e C. Finché restano tra graffe, la pagina *Prepara* lo segnala.
+Ogni squadra ha 8 tappe con le stesse modalità (indovinello, foto zoom, vocale al contrario, messaggio dal tastierino del vecchio cellulare, parola nascosta "Hide and seek", quiz di logica a risposta aperta, rebus finale comune) più le freccette, che cadono alle tappe 1, 3, 5 e 7 a seconda della squadra. I foglietti sono 5 per squadra: il quiz non ne ha, la risposta giusta sblocca subito la tappa dopo.
+
+Le tappe ancora da scrivere sono segnate "⏳ DA DECIDERE": anteprima e pagina *Prepara* le elencano, e la caccia non parte finché ne resta una.
 
 Le stanze (`zona`) servono alla guida per nascondere i foglietti: correggile se la casa è diversa.
 

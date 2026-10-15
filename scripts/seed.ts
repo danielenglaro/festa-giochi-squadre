@@ -37,7 +37,12 @@ async function main() {
   await ev.set(
     existing.exists && !flags.has("--reset")
       ? { ...defaultEvent(title ?? existing.data()!.title), ...existing.data(), ...(title ? { title } : {}), ...(edition ? { edition } : {}) }
-      : { ...defaultEvent(title ?? "Ho sbagliato evento"), ...(edition ? { edition } : {}) },
+      : {
+          ...defaultEvent(title ?? existing.data()?.title ?? "Ho sbagliato evento"),
+          // La preparazione resta anche con --reset: foglietti già nascosti ed edizione.
+          hiddenSlips: existing.data()?.hiddenSlips ?? [],
+          ...(edition ?? existing.data()?.edition ? { edition: edition ?? existing.data()?.edition } : {}),
+        },
   );
 
   const codes = ev.collection("private").doc("codes");

@@ -2,7 +2,7 @@
 
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
-import { useNow } from "@/lib/client/useNow";
+import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtDuration, fmtPoints } from "@/lib/format";
 import { heatColor, requirement, stuckHeat } from "@/lib/hunt";
 import { HUNT_TOTAL_STEPS, type HuntStep } from "@/lib/huntTypes";
@@ -31,11 +31,17 @@ export function AdvantageControl({ event, challenges, act, busy }: { event: Even
           {st.order.map((t, i) => (
             <li key={t} className="flex items-center gap-2">
               <TeamChip teamId={t} className="w-24 justify-center" />
-              {i + 1}° · soglia <b>{dartsFor(i)}</b>
+              {st.ties.some((g) => g.includes(t)) ? (
+                <span className="text-yellow">pari merito · soglia dopo lo spareggio</span>
+              ) : (
+                <>
+                  {i + 1}° · soglia <b>{dartsFor(i)}</b>
+                </>
+              )}
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted">Ognuno tira una freccetta; se la somma non arriva alla soglia, la squadra ritira un giro.</p>
+        <p className="mt-2 text-xs text-muted">Ognuno tira una freccetta; se la somma non supera la soglia, la squadra ritira un giro.</p>
       </div>
 
       <Button variant="ghost" disabled={busy} onClick={() => act({ action: "showHuntRules", show: !event.huntRules })}>
@@ -58,7 +64,7 @@ export function HuntControl({
   act,
   busy,
 }: { event: EventDoc; hunt: HuntState[]; feed: FeedItem[]; steps: Record<TeamId, HuntStep[]> | null } & Actions) {
-  const now = useNow(true, 1000);
+  const now = useServerNow(true, 1000);
   if (!hunt.length) return <p className="text-muted">La caccia non è ancora partita.</p>;
   const leader = Math.max(...hunt.map((h) => h.step));
   return (
@@ -129,7 +135,7 @@ export function HuntControl({
                   </Button>
                 )}
                 {s?.aiuto && !h.helpShown.includes(h.step) && (
-                  <Button variant="ghost" className="text-sm" disabled={busy} onClick={() => act({ action: "sendHelp", teamId: t })} title={s.aiuto}>
+                  <Button variant="ghost" className="text-sm" disabled={busy} onClick={() => act({ action: "sendHelp", teamId: t, step: h.step })} title={s.aiuto}>
                     💡 Invia aiuto
                   </Button>
                 )}
@@ -139,7 +145,7 @@ export function HuntControl({
                   <summary className="cursor-pointer">Emergenza</summary>
                   <button
                     className="mt-1 underline"
-                    onClick={() => confirm(`Far passare ${TEAMS[t].article} alla tappa successiva senza codice?`) && act({ action: "forceUnlock", teamId: t })}
+                    onClick={() => confirm(`Far passare ${TEAMS[t].article} alla tappa successiva senza codice?`) && act({ action: "forceUnlock", teamId: t, step: h.step })}
                   >
                     Foglietto perso: sblocca a mano la tappa successiva
                   </button>

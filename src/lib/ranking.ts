@@ -101,10 +101,16 @@ export function standings(event: Pick<EventDoc, "adjustMs" | "standingsTiebreak"
   }
   for (const t of TEAM_IDS) total[t] = Math.max(0, total[t] + (event.adjustMs?.[t] ?? 0));
   const key = zeroTeams();
-  for (const t of TEAM_IDS) key[t] = -points[t] * 1e15 - played[t] * 1e12 + total[t];
+  // Punti (max 20) prima, poi sfide giocate, poi tempo (ms): numeri che restano interi esatti.
+  for (const t of TEAM_IDS) key[t] = -points[t] * 1e11 - played[t] * 1e9 + Math.min(total[t], 1e9 - 1);
   const notStarted = TEAM_IDS.filter((t) => played[t] === 0);
   return { ...rankTeams(key, "asc", event.standingsTiebreak), points, total, played, byChallenge, notStarted };
 }
+
+/** Squadre a pari punti con un'altra: sulla TV si scoprono con un po' di suspense. */
+export const tiedOnPoints = (st: Pick<Standings, "points">, t: TeamId) => TEAM_IDS.some((o) => o !== t && st.points[o] === st.points[t]);
+/** Quanto dura la suspense dello spareggio sulla TV (i telefoni aspettano lo stesso tempo). */
+export const TIE_SUSPENSE_MS = 3 * 600 + 4000;
 
 /** Hanno giocato tutte le squadre? */
 export function challengeComplete(doc: Pick<ChallengeDoc, "times"> | undefined): boolean {

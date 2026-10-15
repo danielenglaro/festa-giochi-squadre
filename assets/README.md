@@ -22,4 +22,5 @@ Se hai solo gli originali, `scripts/reverse-audio.sh` crea i file al contrario (
 | Blu | `foto/blu_cucu.jpg` | statuina col cappello del cucù |
 | Verdi | `foto/verdi_pendolo.jpg` | scritta «Walt» del pendolo |
 | Gialli | `foto/gialli_tegola.jpg` | fiori e muschio della tegola decorata |
+
 In alternativa si scattano dal telefono nella pagina *Prepara la caccia* (che ha la precedenza sui file).
