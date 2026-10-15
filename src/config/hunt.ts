@@ -177,7 +177,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       ...tbdVocale("B3", "audio/blu", { nascondiglio: "Lampadario (foglietto appeso, raggiungibile senza sedie)", zona: "Sala" }),
       testo_registrazione: "Sto sempre appeso a testa in giù, la sera divento il centro della stanza.",
     },
-    { n: 3, ...tbdTastierino("B4", { nascondiglio: "Sotto il lavandino del bagno", zona: "Bagno" }) },
+    { n: 3, ...tbdTastierino("B4", { nascondiglio: "Sotto il lavandino del bagno", zona: "Bagno" }), testo_chiaro: "SOTTO LE MANI PULITE" },
     { n: 4, ...DARTS },
     {
       n: 5,
