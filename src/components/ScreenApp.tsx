@@ -391,15 +391,19 @@ function HuntLive({ ctx }: { ctx: Ctx }) {
 function Feed({ ctx }: { ctx: Ctx }) {
   return (
     <ul className="flex flex-col gap-3">
-      {ctx.data.feed.slice(0, 7).map((f, i) => (
-        <li
-          key={f.id}
-          className={`rounded-2xl px-5 py-3 animate-slide-up ${i === 0 ? "text-3xl font-bold" : "text-xl text-muted"}`}
-          style={{ background: f.teamId ? `${TEAMS[f.teamId].color}${i === 0 ? "55" : "26"}` : "rgb(255 255 255 / 0.05)" }}
-        >
-          {f.text}
-        </li>
-      ))}
+      {/* Solo le notizie della caccia: quelle delle sfide di prima qui non c'entrano. */}
+      {ctx.data.feed
+        .filter((f) => f.at >= (ctx.event.huntStartedAt ?? 0))
+        .slice(0, 7)
+        .map((f, i) => (
+          <li
+            key={f.id}
+            className={`rounded-2xl px-5 py-3 animate-slide-up ${i === 0 ? "text-3xl font-bold" : "text-xl text-muted"}`}
+            style={{ background: f.teamId ? `${TEAMS[f.teamId].color}${i === 0 ? "55" : "26"}` : "rgb(255 255 255 / 0.05)" }}
+          >
+            {f.text}
+          </li>
+        ))}
     </ul>
   );
 }

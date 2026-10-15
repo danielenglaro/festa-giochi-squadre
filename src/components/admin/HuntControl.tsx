@@ -173,11 +173,14 @@ export function HuntControl({
         })}
       </div>
       <ul className="flex flex-col gap-1 text-sm">
-        {feed.slice(0, 6).map((f) => (
-          <li key={f.id} className="text-muted">
-            {new Date(f.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })} · {f.text}
-          </li>
-        ))}
+        {feed
+          .filter((f) => f.at >= (event.huntStartedAt ?? 0))
+          .slice(0, 6)
+          .map((f) => (
+            <li key={f.id} className="text-muted">
+              {new Date(f.at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })} · {f.text}
+            </li>
+          ))}
       </ul>
     </div>
   );
