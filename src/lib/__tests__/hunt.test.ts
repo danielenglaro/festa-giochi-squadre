@@ -109,14 +109,13 @@ describe("avanzamento", () => {
     for (const a of ["0,05", "0.05 €", "€0,05", "5 centesimi", "5 cent", "5 centesimi di euro", "cinque centesimi di euro", "5"]) expect(quizAnswerOk(palla, a), a).toBe(true);
     for (const a of ["5 euro", "5€", "€ 5", "0,5", "50 centesimi", "10 centesimi", "0,10"]) expect(quizAnswerOk(palla, a), a).toBe(false);
   });
-  it("pendolo dei Verdi: niente foglietto, vale solo il doppio del numero di serie", () => {
+  it("pendolo dei Verdi: niente foglietto, vale il numero di serie scritto due volte", () => {
     const pendolo = HUNT.verdi.find((s) => s.codice)!;
     expect(pendolo.foglietto).toBeNull();
     const codes = { V1: "1111", V2: "2222" };
-    expect(checkStepCode("124", pendolo, "V", 1, codes)).toBe("ok");
-    expect(checkStepCode(" 1 2 4 ", pendolo, "V", 1, codes)).toBe("ok");
-    expect(checkStepCode("12", pendolo, "V", 1, codes)).toBe("wrong");
-    expect(checkStepCode("62", pendolo, "V", 1, codes)).toBe("wrong");
+    expect(checkStepCode("6262", pendolo, "V", 1, codes)).toBe("ok");
+    expect(checkStepCode(" 62 62 ", pendolo, "V", 1, codes)).toBe("ok");
+    for (const wrong of ["66", "124", "62", "12"]) expect(checkStepCode(wrong, pendolo, "V", 1, codes)).toBe("wrong");
     expect(checkStepCode("2222", pendolo, "V", 1, codes)).toBe("later");
   });
   it("codici sbagliati: attesa di 10 s in più ogni volta, al massimo 60", () => {

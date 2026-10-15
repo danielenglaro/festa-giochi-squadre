@@ -225,12 +225,12 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     {
       n: 1,
       tipo: "foto_zoom",
-      nascondiglio: "Pendolo (niente foglietto: il numero di serie 62 sotto le ore, raddoppiato)",
+      nascondiglio: "Pendolo (niente foglietto: il numero di serie 62 sotto le ore, scritto due volte)",
       zona: "Sala",
       foglietto: null,
-      // Tranello: il numero più in basso sembra il 6 delle ore (→ 12, sbagliato); è il 62 nascosto sotto.
-      codice: "124",
-      didascalia: "Riconoscete questo dettaglio? Questa volta niente foglietto: trovate il numero più in basso e raddoppiatelo.",
+      // Tranello: il numero più in basso sembra il 6 delle ore (→ 66, sbagliato); è il 62 nascosto sotto → 6262.
+      codice: "6262",
+      didascalia: "Il numero più basso scritto due volte.",
       cosaFotografare: "La scritta «Walt» sul quadrante del pendolo",
       immagine: "foto/verdi_pendolo",
       aiuto: "Fa tic-tac… ma non è il cucù.",
