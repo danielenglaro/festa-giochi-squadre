@@ -52,26 +52,19 @@ export function isAdminRequest(req: NextRequest): boolean {
 
 /* ------------------------------ Ospiti ------------------------------ */
 
-/**
- * Il cookie vale per QUELL'ospite: oltre alla chiave (dal nome) porta il momento in cui è stato creato.
- * Se il festeggiato cancella e ricrea un ospite con lo stesso nome, il vecchio cookie non vale più.
- */
-export const guestCookie = (slug: string, key: string, createdAt: number) =>
-  cookie(GUEST_COOKIE, `${slug}:${key}:${createdAt}.${sign(`guest:${slug}:${key}:${createdAt}`)}`);
+export const guestCookie = (slug: string, key: string) => cookie(GUEST_COOKIE, `${slug}:${key}.${sign(`guest:${slug}:${key}`)}`);
 
-/** Ospite autenticato dal cookie (chiave e creazione da confrontare con la lista), o null. */
-export function guestFrom(req: NextRequest, slug: string): { key: string; createdAt: number } | null {
+/** Chiave dell'ospite autenticato dal cookie, o null. */
+export function guestKeyFrom(req: NextRequest, slug: string): string | null {
   const value = req.cookies.get(GUEST_COOKIE)?.value;
   if (!value) return null;
   const dot = value.lastIndexOf(".");
   const [s, key, created] = value.slice(0, dot).split(":");
-  if (s !== slug || !key || !created) return null;
-  if (!safeEqual(value.slice(dot + 1), sign(`guest:${slug}:${key}:${created}`))) return null;
-  return { key, createdAt: Number(created) };
+  if (s !== slug || !key) return null;
+  const sig = value.slice(dot + 1);
+  // Vale anche il formato con la data di creazione, usato per poco tempo: nessun telefono deve restare fuori.
+  return safeEqual(sig, sign(`guest:${slug}:${key}`)) || (!!created && safeEqual(sig, sign(`guest:${slug}:${key}:${created}`))) ? key : null;
 }
-
-/** Chiave dell'ospite autenticato dal cookie, o null. */
-export const guestKeyFrom = (req: NextRequest, slug: string): string | null => guestFrom(req, slug)?.key ?? null;
 
 /* -------------------------------- TV -------------------------------- */
 

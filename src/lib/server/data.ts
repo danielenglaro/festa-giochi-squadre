@@ -1,6 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import type { NextRequest } from "next/server";
-import { guestFrom } from "../identity";
+import { guestKeyFrom } from "../identity";
 import type { ChallengeDoc, ChallengeState, EventDoc, FeedDoc, HuntDoc, Participant, ParticipantDoc, TeamId } from "../types";
 import { ApiError } from "./http";
 import { challengesCol, eventRef, feedCol, huntCol, participantsCol } from "./paths";
@@ -35,19 +35,15 @@ export const EXPECTED_GUEST_HEADER = "x-guest-key";
  * crede ancora di essere il primo. In quel caso rifiutiamo, così non si salva nulla sulla persona sbagliata.
  */
 export async function requireGuest(req: NextRequest, slug: string): Promise<Participant> {
-  const guest = guestFrom(req, slug);
-  if (!guest) throw new ApiError(401, "Entra con la tua password");
-  const { key } = guest;
+  const key = guestKeyFrom(req, slug);
+  if (!key) throw new ApiError(401, "Entra con la tua password");
   const expected = req.headers.get(EXPECTED_GUEST_HEADER);
   if (expected && expected !== key) {
     throw new ApiError(409, "Su questo telefono è entrato un altro ospite: ricarico la pagina", "wrong-guest");
   }
   const snap = await participantsCol(slug).doc(key).get();
   if (!snap.exists) throw new ApiError(401, "Non sei più nella lista: chiedi al festeggiato");
-  const data = snap.data() as ParticipantDoc;
-  // Ospite cancellato e ricreato con lo stesso nome: il vecchio cookie era di un altro, si rientra con la password.
-  if (data.createdAt !== guest.createdAt) throw new ApiError(401, "Entra con la tua password");
-  return { key, ...data };
+  return { key, ...(snap.data() as ParticipantDoc) };
 }
 
 export async function requireTeam(req: NextRequest, slug: string): Promise<{ me: Participant; teamId: TeamId }> {

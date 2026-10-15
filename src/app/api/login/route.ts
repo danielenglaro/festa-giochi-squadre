@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     const p = pSnap.data() as ParticipantDoc;
     if (!p.loggedInAt) await pSnap.ref.update({ loggedInAt: Date.now() });
     const res = NextResponse.json<LoginResponse>({ role: "guest", key, displayName: p.displayName });
-    res.cookies.set(guestCookie(slug, key, p.createdAt));
+    res.cookies.set(guestCookie(slug, key));
     return res;
   });
 }

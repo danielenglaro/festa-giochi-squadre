@@ -19,7 +19,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error("Connessione assente, riprova tra un attimo");
   }
   const data = await res.json().catch(() => ({}));
-  if (data.code === "wrong-guest") window.dispatchEvent(new Event(IDENTITY_CHANGED));
+  // "Non sei entrato" a metà serata: il telefono ricontrolla chi è (e torna all'ingresso) invece di restare su un errore.
+  const lostLogin = res.status === 401 && !url.startsWith("/api/me") && !url.startsWith("/api/login") && !url.startsWith("/api/admin");
+  if (data.code === "wrong-guest" || lostLogin) window.dispatchEvent(new Event(IDENTITY_CHANGED));
   if (!res.ok) throw Object.assign(new Error(data.error ?? "Qualcosa è andato storto"), { status: res.status });
   return data as T;
 }
