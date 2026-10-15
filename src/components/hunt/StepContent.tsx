@@ -36,7 +36,7 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
       );
 
     case "rebus":
-      return <p className={`text-center font-extrabold leading-tight ${compact ? "text-3xl" : "text-6xl"}`}>{step.rebus}</p>;
+      return <p className={`whitespace-pre text-center font-extrabold leading-tight ${rebusSize(step.rebus, compact)}`}>{step.rebus}</p>;
 
     case "sfida_frecciette":
       return (
@@ -79,11 +79,18 @@ export function StepContent({ step, compact = false }: { step: StepView; compact
     case "finale":
       return (
         <div className="flex flex-col gap-3">
-          {step.rebus && <p className={`whitespace-pre-line text-center font-extrabold leading-tight ${compact ? "text-3xl" : "text-6xl"}`}>{step.rebus}</p>}
+          {step.rebus && <p className={`whitespace-pre text-center font-extrabold leading-tight ${rebusSize(step.rebus, compact)}`}>{step.rebus}</p>}
           {step.testo && <p className={`whitespace-pre-line text-center text-muted ${compact ? "text-sm" : "text-base"}`}>{step.testo}</p>}
         </div>
       );
   }
+}
+
+/** Il rebus non va mai a capo da solo: se una riga è lunga, si rimpicciolisce per stare nel telefono. */
+function rebusSize(rebus: string, compact: boolean): string {
+  const longest = Math.max(...rebus.split("\n").map((line) => [...line].length));
+  if (compact) return longest > 9 ? "text-2xl" : "text-3xl";
+  return longest > 9 ? "text-4xl" : "text-6xl";
 }
 
 /** Le righe della classifica come semplice testo, senza nessun indizio grafico. */
