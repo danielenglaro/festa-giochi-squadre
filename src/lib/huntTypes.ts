@@ -28,6 +28,8 @@ interface StepBase {
   foglietto: string | null;
   /** Aiuto mostrato quando il regista lo invia ("💡 Invia aiuto"). */
   aiuto?: string;
+  /** Codice fisso senza foglietto: un numero da trovare sul posto (es. il pendolo dei Verdi). */
+  codice?: string;
   /** Titolo sul telefono al posto di quello del tipo (es. "🧩 Hide and seek" invece di "🧩 Indovinello"). */
   titolo?: string;
 }
@@ -86,6 +88,8 @@ export type StepView = {
   /** Step superato: si mostra nello storico. */
   done: boolean;
   titolo?: string;
+  /** Si va avanti scrivendo un numero trovato sul posto, non il codice di un foglietto. */
+  fixedCode?: boolean;
 } & (
   | { kind: "indovinello"; testo: string }
   | { kind: "classifica"; righe: ScoreRow[] }

@@ -215,23 +215,25 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     {
       n: 1,
       tipo: "foto_zoom",
-      nascondiglio: "Pendolo",
+      nascondiglio: "Pendolo (niente foglietto: il numero di serie 62 sotto le ore, raddoppiato)",
       zona: "Sala",
-      foglietto: "V2",
-      didascalia: FOTO_DIDASCALIA,
+      foglietto: null,
+      // Tranello: il numero più in basso sembra il 6 delle ore (→ 12, sbagliato); è il 62 nascosto sotto.
+      codice: "124",
+      didascalia: "Riconoscete questo dettaglio? Questa volta niente foglietto: trovate il numero più in basso e raddoppiatelo.",
       cosaFotografare: "La scritta «Walt» sul quadrante del pendolo",
       immagine: "foto/verdi_pendolo",
       aiuto: "Fa tic-tac… ma non è il cucù.",
     },
     {
       n: 2,
-      ...tbdVocale("V3", "audio/verdi", { nascondiglio: "Sotto il biliardino", zona: "Sala giochi" }),
+      ...tbdVocale("V2", "audio/verdi", { nascondiglio: "Sotto il biliardino", zona: "Sala giochi" }),
       testo_registrazione: "Le mie squadre non corrono mai, eppure ogni partita finisce col fiatone.",
     },
-    { n: 3, ...tbdTastierino("V4", { nascondiglio: "Tasca di una giacca nell'armadio (camera)", zona: "Camera" }), testo_chiaro: "IN TASCA A CHI DORME APPESO" },
+    { n: 3, ...tbdTastierino("V3", { nascondiglio: "Tasca di una giacca nell'armadio (camera)", zona: "Camera" }), testo_chiaro: "IN TASCA A CHI DORME APPESO" },
     {
       n: 4,
-      ...tbdHide("V5", { nascondiglio: "Frigorifero (foglietto in bustina di plastica)", zona: "Cucina" }),
+      ...tbdHide("V4", { nascondiglio: "Frigorifero (foglietto in bustina di plastica)", zona: "Cucina" }),
       // Parola nascosta a cavallo di due parole: offRI GOmme → FRIGO.
       testo: "Se offri gomme a tutti, diventi il re della festa.",
     },

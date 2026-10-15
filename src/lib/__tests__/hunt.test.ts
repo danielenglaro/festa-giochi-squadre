@@ -3,7 +3,7 @@ import { HUNT } from "../../config/hunt";
 import { SLIPS_PER_TEAM, TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
 import { DARTS_BY_POSITION, dartsFor } from "../advantage";
 import { checkCode, generateCodes } from "../codes";
-import { advance, cipherText, codeLockMs, stuckHeat, foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement } from "../hunt";
+import { advance, checkStepCode, cipherText, codeLockMs, stuckHeat, foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement } from "../hunt";
 import { HUNT_TOTAL_STEPS } from "../huntTypes";
 import { generatePassword, normalizePassword } from "../passwords";
 
@@ -15,7 +15,8 @@ describe("contenuti della caccia", () => {
     expect(steps).toHaveLength(HUNT_TOTAL_STEPS);
     steps.forEach((s, i) => expect(s.n).toBe(i));
     const slips = steps.filter((s) => s.foglietto).map((s) => s.foglietto);
-    expect(slips.length).toBe(SLIPS_PER_TEAM);
+    expect(slips.length).toBeLessThanOrEqual(SLIPS_PER_TEAM);
+    expect(slips.length).toBeGreaterThanOrEqual(4);
     expect(slips).toEqual(slips.map((_, i) => `${TEAMS[t].prefix}${i + 1}`));
     expect(steps.at(-1)!.tipo).toBe("finale");
     for (const s of steps) if (s.tipo === "quiz" && s.opzioni) expect(s.opzioni).toContain(s.corretta);
@@ -107,6 +108,16 @@ describe("avanzamento", () => {
     const palla = { n: 0, tipo: "quiz" as const, nascondiglio: "", foglietto: null, domanda: "", corretta: "0,05", accetta: ["5 centesimi", "cinque centesimi di euro", "5"] };
     for (const a of ["0,05", "0.05 €", "€0,05", "5 centesimi", "5 cent", "5 centesimi di euro", "cinque centesimi di euro", "5"]) expect(quizAnswerOk(palla, a), a).toBe(true);
     for (const a of ["5 euro", "5€", "€ 5", "0,5", "50 centesimi", "10 centesimi", "0,10"]) expect(quizAnswerOk(palla, a), a).toBe(false);
+  });
+  it("pendolo dei Verdi: niente foglietto, vale solo il doppio del numero di serie", () => {
+    const pendolo = HUNT.verdi.find((s) => s.codice)!;
+    expect(pendolo.foglietto).toBeNull();
+    const codes = { V1: "1111", V2: "2222" };
+    expect(checkStepCode("124", pendolo, "V", 1, codes)).toBe("ok");
+    expect(checkStepCode(" 1 2 4 ", pendolo, "V", 1, codes)).toBe("ok");
+    expect(checkStepCode("12", pendolo, "V", 1, codes)).toBe("wrong");
+    expect(checkStepCode("62", pendolo, "V", 1, codes)).toBe("wrong");
+    expect(checkStepCode("2222", pendolo, "V", 1, codes)).toBe("later");
   });
   it("codici sbagliati: attesa di 10 s in più ogni volta, al massimo 60", () => {
     expect([1, 2, 3, 6, 7, 20].map(codeLockMs)).toEqual([10_000, 20_000, 30_000, 60_000, 60_000, 60_000]);

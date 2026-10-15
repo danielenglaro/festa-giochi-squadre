@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TEAM_IDS, TEAMS, isTeamId, type TeamId } from "@/config/teams";
 import { DARTS_BY_POSITION } from "@/lib/advantage";
-import { CODE_MESSAGES, checkCode } from "@/lib/codes";
-import { codeLockMs, foundSlips, huntMe, newHuntDoc, quizAnswerOk, quizRetryAt, requirement, type MediaKind } from "@/lib/hunt";
+import { CODE_MESSAGES } from "@/lib/codes";
+import { checkStepCode, codeLockMs, foundSlips, huntMe, newHuntDoc, quizAnswerOk, quizRetryAt, requirement, type MediaKind } from "@/lib/hunt";
 import type { HuntStep } from "@/lib/huntTypes";
 import type { QuizAttempt } from "@/lib/types";
 import { HuntScreen, type HuntActions } from "../hunt/HuntScreen";
@@ -89,7 +89,7 @@ function Preview() {
     code: async (raw) => {
       const wait = sim.codeLockUntil - Date.now();
       if (wait > 0) throw new Error(`Codice sbagliato: riprovate tra ${Math.ceil(wait / 1000)} secondi`);
-      const check = checkCode(raw, TEAMS[team].prefix, step.foglietto, foundSlips(steps, doc), codes);
+      const check = checkStepCode(raw, step, TEAMS[team].prefix, foundSlips(steps, doc), codes);
       if (check === "wrong") {
         const streak = sim.wrongStreak + 1;
         setSim((s) => ({ ...s, wrongStreak: streak, codeLockUntil: Date.now() + codeLockMs(streak) }));
@@ -263,6 +263,7 @@ function Controls(p: {
 /** Dietro le quinte: quello che la squadra non vede. */
 function Backstage({ step, code, media }: { step: HuntStep; code: string | null; media: (n: number, kind: MediaKind) => string | null }) {
   const rows: [string, React.ReactNode][] = [["Porta a", step.nascondiglio]];
+  if (step.codice) rows.push(["Codice (senza foglietto)", step.codice]);
   if (step.foglietto) rows.push(["Foglietto", `${step.foglietto} · codice ${code || "— (genera i codici)"}${step.zona ? ` · ${step.zona}` : ""}`]);
   if (step.tipo === "cifrato" && step.soluzione) rows.push(["Soluzione", step.soluzione]);
   if (step.tipo === "cifrato" && step.testo_chiaro) rows.push(["Testo in chiaro", step.testo_chiaro]);

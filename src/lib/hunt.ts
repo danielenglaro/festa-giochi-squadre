@@ -1,3 +1,4 @@
+import { checkCode, normalizeCode, type CodeCheck } from "./codes";
 import type { HuntMe, HuntStep, StepView } from "./huntTypes";
 import type { HuntDoc, TeamId } from "./types";
 
@@ -76,6 +77,12 @@ export function quizRetryAt(doc: Pick<HuntDoc, "quizAttempts">, n: number): numb
   return last ? last.at + QUIZ_RETRY_MS : null;
 }
 
+/** Il codice scritto sblocca la tappa? Prima il numero fisso della tappa (se c'è), poi i codici dei foglietti. */
+export function checkStepCode(raw: string, step: HuntStep, prefix: string, found: number, codes: Record<string, string>): CodeCheck {
+  if (step.codice && normalizeCode(raw) === step.codice) return "ok";
+  return checkCode(raw, prefix, step.foglietto, found, codes);
+}
+
 export type Requirement = "code" | "darts" | "quiz" | "treasure";
 
 /** Cosa serve per superare lo step. */
@@ -92,7 +99,7 @@ export type MediaUrl = (n: number, kind: MediaKind) => string | null;
 export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepView {
   const done = step.n < doc.step;
   const helpOpen = doc.helpShown.includes(step.n);
-  const base = { n: step.n, help: helpOpen && step.aiuto ? step.aiuto : null, hasHelp: !!step.aiuto, done, titolo: step.titolo };
+  const base = { n: step.n, help: helpOpen && step.aiuto ? step.aiuto : null, hasHelp: !!step.aiuto, done, titolo: step.titolo, fixedCode: !!step.codice };
   switch (step.tipo) {
     case "indovinello":
       return { ...base, kind: "indovinello", testo: step.testo };

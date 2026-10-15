@@ -118,7 +118,7 @@ function NextAction({ me, step, actions, onDone }: { me: HuntMe; step: StepView;
     );
   }
   if (me.next === "quiz" && step.kind === "quiz") return <QuizPad step={step} actions={actions} onDone={onDone} />;
-  return <CodeForm lockUntil={me.codeLockUntil} actions={actions} onDone={onDone} />;
+  return <CodeForm lockUntil={me.codeLockUntil} fixedCode={!!step.fixedCode} actions={actions} onDone={onDone} />;
 }
 
 function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "quiz" }>; actions: HuntActions; onDone: () => void }) {
@@ -194,7 +194,7 @@ function OpenAnswer({ busy, wait, error, onAnswer }: { busy: boolean; wait: numb
   );
 }
 
-function CodeForm({ lockUntil, actions, onDone }: { lockUntil: number; actions: HuntActions; onDone: () => void }) {
+function CodeForm({ lockUntil, fixedCode, actions, onDone }: { lockUntil: number; fixedCode: boolean; actions: HuntActions; onDone: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -226,7 +226,7 @@ function CodeForm({ lockUntil, actions, onDone }: { lockUntil: number; actions: 
     <Card>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label htmlFor="slip-code" className="text-center font-bold">
-          📝 Trovato il foglietto? Scrivete il codice.
+          {fixedCode ? "🔢 Trovato il numero? Scrivetelo qui." : "📝 Trovato il foglietto? Scrivete il codice."}
         </label>
         <input
           id="slip-code"
@@ -241,7 +241,7 @@ function CodeForm({ lockUntil, actions, onDone }: { lockUntil: number; actions: 
         {wait > 0 ? (
           <p className="rounded-2xl bg-pink/15 px-4 py-3 text-center text-lg font-bold text-pink tabular-nums">❌ Codice sbagliato! Potete riprovare tra {wait} secondi.</p>
         ) : (
-          <Button type="submit" disabled={busy || code.length < 4} className="text-lg">
+          <Button type="submit" disabled={busy || code.length < (fixedCode ? 1 : 4)} className="text-lg">
             {busy ? "Controllo…" : "Sblocca"}
           </Button>
         )}

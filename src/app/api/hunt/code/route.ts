@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
-import { CODE_MESSAGES, checkCode, normalizeCode } from "@/lib/codes";
-import { codeLockMs, foundSlips, requirement } from "@/lib/hunt";
+import { CODE_MESSAGES, normalizeCode } from "@/lib/codes";
+import { checkStepCode, codeLockMs, foundSlips, requirement } from "@/lib/hunt";
 import { ApiError, handle } from "@/lib/server/http";
 import { requireTeam } from "@/lib/server/data";
 import { advanceTeam, assertHuntRunning, readHunt, teamSteps } from "@/lib/server/hunt";
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
         throw new ApiError(429, `Codice sbagliato: riprovate tra ${Math.ceil((doc.codeLockUntil - now) / 1000)} secondi`);
       }
       const step = steps[doc.step];
-      const check = checkCode(code, team.prefix, step.foglietto, foundSlips(steps, doc), codes);
+      const check = checkStepCode(code, step, team.prefix, foundSlips(steps, doc), codes);
 
       // Due compagni scrivono lo stesso codice insieme: per il secondo è "già usato", ma è un successo.
       const last = doc.completed.at(-1);
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
       if (check === "ok") {
         if (requirement(step, doc) === "quiz") return { ok: false, message: "Prima rispondete alla domanda del quiz!" };
-        advanceTeam(tx, slug, teamId, doc, `${team.article} hanno trovato il foglietto ${step.foglietto}! 🔎`);
+        advanceTeam(tx, slug, teamId, doc, step.foglietto ? `${team.article} hanno trovato il foglietto ${step.foglietto}! 🔎` : `${team.article} hanno trovato il numero giusto! 🔢`);
         tx.update(huntCol(slug).doc(teamId), { wrongStreak: 0 });
         return { ok: true, message: "Foglietto giusto! Ecco il prossimo indizio 🎉" };
       }
