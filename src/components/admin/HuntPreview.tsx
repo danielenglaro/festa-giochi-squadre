@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { TEAM_IDS, TEAMS, isTeamId, type TeamId } from "@/config/teams";
 import { DARTS_BY_POSITION } from "@/lib/advantage";
 import { CODE_MESSAGES, checkCode } from "@/lib/codes";
-import { foundSlips, huntMe, newHuntDoc, pickPenalty, quizAnswerOk, requirement, type MediaKind } from "@/lib/hunt";
+import { foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement, type MediaKind } from "@/lib/hunt";
 import type { HuntStep } from "@/lib/huntTypes";
 import type { QuizAttempt } from "@/lib/types";
 import { HuntScreen, type HuntActions } from "../hunt/HuntScreen";
@@ -95,9 +95,8 @@ function Preview() {
         setSim((s) => ({ ...s, solved: [...s.solved, step.n] }));
         return { correct: true, successo: step.testo_successo };
       }
-      const penalty = pickPenalty(info.penalties, sim.attempts.at(-1)?.penalty);
-      setSim((s) => ({ ...s, attempts: [...s.attempts, { n: step.n, option, penalty, at: Date.now() }] }));
-      return { correct: false, penalty };
+      setSim((s) => ({ ...s, attempts: [...s.attempts, { n: step.n, option, at: Date.now() }] }));
+      return { correct: false };
     },
   };
 

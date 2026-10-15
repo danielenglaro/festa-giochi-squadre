@@ -137,9 +137,3 @@ export function newHuntDoc(o: { startAt: number; darts: number }): HuntDoc {
     wrongStreak: 0,
   };
 }
-
-/** Penalità a caso, evitando se possibile l'ultima già data alla squadra. */
-export function pickPenalty(list: string[], previous: string | undefined, rng: () => number = Math.random): string {
-  const pool = list.length > 1 ? list.filter((p) => p !== previous) : list;
-  return pool[Math.floor(rng() * pool.length)];
-}

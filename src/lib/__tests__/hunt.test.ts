@@ -3,7 +3,7 @@ import { HUNT } from "../../config/hunt";
 import { TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
 import { DARTS_BY_POSITION, dartsFor } from "../advantage";
 import { checkCode, generateCodes } from "../codes";
-import { advance, cipherText, foundSlips, huntMe, newHuntDoc, pickPenalty, quizAnswerOk, requirement } from "../hunt";
+import { advance, cipherText, foundSlips, huntMe, newHuntDoc, quizAnswerOk, requirement } from "../hunt";
 import { HUNT_TOTAL_STEPS } from "../huntTypes";
 import { generatePassword, normalizePassword } from "../passwords";
 
@@ -86,7 +86,7 @@ describe("avanzamento", () => {
     const doc = {
       ...newHuntDoc({ startAt: 0, darts: 100 }),
       step: quiz.n,
-      quizAttempts: [{ n: quiz.n, option: "72", penalty: "x", at: 1 }],
+      quizAttempts: [{ n: quiz.n, option: "72", at: 1 }],
     };
     expect(requirement(quiz, doc)).toBe("quiz");
     const view = huntMe("rossi", steps, doc, 1, media, null).steps.at(-1)!;
@@ -111,10 +111,6 @@ describe("avanzamento", () => {
     const doc = newHuntDoc({ startAt: 0, darts: 100 });
     expect(huntMe("rossi", steps, doc, 1, media, "rossi").next).toBe("won");
     expect(huntMe("rossi", steps, doc, 1, media, "blu").next).toBe("lost");
-  });
-  it("le penalità non si ripetono di fila", () => {
-    const list = ["a", "b", "c"];
-    for (let i = 0; i < 20; i++) expect(pickPenalty(list, "a")).not.toBe("a");
   });
 });
 

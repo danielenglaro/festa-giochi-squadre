@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COMMON, HUNT, missingPlaceholders } from "@/config/hunt";
+import { HUNT, missingPlaceholders } from "@/config/hunt";
 import { TEAM_IDS, type TeamId } from "@/config/teams";
 import { isAdminRequest } from "@/lib/identity";
 import type { HuntStep, SlipInfo } from "@/lib/huntTypes";
@@ -15,8 +15,6 @@ export interface AdminHuntInfo {
   media: Record<string, number>;
   missingPlaceholders: string[];
   codesReady: boolean;
-  /** Penalità dei quiz (per l'anteprima). */
-  penalties: string[];
 }
 
 /** Dati riservati per la regia: password degli ospiti e contenuti completi della caccia. */
@@ -45,7 +43,6 @@ export async function GET(req: NextRequest) {
         media: Object.fromEntries(versions),
         missingPlaceholders: missingPlaceholders(),
         codesReady: codesSnap.exists,
-        penalties: COMMON.penalita,
       } satisfies AdminHuntInfo);
     }
 

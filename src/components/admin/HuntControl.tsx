@@ -93,7 +93,7 @@ export function HuntControl({
                 <ul className="text-xs text-muted">
                   {attempts.map((a) => (
                     <li key={a.at}>
-                      ✗ {a.option} — {a.penalty.replace("Risposta sbagliata! ", "")}
+                      ✗ {a.option}
                     </li>
                   ))}
                 </ul>

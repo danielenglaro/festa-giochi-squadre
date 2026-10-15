@@ -29,16 +29,6 @@ export const COMMON = {
     "ma il tesoro non è qui: non cercatelo in nessuna tasca.\n" +
     "Uscite dalla porta e guardate di fronte a voi:\n" +
     "un'altra casa aspetta i suoi nuovi eroi. Correte!",
-  penalita: [
-    "Risposta sbagliata! Tutta la squadra fa 10 squat prima di riprovare.",
-    "Risposta sbagliata! Restate immobili come statue per un minuto.",
-    "Risposta sbagliata! Raggiungete il festeggiato e cantategli tanti auguri in coro.",
-    "Risposta sbagliata! Il caposquadra fa 5 flessioni.",
-    "Risposta sbagliata! Fate un trenino di squadra fino alla porta d'ingresso e ritorno.",
-    "Risposta sbagliata! Ognuno dice una cosa che ama del festeggiato prima di riprovare.",
-    "Risposta sbagliata! Per i prossimi 3 minuti potete parlare solo sussurrando.",
-    "Risposta sbagliata! Fate un giro della stanza saltellando su un piede solo.",
-  ],
 };
 
 const FOTO_DIDASCALIA = "Riconoscete questo dettaglio? Lì vi aspetta il prossimo foglietto.";

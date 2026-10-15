@@ -65,7 +65,6 @@ function NextAction({ me, step, actions, onDone }: { me: HuntMe; step: StepView;
 
 function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "quiz" }>; actions: HuntActions; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [penalty, setPenalty] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const answer = async (option: string) => {
@@ -73,7 +72,7 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
     setError(null);
     try {
       const r = await actions.quiz(option);
-      if (!r.correct) setPenalty(r.penalty);
+      if (!r.correct) setError("❌ Risposta sbagliata, riprovate.");
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -81,18 +80,6 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
       setBusy(false);
     }
   };
-
-  if (penalty) {
-    return (
-      <div className="flex flex-col items-center gap-4 rounded-3xl border-4 border-pink bg-pink/15 p-5 text-center animate-pop">
-        <div className="text-6xl">🙈</div>
-        <p className="text-xl font-extrabold">{penalty}</p>
-        <Button onClick={() => setPenalty(null)} className="w-full">
-          Fatto! Riproviamo
-        </Button>
-      </div>
-    );
-  }
 
   if (!step.opzioni) return <OpenAnswer tried={step.eliminated} busy={busy} error={error} onAnswer={answer} />;
 

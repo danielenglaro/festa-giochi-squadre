@@ -88,7 +88,6 @@ export interface ChallengeState extends ChallengeDoc {
 export interface QuizAttempt {
   n: number;
   option: string;
-  penalty: string;
   at: number;
 }
 
