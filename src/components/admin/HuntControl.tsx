@@ -4,7 +4,7 @@ import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { dartsFor } from "@/lib/advantage";
 import { useNow } from "@/lib/client/useNow";
 import { fmtDuration, fmtStopwatch } from "@/lib/format";
-import { STUCK_AFTER_MS, requirement } from "@/lib/hunt";
+import { heatColor, requirement, stuckHeat } from "@/lib/hunt";
 import { HUNT_TOTAL_STEPS, type HuntStep } from "@/lib/huntTypes";
 import { standings } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, FeedItem, HuntState } from "@/lib/types";
@@ -60,6 +60,7 @@ export function HuntControl({
 }: { event: EventDoc; hunt: HuntState[]; feed: FeedItem[]; steps: Record<TeamId, HuntStep[]> | null } & Actions) {
   const now = useNow(true, 1000);
   if (!hunt.length) return <p className="text-muted">La caccia non è ancora partita.</p>;
+  const leader = Math.max(...hunt.map((h) => h.step));
   return (
     <div className="flex flex-col gap-4">
       {event.huntStartedAt && <p className="text-center text-3xl font-extrabold tabular-nums">⏱️ {fmtDuration((event.huntEndedAt ?? now) - event.huntStartedAt)}</p>}
@@ -70,24 +71,42 @@ export function HuntControl({
           if (!h) return null;
           const waiting = now < h.startAt;
           const inStep = now - Math.max(h.stepStartedAt, h.startAt);
-          const stuck = !waiting && inStep > STUCK_AFTER_MS && !event.winnerTeam;
+          const heat = waiting || event.winnerTeam ? 0 : stuckHeat(inStep);
+          const hot = heatColor(heat);
+          const behind = leader - h.step;
           const req = s ? requirement(s, h) : null;
           const attempts = h.quizAttempts.filter((a) => a.n === h.step);
           return (
-            <section key={t} className={`flex flex-col gap-2 rounded-2xl border-2 p-3 ${stuck ? "border-yellow animate-glow" : "border-transparent"}`} style={{ background: `${TEAMS[t].color}22` }}>
+            <section
+              key={t}
+              className={`flex flex-col gap-2 rounded-2xl border-4 p-3 transition-colors ${heat >= 1 ? "animate-glow" : ""}`}
+              style={{ borderColor: hot, background: `linear-gradient(${TEAMS[t].color}22, ${TEAMS[t].color}22), color-mix(in srgb, ${hot} ${Math.round(heat * 22)}%, transparent)` }}
+            >
               <div className="flex items-center justify-between">
                 <TeamChip teamId={t} />
-                <span className="font-bold tabular-nums">Tappa {h.step + 1}/{HUNT_TOTAL_STEPS}</span>
+                <span className="font-bold tabular-nums">
+                  Tappa {h.step + 1}/{HUNT_TOTAL_STEPS}
+                  {behind > 0 && <span className="ml-2 rounded-full bg-pink/20 px-2 py-0.5 text-xs text-pink">{behind === 1 ? "1 tappa dietro" : `${behind} tappe dietro`}</span>}
+                </span>
               </div>
+              {!waiting && (
+                <div className="flex items-center gap-3">
+                  <span className="w-16 text-2xl font-extrabold tabular-nums" style={{ color: hot }}>
+                    {fmtDuration(inStep)}
+                  </span>
+                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${Math.max(heat * 100, 3)}%`, background: hot }} />
+                  </div>
+                </div>
+              )}
               {s && (
                 <p className="text-sm">
                   <b>{s.tipo.replace("_", " ")}</b> → {s.nascondiglio}
                   {s.foglietto && <span className="text-muted"> ({s.foglietto})</span>}
                 </p>
               )}
-              <p className={`text-sm tabular-nums ${stuck ? "font-bold text-yellow" : "text-muted"}`}>
-                {waiting ? `Parte tra ${fmtDuration(h.startAt - now)}` : `${stuck ? "⚠️ Ferma da" : "Su questa tappa da"} ${fmtDuration(inStep)}`}
-                {" · "}🎯 {h.dartsThreshold} · ❌ codici {h.wrongCodes}
+              <p className="text-sm tabular-nums text-muted">
+                {waiting ? `Parte tra ${fmtDuration(h.startAt - now)} · ` : ""}🎯 {h.dartsThreshold} · ❌ codici {h.wrongCodes}
               </p>
               {attempts.length > 0 && (
                 <ul className="text-xs text-muted">

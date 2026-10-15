@@ -6,7 +6,6 @@ import { TEAMS } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { CODE_MESSAGES } from "@/lib/codes";
 import type { HuntMe, StepView } from "@/lib/huntTypes";
-import { celebrate } from "../celebrate";
 import { Button, Card, ErrorText } from "../ui";
 import { STEP_TITLE, StepContent } from "./StepContent";
 
@@ -60,7 +59,6 @@ function useUnlockFlash(step: number, hasHelp: boolean): { id: number; kind: Fla
     if (!kind) return;
     setFlash({ id: Date.now(), kind });
     navigator.vibrate?.(kind === "step" ? [200, 80, 200, 80, 400] : [100, 60, 100, 60, 100, 60, 300]);
-    celebrate(["#ffffff", "#ffd23f", "#ff4fa3", "#3ee6ff"], 900);
     const t = setTimeout(() => setFlash(null), 3200);
     return () => clearTimeout(t);
   }, [step, hasHelp]);

@@ -1,8 +1,14 @@
 import type { HuntMe, HuntStep, StepView } from "./huntTypes";
 import type { HuntDoc, TeamId } from "./types";
 
-/** Dopo quanto tempo fermi sullo stesso step il regista riceve un avviso. */
-export const STUCK_AFTER_MS = 10 * 60_000;
+/** In regia ogni squadra si "scalda" col tempo passato sulla tappa: verde all'inizio, rossa a questo punto. */
+export const STUCK_FULL_MS = 15 * 60_000;
+
+/** Quanto è ferma una squadra, da 0 (appena arrivata alla tappa) a 1 (rossa). Cresce piano: nessuna soglia fissa. */
+export const stuckHeat = (msOnStep: number) => Math.min(Math.max(msOnStep / STUCK_FULL_MS, 0), 1);
+
+/** Colore del tempo sulla tappa: verde → giallo → arancione → rosso. */
+export const heatColor = (heat: number) => `hsl(${Math.round(140 * (1 - heat))} 90% 55%)`;
 
 export const reverseText = (s: string) => [...s].reverse().join("");
 
