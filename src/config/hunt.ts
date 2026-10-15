@@ -12,19 +12,19 @@ export const TBD = "⏳ DA DECIDERE";
 
 // Segnaposti delle tappe ancora da scrivere: la modalità è già decisa, il contenuto no.
 type Draft<T extends HuntStep["tipo"]> = Omit<Extract<HuntStep, { tipo: T }>, "n">;
-const SPOT = { nascondiglio: TBD, zona: "Da decidere" } as const;
+const SPOT: { nascondiglio: string; zona: Zone } = { nascondiglio: TBD, zona: "Da decidere" };
 
-const tbdIndovinello = (foglietto: string): Draft<"indovinello"> => ({ ...SPOT, foglietto, tipo: "indovinello", testo: TBD });
-const tbdVocale = (foglietto: string, audio: string): Draft<"vocale"> => ({
-  ...SPOT,
+const tbdIndovinello = (foglietto: string, spot = SPOT): Draft<"indovinello"> => ({ ...spot, foglietto, tipo: "indovinello", testo: TBD });
+const tbdVocale = (foglietto: string, audio: string, spot = SPOT): Draft<"vocale"> => ({
+  ...spot,
   foglietto,
   tipo: "vocale",
   testo_registrazione: TBD,
   audio,
   aiuto: "Ascoltate il messaggio originale qui sotto.",
 });
-const tbdTastierino = (foglietto: string): Draft<"cifrato"> => ({
-  ...SPOT,
+const tbdTastierino = (foglietto: string, spot = SPOT): Draft<"cifrato"> => ({
+  ...spot,
   foglietto,
   tipo: "cifrato",
   modalita: "tastierino",
@@ -32,7 +32,7 @@ const tbdTastierino = (foglietto: string): Draft<"cifrato"> => ({
   testo_chiaro: "DA DECIDERE",
   aiuto: "Aprite il tastierino del telefono e guardate cosa c'è scritto sotto i numeri.",
 });
-const tbdHide = (foglietto: string, spot: { nascondiglio: string; zona: Zone } = SPOT): Draft<"indovinello"> => ({
+const tbdHide = (foglietto: string, spot = SPOT): Draft<"indovinello"> => ({
   ...spot,
   foglietto,
   tipo: "indovinello",
@@ -159,7 +159,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   // Stesso ordine dei Rossi, cambia solo dove cadono le freccette (1, 3, 5, 7: due tappe tra una squadra e l'altra).
   // Blu: 🎯 alla 5.
   blu: [
-    { n: 0, ...tbdIndovinello("B1") },
+    { n: 0, ...tbdIndovinello("B1", { nascondiglio: "Tra i cuscini del divano", zona: "Sala" }) },
     {
       n: 1,
       tipo: "foto_zoom",
@@ -171,8 +171,8 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/blu_cucu",
       aiuto: "Ogni ora qualcuno si affaccia da una porticina.",
     },
-    { n: 2, ...tbdVocale("B3", "audio/blu") },
-    { n: 3, ...tbdTastierino("B4") },
+    { n: 2, ...tbdVocale("B3", "audio/blu", { nascondiglio: "Lampadario (foglietto appeso, raggiungibile senza sedie)", zona: "Sala" }) },
+    { n: 3, ...tbdTastierino("B4", { nascondiglio: "Sotto il lavandino del bagno", zona: "Bagno" }) },
     { n: 4, ...DARTS },
     { n: 5, ...tbdHide("B5", { nascondiglio: "Mensola dei vini", zona: "Sala" }) },
     { n: 6, ...tbdQuiz() },
@@ -181,7 +181,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
 
   // Verdi: 🎯 alla 7, subito prima del finale. Il quiz sblocca le freccette.
   verdi: [
-    { n: 0, ...tbdIndovinello("V1") },
+    { n: 0, ...tbdIndovinello("V1", { nascondiglio: "Pianoforte", zona: "Sala" }) },
     {
       n: 1,
       tipo: "foto_zoom",
@@ -193,9 +193,9 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/verdi_pendolo",
       aiuto: "Fa tic-tac… ma non è il cucù.",
     },
-    { n: 2, ...tbdVocale("V3", "audio/verdi") },
-    { n: 3, ...tbdTastierino("V4") },
-    { n: 4, ...tbdHide("V5") },
+    { n: 2, ...tbdVocale("V3", "audio/verdi", { nascondiglio: "Sotto il biliardino", zona: "Sala giochi" }) },
+    { n: 3, ...tbdTastierino("V4", { nascondiglio: "Tasca di una giacca nell'armadio (camera)", zona: "Camera" }) },
+    { n: 4, ...tbdHide("V5", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }) },
     { n: 5, ...tbdQuiz() },
     { n: 6, ...DARTS },
     { n: 7, ...FINALE },
@@ -204,7 +204,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   // Gialli: 🎯 alla 1, si parte dalla postazione delle freccette.
   gialli: [
     { n: 0, ...DARTS },
-    { n: 1, ...tbdIndovinello("G1") },
+    { n: 1, ...tbdIndovinello("G1", { nascondiglio: "Camino", zona: "Sala" }) },
     {
       n: 2,
       tipo: "foto_zoom",
@@ -216,9 +216,9 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/gialli_tegola",
       aiuto: "È una tegola, ma non sta sul tetto.",
     },
-    { n: 3, ...tbdVocale("G3", "audio/gialli") },
-    { n: 4, ...tbdTastierino("G4") },
-    { n: 5, ...tbdHide("G5") },
+    { n: 3, ...tbdVocale("G3", "audio/gialli", { nascondiglio: "Frigorifero (foglietto in bustina di plastica)", zona: "Cucina" }) },
+    { n: 4, ...tbdTastierino("G4", { nascondiglio: "Dietro lo specchio del bagno", zona: "Bagno" }) },
+    { n: 5, ...tbdHide("G5", { nascondiglio: "Sotto il cuscino del letto (camera)", zona: "Camera" }) },
     { n: 6, ...tbdQuiz() },
     { n: 7, ...FINALE },
   ],
