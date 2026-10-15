@@ -47,9 +47,6 @@ export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: 
   return nums.length === 1 && accepted.some((a) => /^\d+(?:[.,]\d+)?$/.test(a.trim()) && numbersIn(a)[0] === nums[0]);
 }
 
-/** La squadra ha già provato questa risposta (stesse opzioni, o stessa risposta scritta)? */
-export const quizAlreadyTried = (tried: string[], answer: string) => tried.some((t) => normalizeAnswer(t) === normalizeAnswer(answer));
-
 export type Requirement = "code" | "darts" | "quiz" | "treasure";
 
 /** Cosa serve per superare lo step. */

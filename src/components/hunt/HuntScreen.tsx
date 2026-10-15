@@ -137,7 +137,7 @@ function OpenAnswer({ tried, busy, error, onAnswer }: { tried: string[]; busy: b
           {busy ? "Controllo…" : "Rispondi"}
         </Button>
         <ErrorText>{error}</ErrorText>
-        {tried.length > 0 && <p className="text-center text-muted">Già provate: {tried.map((t) => <s key={t} className="mx-1">{t}</s>)}</p>}
+        {tried.length > 0 && <p className="text-center text-muted">Già provate: {tried.map((t, i) => <s key={i} className="mx-1">{t}</s>)}</p>}
       </form>
     </Card>
   );

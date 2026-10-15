@@ -3,7 +3,7 @@ import { z } from "zod";
 import { COMMON } from "@/config/hunt";
 import { TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
-import { pickPenalty, quizAlreadyTried, quizAnswerOk, requirement } from "@/lib/hunt";
+import { pickPenalty, quizAnswerOk, requirement } from "@/lib/hunt";
 import { ApiError, handle } from "@/lib/server/http";
 import { feedDoc, requireTeam } from "@/lib/server/data";
 import { assertHuntRunning, readHunt, teamSteps } from "@/lib/server/hunt";
@@ -14,7 +14,7 @@ const Body = z.object({ option: z.string().trim().min(1).max(60) });
 
 export type QuizResponse = { correct: true; successo: string } | { correct: false; penalty: string };
 
-/** Risposta al quiz (scelta o scritta): sbagliata → penalità a caso e la risposta resta barrata; giusta → indica il nascondiglio. */
+/** Risposta al quiz (scelta o scritta): sbagliata → penalità a caso (anche se già provata) e la risposta resta barrata; giusta → indica il nascondiglio. */
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;
@@ -28,8 +28,7 @@ export async function POST(req: NextRequest) {
       const step = steps[doc.step];
       if (step.tipo !== "quiz" || requirement(step, doc) !== "quiz") throw new ApiError(409, "Non c'è nessun quiz da risolvere adesso");
       const tried = doc.quizAttempts.filter((a) => a.n === step.n).map((a) => a.option);
-      if (step.opzioni && !step.opzioni.includes(option)) throw new ApiError(400, "Scegli una delle risposte rimaste");
-      if (quizAlreadyTried(tried, option)) throw new ApiError(400, step.opzioni ? "Scegli una delle risposte rimaste" : "Questa l'avete già provata!");
+      if (step.opzioni && (!step.opzioni.includes(option) || tried.includes(option))) throw new ApiError(400, "Scegli una delle risposte rimaste");
       const ref = huntCol(slug).doc(teamId);
 
       if (quizAnswerOk(step, option)) {

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { TEAM_IDS, TEAMS, isTeamId, type TeamId } from "@/config/teams";
 import { DARTS_BY_POSITION } from "@/lib/advantage";
 import { CODE_MESSAGES, checkCode } from "@/lib/codes";
-import { foundSlips, huntMe, newHuntDoc, pickPenalty, quizAlreadyTried, quizAnswerOk, requirement, type MediaKind } from "@/lib/hunt";
+import { foundSlips, huntMe, newHuntDoc, pickPenalty, quizAnswerOk, requirement, type MediaKind } from "@/lib/hunt";
 import type { HuntStep } from "@/lib/huntTypes";
 import type { QuizAttempt } from "@/lib/types";
 import { HuntScreen, type HuntActions } from "../hunt/HuntScreen";
@@ -91,7 +91,6 @@ function Preview() {
     },
     quiz: async (option) => {
       if (step.tipo !== "quiz") throw new Error("Non c'è nessun quiz da risolvere adesso");
-      if (quizAlreadyTried(sim.attempts.filter((a) => a.n === step.n).map((a) => a.option), option)) throw new Error("Questa l'avete già provata!");
       if (quizAnswerOk(step, option)) {
         setSim((s) => ({ ...s, solved: [...s.solved, step.n] }));
         return { correct: true, successo: step.testo_successo };
