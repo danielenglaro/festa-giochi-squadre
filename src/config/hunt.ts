@@ -251,7 +251,13 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   // Gialli: 🎯 alla 1, si parte dalla postazione delle freccette.
   gialli: [
     { n: 0, ...DARTS },
-    { n: 1, ...tbdIndovinello("G1", { nascondiglio: "Camino", zona: "Sala" }) },
+    {
+      n: 1,
+      ...tbdIndovinello("G1", { nascondiglio: "Camino", zona: "Sala" }),
+      // CAMINO + M = CAMMINO.
+      testo: "Con una M in più, me ne andrei a piedi.",
+      aiuto: "In Spagna mi usano per indicare la strada.",
+    },
     {
       n: 2,
       tipo: "foto_zoom",
