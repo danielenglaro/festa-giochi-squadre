@@ -269,7 +269,11 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       immagine: "foto/gialli_tegola",
       aiuto: "È una tegola, ma non sta sul tetto.",
     },
-    { n: 3, ...tbdVocale("G3", "audio/gialli", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }) },
+    {
+      n: 3,
+      ...tbdVocale("G3", "audio/gialli", { nascondiglio: "Cancellone in fondo al vialetto", zona: "Esterno" }),
+      testo_registrazione: "Ho le sbarre ma non sono una prigione: chi vuole entrare deve passare da me.",
+    },
     { n: 4, ...tbdTastierino("G4", { nascondiglio: "Dietro lo specchio del bagno", zona: "Bagno" }) },
     { n: 5, ...tbdHide("G5", { nascondiglio: "Sotto il cuscino del letto (camera)", zona: "Camera" }) },
     { n: 6, ...tbdQuiz() },
