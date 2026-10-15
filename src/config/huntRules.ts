@@ -7,6 +7,11 @@ export const HUNT_RULES: { icona: string; titolo: string; testo: string }[] = [
     testo: "Risolvete l'indizio, trovate il foglietto e scrivete il codice: si sblocca il prossimo.",
   },
   {
+    icona: "📍",
+    titolo: "Si gioca qui e fuori",
+    testo: "Tutto è nascosto in questo piano (la taverna) e all'aperto: i piani di sopra sono off-limits.",
+  },
+  {
     icona: "🧠",
     titolo: "Vietata l'intelligenza artificiale",
     testo: "Niente ChatGPT e compagnia: che gusto c'è a vincere se gli indizi li ha risolti qualcun altro?",
