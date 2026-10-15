@@ -105,13 +105,13 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
     },
     {
       n: 5,
-      tipo: "rebus",
+      tipo: "indovinello",
       nascondiglio: "Vasca da bagno (camera)",
       zona: "Camera",
       foglietto: "R5",
-      rebus: "🏺 − O + 🏠 − SA",
-      soluzione: "VASO − O = VAS, CASA − SA = CA → VASCA",
-      aiuto: "Dal nome di ogni oggetto togliete le lettere indicate.",
+      // Parola nascosta a cavallo di due parole: la diVA SCAppa → VASCA. Nessuna spiegazione sul telefono.
+      testo: "Alla festa la diva scappa sempre prima della torta.",
+      aiuto: "La risposta è nascosta dentro la frase, a cavallo di due parole.",
     },
     {
       n: 6,
