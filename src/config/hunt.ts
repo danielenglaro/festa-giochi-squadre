@@ -275,7 +275,12 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       testo_registrazione: "Ho le sbarre ma non sono una prigione: chi vuole entrare deve passare da me.",
     },
     { n: 4, ...tbdTastierino("G4", { nascondiglio: "Dietro lo specchio del bagno", zona: "Bagno" }), testo_chiaro: "DIETRO CHI TI GUARDA OGNI MATTINA" },
-    { n: 5, ...tbdHide("G5", { nascondiglio: "Sotto il cuscino del letto (camera)", zona: "Camera" }) },
+    {
+      n: 5,
+      ...tbdHide("G5", { nascondiglio: "Sotto la panca della palestra", zona: "Homegym" }),
+      // Parola nascosta a cavallo di due parole: PAN CArrè → PANCA.
+      testo: "Per fare i toast serve il pan carrè.",
+    },
     { n: 6, ...tbdQuiz() },
     { n: 7, ...FINALE },
   ],
