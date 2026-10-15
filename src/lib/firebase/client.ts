@@ -20,7 +20,8 @@ export function clientDb(): Firestore {
   const emulator = process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST;
   if (emulator) {
     const [host, port] = emulator.split(":");
-    connectFirestoreEmulator(db, host, Number(port));
+    // "auto": il database di prova sta sullo stesso computer della pagina (così funziona anche dai telefoni in rete).
+    connectFirestoreEmulator(db, host === "auto" ? window.location.hostname : host, Number(port));
   }
   return db;
 }

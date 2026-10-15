@@ -11,6 +11,9 @@
     "test": "vitest run",
     "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
     "emulators": "firebase emulators:start --only firestore",
+    "prova:db": "firebase emulators:start --only firestore --project demo-punteggi-festa",
+    "prova:festa": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-punteggi-festa node --env-file-if-exists=.env.local --import tsx scripts/seed.ts --reset --demo",
+    "prova": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-punteggi-festa NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST=auto:8080 NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-punteggi-festa next dev -H 0.0.0.0",
     "deploy:rules": "firebase deploy --only firestore:rules"
   },
   "dependencies": {

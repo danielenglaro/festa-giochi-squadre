@@ -69,6 +69,18 @@ Le sfide della fase 1 sono in [src/config/challenges.ts](src/config/challenges.t
 - Password, foto, tornei, codici e media sono leggibili solo dal server.
 - Foto e media della caccia passano da API che controllano chi chiede. Una squadra vede solo i propri indizi già sbloccati; l'audio originale solo con l'aiuto.
 
+## Prove generali (database di prova, quello vero non si tocca)
+
+Tre terminali, dalla cartella del progetto. Ferma prima `npm run dev:rete` se è acceso (usano la stessa porta).
+
+```bash
+npm run prova:db      # 1: database finto (serve Java). Si svuota quando lo chiudi
+npm run prova:festa   # 2: crea la festa con 12 ospiti di prova (password demo1…demo12, già in squadra)
+npm run prova         # 2: l'app su http://localhost:3000 e dai telefoni sullo stesso wifi
+```
+
+La regia si apre con il solito `ADMIN_SECRET`. `npm run prova:festa` si può rilanciare quando vuoi ripartire da zero.
+
 ## Provarla in locale (senza account)
 
 Serve Node 20+ e Java (per l'emulatore di Firestore).
