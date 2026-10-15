@@ -26,7 +26,7 @@ export function HuntScreen({ me, actions, onChanged }: { me: HuntMe; actions: Hu
       </p>
 
       <Card key={current.n} className="animate-pop">
-        <h2 className="mb-4 text-center text-lg font-extrabold uppercase tracking-wide text-muted">{STEP_TITLE[current.kind]}</h2>
+        <h2 className="mb-4 text-center text-lg font-extrabold uppercase tracking-wide text-muted">{current.titolo ?? STEP_TITLE[current.kind]}</h2>
         <StepContent step={current} />
         {current.help && (
           <p className="mt-4 rounded-2xl bg-yellow/15 p-3 text-center">

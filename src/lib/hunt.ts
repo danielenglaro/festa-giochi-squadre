@@ -45,7 +45,7 @@ export type MediaUrl = (n: number, kind: MediaKind) => string | null;
 export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepView {
   const done = step.n < doc.step;
   const helpOpen = doc.helpShown.includes(step.n);
-  const base = { n: step.n, help: helpOpen && step.aiuto ? step.aiuto : null, hasHelp: !!step.aiuto, done };
+  const base = { n: step.n, help: helpOpen && step.aiuto ? step.aiuto : null, hasHelp: !!step.aiuto, done, titolo: step.titolo };
   switch (step.tipo) {
     case "indovinello":
       return { ...base, kind: "indovinello", testo: step.testo };

@@ -26,6 +26,8 @@ interface StepBase {
   foglietto: string | null;
   /** Aiuto mostrato quando il regista lo invia ("💡 Invia aiuto"). */
   aiuto?: string;
+  /** Titolo sul telefono al posto di quello del tipo (es. "🙈 Hide and seek" invece di "🧩 Indovinello"). */
+  titolo?: string;
 }
 
 export type HuntStep = StepBase &
@@ -70,6 +72,7 @@ export type StepView = {
   hasHelp: boolean;
   /** Step superato: si mostra nello storico. */
   done: boolean;
+  titolo?: string;
 } & (
   | { kind: "indovinello"; testo: string }
   | { kind: "classifica"; righe: ScoreRow[] }

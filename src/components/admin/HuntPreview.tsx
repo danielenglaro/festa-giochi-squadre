@@ -167,7 +167,7 @@ function StepList({ team, current, steps, onPick }: { team: TeamId; current: num
               className={`w-full rounded-xl px-3 py-2 text-left text-sm ${s.n === current ? "bg-pink font-bold text-night" : "bg-white/5 hover:bg-white/10"}`}
             >
               <span className="block">
-                {s.n + 1}. {STEP_TITLE[s.tipo]}
+                {s.n + 1}. {s.titolo ?? STEP_TITLE[s.tipo]}
               </span>
               <span className={`block truncate text-xs ${s.n === current ? "text-night/80" : "text-muted"}`}>→ {s.nascondiglio}</span>
             </button>
