@@ -57,7 +57,16 @@ export type HuntStep = StepBase &
         /** Prefisso dei file in assets/ (es. "audio/rossi" → assets/audio/rossi_originale.mp3 e rossi_contrario.mp3). */
         audio: string;
       }
-    | { tipo: "quiz"; domanda: string; opzioni: string[]; corretta: string; testo_successo: string }
+    | {
+        tipo: "quiz";
+        domanda: string;
+        /** Risposte tra cui scegliere; senza, la squadra scrive la risposta (domanda aperta). */
+        opzioni?: string[];
+        corretta: string;
+        /** Domanda aperta: altre risposte accettate oltre a quella giusta (i numeri valgono anche con unità, es. "47 giorni"). */
+        accetta?: string[];
+        testo_successo: string;
+      }
     | { tipo: "finale"; testo: string }
   );
 
@@ -81,7 +90,8 @@ export type StepView = {
   | { kind: "rebus"; rebus: string }
   | { kind: "sfida_frecciette"; testo: string; soglia: number }
   | { kind: "vocale"; reversedUrl: string | null; originalUrl: string | null }
-  | { kind: "quiz"; domanda: string; opzioni: string[]; eliminated: string[]; solved: boolean; successo: string | null }
+  /** opzioni null = domanda aperta; eliminated sono le risposte sbagliate già provate. */
+  | { kind: "quiz"; domanda: string; opzioni: string[] | null; eliminated: string[]; solved: boolean; successo: string | null }
   | { kind: "finale"; testo: string }
 );
 

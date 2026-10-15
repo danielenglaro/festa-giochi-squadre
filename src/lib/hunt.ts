@@ -29,6 +29,27 @@ export function cipherText(step: Extract<HuntStep, { tipo: "cifrato" }>): string
 /** Quanti foglietti la squadra ha già trovato (step con foglietto prima di quello corrente). */
 export const foundSlips = (steps: HuntStep[], doc: Pick<HuntDoc, "step">) => steps.filter((s) => s.n < doc.step && s.foglietto).length;
 
+/** Risposta scritta, senza maiuscole, spazi e punteggiatura: "47 Giorni!" → "47giorni". */
+export const normalizeAnswer = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[^a-z0-9]/g, "");
+
+const numbersIn = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
+
+/** La risposta al quiz è giusta? Per le domande aperte vale anche il solo numero giusto ("il 47° giorno"). */
+export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: string): boolean {
+  if (step.opzioni) return answer === step.corretta;
+  const accepted = [step.corretta, ...(step.accetta ?? [])];
+  if (accepted.some((a) => normalizeAnswer(a) === normalizeAnswer(answer))) return true;
+  const nums = numbersIn(answer);
+  return nums.length === 1 && accepted.some((a) => /^\d+(?:[.,]\d+)?$/.test(a.trim()) && numbersIn(a)[0] === nums[0]);
+}
+
+/** La squadra ha già provato questa risposta (stesse opzioni, o stessa risposta scritta)? */
+export const quizAlreadyTried = (tried: string[], answer: string) => tried.some((t) => normalizeAnswer(t) === normalizeAnswer(answer));
+
 export type Requirement = "code" | "darts" | "quiz" | "treasure";
 
 /** Cosa serve per superare lo step. */
@@ -72,7 +93,7 @@ export function stepView(step: HuntStep, doc: HuntDoc, media: MediaUrl): StepVie
         ...base,
         kind: "quiz",
         domanda: step.domanda,
-        opzioni: step.opzioni,
+        opzioni: step.opzioni ?? null,
         eliminated: doc.quizAttempts.filter((a) => a.n === step.n).map((a) => a.option),
         solved,
         successo: solved ? step.testo_successo : null,

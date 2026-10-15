@@ -3,7 +3,7 @@ import { HUNT } from "../../config/hunt";
 import { TEAM_IDS, TEAMS, allSlipIds } from "../../config/teams";
 import { DARTS_BY_POSITION, dartsFor } from "../advantage";
 import { checkCode, generateCodes } from "../codes";
-import { advance, cipherText, foundSlips, huntMe, newHuntDoc, pickPenalty, requirement } from "../hunt";
+import { advance, cipherText, foundSlips, huntMe, newHuntDoc, pickPenalty, quizAlreadyTried, quizAnswerOk, requirement } from "../hunt";
 import { HUNT_TOTAL_STEPS } from "../huntTypes";
 import { generatePassword, normalizePassword } from "../passwords";
 
@@ -18,7 +18,7 @@ describe("contenuti della caccia", () => {
     const darts = steps.findIndex((s) => s.tipo === "sfida_frecciette");
     expect(steps[darts + 1].tipo).toBe("vocale");
     expect(steps.at(-1)!.tipo).toBe("finale");
-    for (const s of steps) if (s.tipo === "quiz") expect(s.opzioni).toContain(s.corretta);
+    for (const s of steps) if (s.tipo === "quiz" && s.opzioni) expect(s.opzioni).toContain(s.corretta);
     for (const s of steps) if (s.foglietto) expect(s.zona).toBeTruthy();
   });
   it("le freccette cadono in step diversi per ogni squadra", () => {
@@ -94,6 +94,13 @@ describe("avanzamento", () => {
     const solved = { ...doc, quizSolved: [quiz.n] };
     expect(requirement(quiz, solved)).toBe("code");
     expect(huntMe("rossi", steps, solved, 1, media, null).steps.at(-1)).toMatchObject({ solved: true });
+  });
+  it("quiz aperto: accetta il numero giusto scritto in tanti modi", () => {
+    const quiz = { n: 0, tipo: "quiz" as const, nascondiglio: "", foglietto: null, domanda: "", corretta: "47", accetta: ["quarantasette"], testo_successo: "" };
+    for (const a of ["47", " 47 giorni", "Il 47° giorno", "QUARANTASETTE!"]) expect(quizAnswerOk(quiz, a)).toBe(true);
+    for (const a of ["24", "48", "47 o 24", "", "470"]) expect(quizAnswerOk(quiz, a)).toBe(false);
+    expect(quizAlreadyTried(["24 giorni"], "24  Giorni")).toBe(true);
+    expect(quizAlreadyTried(["24"], "23")).toBe(false);
   });
   it("il vocale originale arriva solo con l'aiuto", () => {
     const vocale = steps.find((s) => s.tipo === "vocale")!;

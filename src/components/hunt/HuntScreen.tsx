@@ -94,6 +94,8 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
     );
   }
 
+  if (!step.opzioni) return <OpenAnswer tried={step.eliminated} busy={busy} error={error} onAnswer={answer} />;
+
   return (
     <div className="grid grid-cols-1 gap-2">
       {step.opzioni.map((o) => {
@@ -106,6 +108,38 @@ function QuizPad({ step, actions, onDone }: { step: Extract<StepView, { kind: "q
       })}
       <ErrorText>{error}</ErrorText>
     </div>
+  );
+}
+
+/** Domanda aperta: la squadra scrive la risposta, quelle sbagliate restano barrate sotto. */
+function OpenAnswer({ tried, busy, error, onAnswer }: { tried: string[]; busy: boolean; error: string | null; onAnswer: (a: string) => Promise<void> }) {
+  const [text, setText] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onAnswer(text.trim());
+    setText("");
+  };
+  return (
+    <Card>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <label htmlFor="quiz-answer" className="text-center font-bold">
+          ✍️ Scrivete la vostra risposta.
+        </label>
+        <input
+          id="quiz-answer"
+          autoComplete="off"
+          maxLength={60}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="rounded-2xl border border-line bg-night px-4 py-3 text-center text-3xl font-bold outline-none focus:border-pink"
+        />
+        <Button type="submit" disabled={busy || !text.trim()} className="text-lg">
+          {busy ? "Controllo…" : "Rispondi"}
+        </Button>
+        <ErrorText>{error}</ErrorText>
+        {tried.length > 0 && <p className="text-center text-muted">Già provate: {tried.map((t) => <s key={t} className="mx-1">{t}</s>)}</p>}
+      </form>
+    </Card>
   );
 }
 
