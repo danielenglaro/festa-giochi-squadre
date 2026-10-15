@@ -28,13 +28,14 @@ export const COMMON = {
 
 const FOTO_DIDASCALIA = "Riconoscete questo dettaglio? Lì vi aspetta il prossimo foglietto.";
 const DARTS = { tipo: "sfida_frecciette", nascondiglio: "Postazione del festeggiato (freccette)", foglietto: null, testo: COMMON.frecciette } as const;
-// Uguale per tutte le squadre. 💺 = POSTO − O + A = POSTA; le due case che si guardano = di fronte.
+// Uguale per tutte le squadre. 💺 = POSTO − O + A = POSTA. Le cassette sono due: "ma quale?" li fa pensare a quella di fronte.
 const FINALE = {
   tipo: "finale",
   nascondiglio: "Tesoro – cassetta della posta della casa di fronte (chiave scotchata dietro)",
   foglietto: null,
-  rebus: "💺 − O + A\n🏠 ⟷ 🏠",
-  soluzione: "POSTO − O + A = POSTA, di fronte → la cassetta della posta della casa di fronte",
+  rebus: "💺 − O + A",
+  testo: "(ma quale?)",
+  soluzione: "POSTO − O + A = POSTA → la cassetta della posta, ma quella della casa di fronte",
   aiuto: "🕳️ + DELLE + 🔤",
 } as const;
 
