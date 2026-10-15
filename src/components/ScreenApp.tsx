@@ -334,7 +334,7 @@ function AdvantageScene({ ctx }: { ctx: Ctx }) {
       </ol>
       {hasTie && !revealed && <p className="text-center text-4xl font-extrabold text-yellow animate-pulse">⚖️ Pari punti! Decide il tempo totale…</p>}
       <p className="text-center text-3xl text-muted">
-        Il vantaggio è la soglia delle freccette nella caccia: ognuno tira una freccetta e la somma deve superare la vostra soglia, altrimenti si ritira un
+        Il vantaggio è la soglia delle freccette nella caccia: ognuno tira una freccetta e la somma deve arrivare almeno alla vostra soglia, altrimenti si ritira un
         giro.
       </p>
     </div>

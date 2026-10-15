@@ -5,7 +5,7 @@ import "server-only";
 // dallo stesso wifi, e chi scrive giusto non deve mai essere fermato. In memoria: basta per una festa.
 
 const WINDOW_MS = 60_000;
-export const MAX_WRONG_PER_MINUTE = 10;
+export const MAX_WRONG_PER_MINUTE = 20;
 const wrong = new Map<string, number[]>();
 
 const recent = (ip: string, now: number) => (wrong.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);

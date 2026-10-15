@@ -40,6 +40,7 @@ export const normalizeAnswer = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
+    .replace(/€/g, "euro")
     .replace(/,/g, ".")
     .replace(/[^a-z0-9.]/g, "")
     .replace(/^\.+|\.+$/g, "");
@@ -50,10 +51,17 @@ const numbersIn = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => 
 export function quizAnswerOk(step: Extract<HuntStep, { tipo: "quiz" }>, answer: string): boolean {
   if (step.opzioni) return answer === step.corretta;
   const accepted = [step.corretta, ...(step.accetta ?? [])];
-  const core = (s: string) => normalizeAnswer(s.toLowerCase().replace(/\b(il|l'|lo|al|dopo|in|giorn[oi]|centesim[oi]|cent|di|euro)\b|€/g, " "));
+  // Le parole di contorno non contano ("l'ottavo giorno" = "ottavo"); le unità di misura sì ("5 euro" ≠ "5 centesimi").
+  const core = (s: string) => normalizeAnswer(s.toLowerCase().replace(/\b(il|l'|lo|al|dopo|in|giorn[oi])\b/g, " "));
   if (accepted.some((a) => normalizeAnswer(a) === normalizeAnswer(answer) || core(a) === core(answer))) return true;
   const nums = numbersIn(answer);
-  return nums.length === 1 && accepted.some((a) => /^\d+(?:[.,]\d+)?$/.test(a.trim()) && numbersIn(a)[0] === nums[0]);
+  if (nums.length !== 1) return false;
+  const numeric = (a: string) => (/^\d+(?:[.,]\d+)?$/.test(a.trim()) ? numbersIn(a)[0] : null);
+  const low = answer.toLowerCase();
+  // Con l'unità scritta si confronta col valore vero (in euro): "5 centesimi" = 0,05; "5 euro" = 5.
+  if (/cent/.test(low)) return numeric(step.corretta) === Math.round(nums[0]) / 100;
+  if (/euro|€/.test(low)) return numeric(step.corretta) === nums[0];
+  return accepted.some((a) => numeric(a) === nums[0]);
 }
 
 /** Attesa dopo un codice sbagliato: 10 s, poi 20 s, 30 s… fino a 60 s, finché non indovinano un codice. */

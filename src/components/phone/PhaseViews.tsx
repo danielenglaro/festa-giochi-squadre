@@ -113,7 +113,7 @@ export function AdvantagePhone({ event, challenges, teamId }: { event: EventDoc;
             con {fmtPoints(st.points[teamId])} · {fmtStopwatch(st.total[teamId])} in tutto
           </p>
           <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos)}</p>
-          <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non supera la soglia, ritirate un giro.</p>
+          <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non arriva alla soglia, ritirate un giro.</p>
         </Card>
       )}
       <Card>

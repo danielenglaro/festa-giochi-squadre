@@ -103,6 +103,11 @@ describe("avanzamento", () => {
   it("regia: la squadra si scalda piano col tempo sulla tappa, rossa a 15 minuti", () => {
     expect([0, 5, 7.5, 15, 40].map((m) => stuckHeat(m * 60_000))).toEqual([0, 1 / 3, 0.5, 1, 1]);
   });
+  it("quiz aperto con soldi: conta l'unità (5 euro è sbagliato)", () => {
+    const palla = { n: 0, tipo: "quiz" as const, nascondiglio: "", foglietto: null, domanda: "", corretta: "0,05", accetta: ["5 centesimi", "cinque centesimi di euro", "5"] };
+    for (const a of ["0,05", "0.05 €", "€0,05", "5 centesimi", "5 cent", "5 centesimi di euro", "cinque centesimi di euro", "5"]) expect(quizAnswerOk(palla, a), a).toBe(true);
+    for (const a of ["5 euro", "5€", "€ 5", "0,5", "50 centesimi", "10 centesimi", "0,10"]) expect(quizAnswerOk(palla, a), a).toBe(false);
+  });
   it("codici sbagliati: attesa di 10 s in più ogni volta, al massimo 60", () => {
     expect([1, 2, 3, 6, 7, 20].map(codeLockMs)).toEqual([10_000, 20_000, 30_000, 60_000, 60_000, 60_000]);
   });

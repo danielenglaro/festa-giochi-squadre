@@ -41,7 +41,7 @@ export function AdvantageControl({ event, challenges, act, busy }: { event: Even
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted">Ognuno tira una freccetta; se la somma non supera la soglia, la squadra ritira un giro.</p>
+        <p className="mt-2 text-xs text-muted">Ognuno tira una freccetta; se la somma non arriva alla soglia (basta pari), la squadra ritira un giro.</p>
       </div>
 
       <Button variant="ghost" disabled={busy} onClick={() => act({ action: "showHuntRules", show: !event.huntRules })}>

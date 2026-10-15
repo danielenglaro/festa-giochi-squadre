@@ -57,7 +57,7 @@ export const missingPlaceholders = (): string[] =>
 export const COMMON = {
   frecciette:
     "Prima di proseguire dovete superare la prova delle freccette.\n" +
-    "Raggiungete Daniele alla postazione: ognuno tira una freccetta e la somma deve superare i:",
+    "Raggiungete Daniele alla postazione: ognuno tira una freccetta e la somma deve arrivare almeno a:",
 };
 
 const FOTO_DIDASCALIA = "Riconoscete questo dettaglio? Lì vi aspetta il prossimo foglietto.";
@@ -192,7 +192,7 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
       // Domanda aperta di logica: la risposta di pancia (10 centesimi) è sbagliata.
       domanda: "Una mazza e una palla costano in tutto 1,10 €. La mazza costa 1 € più della palla. Quanto costa la palla?",
       corretta: "0,05",
-      accetta: ["5 centesimi", "5 cent", "cinque centesimi", "5"],
+      accetta: ["5 centesimi", "5 cent", "cinque centesimi", "cinque cent", "cinque centesimi di euro", "5"],
       aiuto: "Se la palla costasse 10 centesimi, quanto costerebbe la mazza? E in tutto?",
     },
     { n: 7, ...FINALE },

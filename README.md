@@ -41,7 +41,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 7. **Caccia**
    - “Avvia la caccia”. Ogni squadra vede il suo indizio.
    - Trovato il foglietto, scrive il codice e lo step successivo si sblocca da solo. Un codice di un'altra squadra o di una tappa successiva viene riconosciuto.
-   - Le freccette le sblocchi tu (“🎯 Freccette superate”): ognuno tira una freccetta, se la somma non supera la soglia la squadra ritira un giro.
+   - Le freccette le sblocchi tu (“🎯 Freccette superate”): ognuno tira una freccetta, se la somma non arriva alla soglia (40 su 40 basta) la squadra ritira un giro.
    - Nel quiz la risposta si scrive (o si sceglie tra le opzioni): se è sbagliata tutta la squadra aspetta 60 secondi prima di riprovare.
    - Dopo un codice sbagliato la squadra aspetta 10 secondi, poi 20, 30… fino a 60, finché non indovina un codice. I codici di altre squadre o già usati non fanno aspettare.
    - In regia vedi per ogni squadra la tappa, da quanto è ferma sulla tappa (la scheda passa piano dal verde al rosso in 15 minuti, e segna quante tappe è dietro alla prima), i tentativi, la soglia delle freccette, e puoi inviare un aiuto. In “Emergenza” puoi sbloccare a mano se un foglietto si perde.
