@@ -17,6 +17,11 @@ export const HUNT_RULES: { icona: string; titolo: string; testo: string }[] = [
     testo: "Ogni squadra ha i suoi indizi, ma il modo per risolverli è lo stesso: le altre squadre hanno le orecchie lunghe.",
   },
   {
+    icona: "⏳",
+    titolo: "Niente tentativi a caso",
+    testo: "Ogni codice o risposta sbagliata blocca la squadra per un po', e l'attesa si allunga a ogni errore.",
+  },
+  {
     icona: "🙈",
     titolo: "I foglietti degli altri non si toccano",
     testo: "Se trovate quello di un'altra squadra, rimettetelo dov'era.",
