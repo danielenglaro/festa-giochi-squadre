@@ -159,7 +159,8 @@ export const HUNT: Record<TeamId, HuntStep[]> = {
   // Stesso ordine dei Rossi, cambia solo dove cadono le freccette (1, 3, 5, 7: due tappe tra una squadra e l'altra).
   // Blu: 🎯 alla 5.
   blu: [
-    { n: 0, ...tbdIndovinello("B1", { nascondiglio: "Mobile alto e stretto dei DVD (sopra o dietro, non tra i DVD)", zona: "Sala" }) },
+    // Citazioni di un film: il foglietto è dentro la custodia di quel DVD.
+    { n: 0, ...tbdIndovinello("B1", { nascondiglio: `Dentro la custodia del DVD di ${TBD} (mobile alto e stretto dei DVD)`, zona: "Sala" }) },
     {
       n: 1,
       tipo: "foto_zoom",
