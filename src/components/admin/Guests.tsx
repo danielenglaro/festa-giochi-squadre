@@ -212,6 +212,19 @@ function CredentialsCard({ guest, password, act, busy, onPasswordsChanged }: Pro
         >
           🔄 Nuova password
         </Button>
+        {guest.loggedInAt && (
+          <Button
+            variant="ghost"
+            className="text-sm"
+            disabled={busy}
+            onClick={() =>
+              confirm(`${guest.displayName} risulta entrato: rimetterlo in attesa? Se l'hai aperto tu da un telefono, prima premi "Esci" su quel telefono.`) &&
+              act({ action: "resetLogin", key: guest.key })
+            }
+          >
+            ⏪ Rimetti in attesa
+          </Button>
+        )}
         {confirmRemove ? (
           <Button variant="danger" className="text-sm" disabled={busy} onClick={() => act({ action: "removeGuest", key: guest.key })}>
             Sì, togli {guest.displayName}

@@ -57,6 +57,7 @@ const Action = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("removeGuest"), key: z.string().min(1) }),
   z.object({ action: z.literal("newPassword"), key: z.string().min(1) }),
+  z.object({ action: z.literal("resetLogin"), key: z.string().min(1) }),
   z.object({ action: z.literal("setGuestPhoto"), key: z.string().min(1), dataUrl: z.string().max(1_400_000) }),
   z.object({ action: z.literal("balanceTeams"), all: z.boolean() }),
 
@@ -238,6 +239,14 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         .delete(bracketsCol(slug).doc(body.key))
         .commit();
       return;
+
+    // Segnato come entrato per sbaglio (es. aperto da un altro telefono): torna in attesa, sparisce dagli arrivi.
+    case "resetLogin": {
+      const ref = participantsCol(slug).doc(body.key);
+      if (!(await ref.get()).exists) throw new ApiError(404, "Ospite non trovato");
+      await ref.update({ loggedInAt: null });
+      return;
+    }
 
     case "newPassword": {
       const existing = await credentialsCol(slug).get();
