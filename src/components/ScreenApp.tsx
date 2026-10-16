@@ -523,7 +523,7 @@ function SoundButton() {
             type="range"
             min={0.05}
             max={MAX_VOLUME}
-            step={0.05}
+            step={0.01}
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
             onPointerUp={() => sfx.ding()}

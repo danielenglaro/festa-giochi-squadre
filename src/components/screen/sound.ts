@@ -5,11 +5,10 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 // Suoni leggeri della TV, generati dal browser (niente file da caricare). Solo sulla schermata TV: i telefoni
 // non li usano. I browser li permettono solo dopo un tocco sulla pagina, per questo c'è il pulsante "Attiva i suoni".
 
-// Volume regolabile dalla TV (ricordato su quel PC). Di base alto: con la musica della festa i suoni devono
-// farsi sentire. Il compressore evita che si sommino gracchiando.
+// Volume regolabile dalla TV (ricordato su quel PC): con la musica della festa può servire alzarlo.
 const VOLUME_KEY = "pf_tv_volume";
-export const MAX_VOLUME = 2;
-let volume = 0.8;
+export const MAX_VOLUME = 1;
+let volume = 0.16;
 try {
   const saved = Number(globalThis.localStorage?.getItem(VOLUME_KEY));
   if (saved > 0 && saved <= MAX_VOLUME) volume = saved;
@@ -17,7 +16,6 @@ try {
   // niente memoria: si parte dal volume di base
 }
 let ctx: AudioContext | null = null;
-let bus: AudioNode | null = null;
 let enabled = false;
 const listeners = new Set<() => void>();
 
@@ -28,16 +26,6 @@ export async function setSoundOn(on: boolean) {
   if (on) {
     try {
       ctx ??= new AudioContext();
-      if (!bus) {
-        const comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -14;
-        comp.knee.value = 6;
-        comp.ratio.value = 10;
-        comp.attack.value = 0.003;
-        comp.release.value = 0.15;
-        comp.connect(ctx.destination);
-        bus = comp;
-      }
       await ctx.resume();
     } catch {
       // browser senza audio: si resta muti
@@ -67,7 +55,7 @@ function out() {
   if (!enabled || !ctx || ctx.state !== "running") return null;
   const master = ctx.createGain();
   master.gain.value = volume;
-  master.connect(bus ?? ctx.destination);
+  master.connect(ctx.destination);
   return { c: ctx, master, t0: ctx.currentTime };
 }
 
