@@ -29,7 +29,7 @@ import {
 import type { OutfitResults } from "@/lib/server/outfit";
 import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
-import { setSoundOn, sfx, useSfxOnChange, useSfxOnMount, useSoundOn } from "./screen/sound";
+import { MAX_VOLUME, setSoundOn, setVolume, sfx, useSfxOnChange, useSfxOnMount, useSoundOn, useVolume } from "./screen/sound";
 import { NeonTitle } from "./NeonTitle";
 import { Avatar, HuntProgress, TeamBars } from "./party";
 import { OutfitRevealSlide } from "./screen/OutfitReveal";
@@ -513,13 +513,33 @@ function AwardSlide({ slide }: { slide: ReturnType<typeof outfitSlides>[number] 
 /** I browser fanno partire i suoni solo dopo un tocco: si accendono qui, una volta, sul PC della TV. */
 function SoundButton() {
   const on = useSoundOn();
+  const volume = useVolume();
   return (
-    <button
-      onClick={() => void setSoundOn(!on)}
-      className={`absolute right-44 top-4 z-50 rounded-xl px-3 py-2 text-sm hover:opacity-100 ${on ? "bg-white/5 text-muted opacity-40" : "bg-pink/20 text-ink opacity-80"}`}
-    >
-      {on ? "🔊 Suoni accesi" : "🔇 Attiva i suoni"}
-    </button>
+    <div className="absolute right-44 top-4 z-50 flex items-center gap-2">
+      {on && (
+        <label className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-muted opacity-40 hover:opacity-100">
+          Volume
+          <input
+            type="range"
+            min={0.05}
+            max={MAX_VOLUME}
+            step={0.05}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            onPointerUp={() => sfx.ding()}
+            onKeyUp={() => sfx.ding()}
+            className="w-32 accent-pink"
+          />
+          <span className="w-10 tabular-nums">{Math.round((volume / MAX_VOLUME) * 100)}%</span>
+        </label>
+      )}
+      <button
+        onClick={() => void setSoundOn(!on)}
+        className={`rounded-xl px-3 py-2 text-sm hover:opacity-100 ${on ? "bg-white/5 text-muted opacity-40" : "bg-pink/20 text-ink opacity-80"}`}
+      >
+        {on ? "🔊 Suoni accesi" : "🔇 Attiva i suoni"}
+      </button>
+    </div>
   );
 }
 

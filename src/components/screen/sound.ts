@@ -5,8 +5,19 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 // Suoni leggeri della TV, generati dal browser (niente file da caricare). Solo sulla schermata TV: i telefoni
 // non li usano. I browser li permettono solo dopo un tocco sulla pagina, per questo c'è il pulsante "Attiva i suoni".
 
-const VOLUME = 0.16;
+// Volume regolabile dalla TV (ricordato su quel PC). Di base alto: con la musica della festa i suoni devono
+// farsi sentire. Il compressore evita che si sommino gracchiando.
+const VOLUME_KEY = "pf_tv_volume";
+export const MAX_VOLUME = 2;
+let volume = 0.8;
+try {
+  const saved = Number(globalThis.localStorage?.getItem(VOLUME_KEY));
+  if (saved > 0 && saved <= MAX_VOLUME) volume = saved;
+} catch {
+  // niente memoria: si parte dal volume di base
+}
 let ctx: AudioContext | null = null;
+let bus: AudioNode | null = null;
 let enabled = false;
 const listeners = new Set<() => void>();
 
@@ -17,6 +28,16 @@ export async function setSoundOn(on: boolean) {
   if (on) {
     try {
       ctx ??= new AudioContext();
+      if (!bus) {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 6;
+        comp.ratio.value = 10;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.15;
+        comp.connect(ctx.destination);
+        bus = comp;
+      }
       await ctx.resume();
     } catch {
       // browser senza audio: si resta muti
@@ -29,12 +50,24 @@ export async function setSoundOn(on: boolean) {
 
 export const useSoundOn = () => useSyncExternalStore(subscribeSound, isSoundOn, () => false);
 
+export function setVolume(v: number) {
+  volume = Math.min(MAX_VOLUME, Math.max(0.05, v));
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // vale solo finché la pagina resta aperta
+  }
+  listeners.forEach((fn) => fn());
+}
+
+export const useVolume = () => useSyncExternalStore(subscribeSound, () => volume, () => volume);
+
 /** Uscita audio pronta, o null se i suoni sono spenti. */
 function out() {
   if (!enabled || !ctx || ctx.state !== "running") return null;
   const master = ctx.createGain();
-  master.gain.value = VOLUME;
-  master.connect(ctx.destination);
+  master.gain.value = volume;
+  master.connect(bus ?? ctx.destination);
   return { c: ctx, master, t0: ctx.currentTime };
 }
 
