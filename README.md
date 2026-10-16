@@ -52,6 +52,8 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 
 La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare alla fase giusta dalla barra in alto della regia.
 
+**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono leggero: cambio di schermata, arrivi, squadre, cronometro, tempi, classifica e spareggio, notizie della caccia, tesoro e premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
+
 ## Contenuti della caccia
 
 Foto e audio della caccia vanno in [assets/](assets/README.md) (non in `public/`). Indizi, nascondigli e quiz sono in [src/config/hunt.ts](src/config/hunt.ts) (solo lato server: non arrivano mai nel codice dei telefoni).

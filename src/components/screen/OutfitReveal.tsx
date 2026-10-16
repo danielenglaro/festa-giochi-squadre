@@ -5,6 +5,7 @@ import { fmtPercent } from "@/lib/format";
 import type { OutfitSlide } from "@/lib/outfitSlides";
 import type { OutfitResultRow } from "@/lib/server/outfit";
 import { celebrate } from "../celebrate";
+import { sfx } from "./sound";
 import { Avatar } from "../party";
 
 const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" } as const;
@@ -18,7 +19,10 @@ const stats = (r: OutfitResultRow) =>
 export function OutfitRevealSlide({ slide }: { slide: OutfitSlide }) {
   const isWinner = slide.kind === "podium" && slide.rank === 1;
   useEffect(() => {
-    if (isWinner) celebrate();
+    if (!isWinner) return;
+    celebrate();
+    sfx.cymbal(0.3);
+    sfx.fanfare(0.4);
   }, [isWinner]);
 
   switch (slide.kind) {
