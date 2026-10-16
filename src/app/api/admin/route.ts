@@ -51,6 +51,8 @@ const Action = z.discriminatedUnion("action", [
     action: z.literal("updateGuest"),
     key: z.string().min(1),
     teamId: Team.nullable().optional(),
+    /** Fuori dalle squadre (solo outfit, o andato via). */
+    noTeam: z.boolean().optional(),
     character: z.string().max(60).optional(),
   }),
   z.object({ action: z.literal("removeGuest"), key: z.string().min(1) }),
@@ -154,6 +156,24 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       tx.update(challengeRef(id), fn(snap.data() as ChallengeDoc));
     });
 
+  /** Soglia delle freccette ricalcolata sui giocatori attuali, per le squadre che non le hanno ancora superate. */
+  const refreshDartsThresholds = async (teams: TeamId[]) => {
+    const event = await loadEvent(slug);
+    if (!event.huntStartedAt || event.winnerTeam || !teams.length) return;
+    const [challenges, guests] = await Promise.all([loadChallenges(slug), loadParticipants(slug)]);
+    const { order } = standings(event, challenges);
+    await db.runTransaction(async (tx) => {
+      const docs = await Promise.all(teams.map((t) => tx.get(huntCol(slug).doc(t))));
+      teams.forEach((t, i) => {
+        if (!docs[i].exists) return;
+        const doc = docs[i].data() as HuntDoc;
+        const dartsStep = teamSteps(t).findIndex((s) => s.tipo === "sfida_frecciette");
+        if (doc.step > dartsStep) return;
+        tx.update(docs[i].ref, { dartsThreshold: dartsFor(order.indexOf(t), teamSize(guests, t)) });
+      });
+    });
+  };
+
   switch (body.action) {
     /* ------------------------------ Ospiti ------------------------------ */
     case "addGuests": {
@@ -193,11 +213,19 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     case "updateGuest": {
       const ref = participantsCol(slug).doc(body.key);
-      if (!(await ref.get()).exists) throw new ApiError(404, "Ospite non trovato");
+      const snap = await ref.get();
+      if (!snap.exists) throw new ApiError(404, "Ospite non trovato");
+      const before = (snap.data() as ParticipantDoc).teamId;
       const patch: Record<string, unknown> = {};
       if (body.teamId !== undefined) patch.teamId = body.teamId;
+      if (body.teamId) patch.noTeam = false;
+      if (body.noTeam !== undefined) patch.noTeam = body.noTeam;
+      if (body.noTeam) patch.teamId = null;
       if (body.character !== undefined) patch.character = cleanDisplayName(body.character) || FieldValue.delete();
       await ref.update(patch);
+      // A caccia in corso cambia chi tira le freccette: soglia di nuovo in proporzione ai giocatori rimasti.
+      const after = "teamId" in patch ? (patch.teamId as TeamId | null) : before;
+      if (before !== after) await refreshDartsThresholds([before, after].filter((t): t is TeamId => !!t));
       return;
     }
 
@@ -251,7 +279,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     case "revealTeams": {
       if (body.revealed) {
-        const unassigned = (await loadParticipants(slug)).filter((p) => !p.teamId);
+        const unassigned = (await loadParticipants(slug)).filter((p) => !p.teamId && !p.noTeam);
         if (unassigned.length) throw new ApiError(409, `Mancano ancora in squadra: ${unassigned.map((p) => p.displayName).join(", ")}`);
       }
       await ev.update({ teamsRevealed: body.revealed, ...(body.revealed ? { phase: "squadre" } : {}) });

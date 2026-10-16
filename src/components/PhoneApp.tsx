@@ -137,6 +137,15 @@ function Main({ me, data, event }: { me: Participant; data: EventData; event: Ev
     );
   }
 
+  // Fuori dalle squadre (solo outfit, o andato via): nelle fasi a squadre fa il tifo.
+  if (me.noTeam && (event.phase === "squadre" || event.phase === "vantaggio" || event.phase === "caccia")) {
+    return (
+      <Notice emoji="📣" title="Stasera fai il tifo!">
+        Il torneo dei vestiti è anche tuo: guarda lo schermo.
+      </Notice>
+    );
+  }
+
   switch (event.phase) {
     case "arrivi":
       return <Welcome me={me} onChangePhoto={() => setEditingPhoto(true)} />;

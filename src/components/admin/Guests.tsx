@@ -39,8 +39,9 @@ export function Guests(props: Props) {
   const shown = filter ? matchParticipants(filter, participants, 100) : [...participants].sort(byName);
   type Group = { id: string; title: string | null; color: string | null; ink: string | null; people: Participant[] };
   const groups: Group[] = [
-    { id: "none", title: "Senza squadra", color: null, ink: null, people: shown.filter((p) => !p.teamId) },
+    { id: "none", title: "Senza squadra", color: null, ink: null, people: shown.filter((p) => !p.teamId && !p.noTeam) },
     ...TEAM_IDS.map((t) => ({ id: t, title: TEAMS[t].name, color: TEAMS[t].color, ink: TEAMS[t].ink, people: shown.filter((p) => p.teamId === t) })),
+    { id: "out", title: "📣 Fuori dalle squadre (solo outfit / andati via)", color: null, ink: null, people: shown.filter((p) => p.noTeam) },
   ].filter((g) => g.people.length > 0);
   const selected = open && participants.find((p) => p.key === open.key);
 
@@ -60,7 +61,8 @@ export function Guests(props: Props) {
               {TEAMS[t].name} {counts[i]}
             </span>
           ))}
-          <span className="rounded-full bg-white/5 px-3 py-1">Senza squadra {participants.filter((p) => !p.teamId).length}</span>
+          <span className="rounded-full bg-white/5 px-3 py-1">Senza squadra {participants.filter((p) => !p.teamId && !p.noTeam).length}</span>
+          <span className="rounded-full bg-white/5 px-3 py-1">📣 Fuori {participants.filter((p) => p.noTeam).length}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" className="text-sm" disabled={busy} onClick={() => act({ action: "balanceTeams", all: false })}>
@@ -111,7 +113,7 @@ export function Guests(props: Props) {
                         onClick={() => {
                           // Dopo l'annuncio delle squadre un tocco sbagliato sposterebbe l'ospite a festa in corso.
                           if (props.event.teamsRevealed) {
-                            if (p.teamId === t || !confirm(`Spostare ${p.displayName} nei ${TEAMS[t].name}?`)) return;
+                            if (p.teamId === t || !confirm(`${p.noTeam ? "Far rientrare" : "Spostare"} ${p.displayName} nei ${TEAMS[t].name}?`)) return;
                             act({ action: "updateGuest", key: p.key, teamId: t });
                           } else act({ action: "updateGuest", key: p.key, teamId: p.teamId === t ? null : t });
                         }}
@@ -121,6 +123,19 @@ export function Guests(props: Props) {
                         {TEAMS[t].prefix}
                       </button>
                     ))}
+                    <button
+                      title="Fuori dalle squadre: fa solo il torneo outfit, o è andato via"
+                      aria-pressed={!!p.noTeam}
+                      onClick={() => {
+                        if (p.noTeam) return;
+                        const msg = `${p.displayName} esce dalle squadre (solo torneo outfit / andato via)?${p.teamId ? ` Da adesso i ${TEAMS[p.teamId].name} contano un giocatore in meno.` : ""}`;
+                        if (props.event.teamsRevealed && !confirm(msg)) return;
+                        act({ action: "updateGuest", key: p.key, noTeam: true });
+                      }}
+                      className={`h-7 w-7 rounded-full bg-white/10 text-sm transition ${p.noTeam ? "scale-110 ring-2 ring-ink" : "opacity-40 hover:opacity-80"}`}
+                    >
+                      📣
+                    </button>
                   </span>
                   <button onClick={() => setOpen({ key: p.key, mode: "credentials" })} className="rounded-xl bg-white/5 px-2 py-1" title="Credenziali">
                     🔑

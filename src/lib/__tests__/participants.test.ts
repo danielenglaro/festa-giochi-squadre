@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TEAM_IDS } from "../../config/teams";
-import { balanceTeams, matchParticipants } from "../participants";
+import { balanceTeams, matchParticipants, teamSize } from "../participants";
 import type { Participant } from "../types";
 
 const p = (displayName: string, extra: Partial<Participant> = {}): Participant => ({
@@ -39,5 +39,10 @@ describe("balanceTeams", () => {
     const a = balanceTeams(fixed, false);
     expect(Object.keys(a).sort()).toEqual(["d", "e", "f"]);
     expect(Object.values(a)).not.toContain("rossi");
+  });
+  it("chi è fuori dalle squadre (solo outfit / andato via) non viene rimesso dentro né contato", () => {
+    const guests = [p("A", { teamId: "rossi" }), p("B", { noTeam: true }), p("C")];
+    for (const all of [false, true]) expect(Object.keys(balanceTeams(guests, all))).not.toContain("b");
+    expect(teamSize([p("A", { teamId: "rossi" }), p("B", { noTeam: true, teamId: null }), p("C", { teamId: "rossi" })], "rossi")).toBe(2);
   });
 });

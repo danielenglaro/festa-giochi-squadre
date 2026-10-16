@@ -14,6 +14,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 1. **Prima della festa**
    - In regia, *Ospiti → Aggiungi ospiti*: incolla i nomi, uno per riga. Le password (es. `gatto42`) vengono generate da sole.
    - Assegna le squadre toccando i pallini R/B/V/G, oppure usa “🎲 Metti in squadra chi manca”.
+   - Chi fa solo il torneo outfit, o va via prima: tocca 📣 **Fuori dalle squadre**. Non blocca l'annuncio, "Metti in squadra" non lo rimette dentro e sul telefono vede "Stasera fai il tifo!". Resta nel torneo outfit. Da quel momento la sua squadra conta un giocatore in meno: le sfide già cronometrate restano com'erano, e a caccia in corso la soglia delle freccette si ricalcola (se non le hanno ancora superate). Per farlo rientrare basta toccare il colore di una squadra.
    - In *Prepara la caccia*:
      - controlla che ci siano le 4 foto zoom e i 4 vocali (file in `assets/`, o foto scattate da lì);
      - stampa i foglietti;

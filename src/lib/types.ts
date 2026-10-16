@@ -57,6 +57,8 @@ export interface ParticipantDoc {
   character?: string;
   /** Ha finito il suo torneo outfit. */
   outfitDoneAt?: number | null;
+  /** Fuori dalle squadre apposta (fa solo il torneo outfit, o è andato via): niente sfide né caccia. */
+  noTeam?: boolean;
 }
 export interface Participant extends ParticipantDoc {
   key: string;

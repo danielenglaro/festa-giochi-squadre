@@ -27,6 +27,7 @@ export function balanceTeams(participants: Participant[], all: boolean, rng: () 
   const counts = Object.fromEntries(TEAM_IDS.map((t) => [t, 0])) as Record<TeamId, number>;
   const toPlace: Participant[] = [];
   for (const p of participants) {
+    if (p.noTeam) continue; // fuori dalle squadre apposta: non si rimette dentro
     if (!all && p.teamId) counts[p.teamId]++;
     else toPlace.push(p);
   }
