@@ -3,17 +3,14 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CHALLENGES } from "@/config/challenges";
-import { HUNT_RULES } from "@/config/huntRules";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
-import { dartsFor } from "@/lib/advantage";
 import { getJson } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
 import { useServerNow } from "@/lib/client/useServerClock";
-import { fmtDuration, fmtPoints, fmtStopwatch } from "@/lib/format";
-import { HUNT_TOTAL_STEPS } from "@/lib/huntTypes";
+import { fmtPoints, fmtStopwatch } from "@/lib/format";
 import { outfitSlides } from "@/lib/outfitSlides";
-import { teamMembers, teamSize } from "@/lib/participants";
+import { teamMembers } from "@/lib/participants";
 import {
   CHALLENGE_POINTS,
   MAX_CHALLENGE_POINTS,
@@ -31,7 +28,7 @@ import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
 import { MAX_VOLUME, setSoundOn, setVolume, sfx, useSfxOnChange, useSfxOnMount, useSoundOn, useVolume } from "./screen/sound";
 import { NeonTitle } from "./NeonTitle";
-import { Avatar, HuntProgress, TeamBars } from "./party";
+import { Avatar, TeamBars } from "./party";
 import { OutfitRevealSlide } from "./screen/OutfitReveal";
 import { EventGate, Notice } from "./ui";
 
@@ -66,7 +63,6 @@ export default function ScreenApp({ screenKey }: { screenKey: string | null }) {
 
 function Scene({ ctx }: { ctx: Ctx }) {
   useSfxOnChange(ctx.event.phase, () => sfx.whoosh());
-  useSfxOnChange(ctx.event.huntRules ?? false, () => sfx.whoosh());
   switch (ctx.event.phase) {
     case "arrivi":
       return <Arrivals ctx={ctx} />;
@@ -76,12 +72,8 @@ function Scene({ ctx }: { ctx: Ctx }) {
       return <Teams ctx={ctx} />;
     case "sfide":
       return <ChallengesLive ctx={ctx} />;
-    case "vantaggio":
-      return ctx.event.huntRules ? <HuntRules /> : <AdvantageScene ctx={ctx} />;
-    case "caccia":
-      return <HuntLive ctx={ctx} />;
-    case "finale":
-      return <Winner ctx={ctx} />;
+    case "classifica":
+      return <FinalStandings ctx={ctx} />;
     case "premiazione":
       return <Awards ctx={ctx} />;
   }
@@ -313,33 +305,41 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ------------------------------ Vantaggio ------------------------------ */
+/* ------------------------------ Classifica ------------------------------ */
 
-function AdvantageScene({ ctx }: { ctx: Ctx }) {
+/** Classifica finale dei minigiochi: le righe entrano dal 4° al 1°, poi festa coi colori della vincitrice. */
+function FinalStandings({ ctx }: { ctx: Ctx }) {
   const st = standings(ctx.event, ctx.data.challenges);
   const tied = (t: TeamId) => tiedOnPoints(st, t);
   const hasTie = TEAM_IDS.some(tied);
   const unresolved = new Set(st.ties.flat());
   const [revealed, setRevealed] = useState(!hasTie);
+  /** Tutte le righe sono entrate: corona, coriandoli e foto della squadra vincitrice. */
+  const [party, setParty] = useState(false);
+  const winner = st.ties.length ? null : st.order[0];
   useSfxOnMount(() => {
     // Le righe entrano dal 4° al 1°; con lo spareggio, rullo di tamburi finché la TV non svela.
     st.order.forEach((t, i) => !(hasTie && tied(t)) && sfx.pop((3 - i) * 0.6));
     if (hasTie) sfx.drumroll((TIE_SUSPENSE_MS - 1900) / 1000, 1.9);
-    else sfx.ding(2.1);
   });
+  // Svelata la classifica (subito, o dopo la suspense dello spareggio): coriandoli della squadra vincitrice.
   useEffect(() => {
-    if (revealed) return;
-    const id = setTimeout(() => {
-      setRevealed(true);
-      celebrate();
-      sfx.cymbal();
-      sfx.fanfare(0.15);
-    }, TIE_SUSPENSE_MS);
+    const id = setTimeout(
+      () => {
+        setRevealed(true);
+        setParty(true);
+        celebrate(winner ? [TEAMS[winner].color, "#ffffff", "#ffd23f"] : undefined, 5000);
+        sfx.cymbal();
+        sfx.fanfare(0.15);
+      },
+      hasTie ? TIE_SUSPENSE_MS : 2400,
+    );
     return () => clearTimeout(id);
-  }, [revealed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="flex w-full max-w-6xl flex-col gap-8">
-      <h1 className="text-center text-6xl font-extrabold">🏆 Classifica finale delle sfide</h1>
+      <h1 className="text-center text-6xl font-extrabold">🏆 Classifica finale dei minigiochi</h1>
       <ol className="flex flex-col gap-4">
         {st.order.map((t, i) => {
           const isTied = tied(t);
@@ -369,115 +369,22 @@ function AdvantageScene({ ctx }: { ctx: Ctx }) {
                 <span className="text-4xl font-extrabold">{fmtPoints(st.points[t])}</span>
                 <span className={`font-mono text-2xl ${isTied ? "font-bold text-yellow" : "text-muted"}`}>⏱️ {fmtStopwatch(st.total[t])}</span>
               </span>
-              <span className="rounded-full bg-black/30 px-6 py-2 text-4xl font-extrabold">🎯 {unresolved.has(t) ? "?" : dartsFor(i, teamSize(ctx.data.participants, t))}</span>
+              {unresolved.has(t) ? <span className="text-4xl font-extrabold">?</span> : st.rank[t] === 1 && party && <span className="text-6xl animate-wiggle">👑</span>}
             </li>
           );
         })}
       </ol>
       {hasTie && !revealed && <p className="text-center text-4xl font-extrabold text-yellow animate-pulse">⚖️ Pari punti! Decide il tempo totale…</p>}
-      <p className="text-center text-3xl text-muted">
-        Il vantaggio è la soglia delle freccette nella caccia: ognuno tira una freccetta e la somma deve arrivare almeno alla vostra soglia, altrimenti si ritira un
-        giro.
-      </p>
-    </div>
-  );
-}
-
-function HuntRules() {
-  useSfxOnMount(() => HUNT_RULES.forEach((_, i) => sfx.whoosh(i * 0.5)));
-  return (
-    <div className="flex w-full max-w-6xl flex-col gap-10">
-      <h1 className="text-center text-6xl font-extrabold">📜 Le regole della caccia</h1>
-      <ul className="flex flex-col gap-6">
-        {HUNT_RULES.map((r, i) => (
-          <li key={r.titolo} className="flex items-center gap-8 rounded-3xl bg-white/5 p-6 animate-slide-up" style={{ animationDelay: `${i * 0.5}s` }}>
-            <span className="text-7xl">{r.icona}</span>
-            <div className="flex flex-col gap-1">
-              <span className="text-4xl font-extrabold">{r.titolo}</span>
-              <span className="text-3xl text-muted">{r.testo}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/* ------------------------------- Caccia ------------------------------- */
-
-function HuntLive({ ctx }: { ctx: Ctx }) {
-  const { event, data } = ctx;
-  const now = useServerNow(true, 1000);
-  const total = HUNT_TOTAL_STEPS;
-  return (
-    <div className="grid w-full max-w-7xl grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-12">
-      <div className="flex flex-col gap-8">
-        <div className="flex items-baseline justify-between">
-          <h1 className="text-6xl font-extrabold">🗺️ Caccia al tesoro</h1>
-          {event.huntStartedAt && <span className="text-6xl font-extrabold tabular-nums">{fmtDuration((event.huntEndedAt ?? now) - event.huntStartedAt)}</span>}
-        </div>
-        {TEAM_IDS.map((t) => {
-          const h = data.hunt.find((x) => x.teamId === t);
-          const done = h ? (event.winnerTeam === t ? total : h.step) : 0;
-          return (
-            <HuntProgress key={t} teamId={t} done={done} total={total} big>
-              {h && now < h.startAt && <span className="text-2xl text-muted">Parte tra {fmtDuration(h.startAt - now)}</span>}
-            </HuntProgress>
-          );
-        })}
-      </div>
-      <Feed ctx={ctx} />
-    </div>
-  );
-}
-
-function Feed({ ctx }: { ctx: Ctx }) {
-  const latest = ctx.data.feed.find((f) => f.at >= (ctx.event.huntStartedAt ?? 0))?.id ?? null;
-  useSfxOnChange(latest, (_, next) => next && sfx.chime());
-  return (
-    <ul className="flex flex-col gap-3">
-      {/* Solo le notizie della caccia: quelle delle sfide di prima qui non c'entrano. */}
-      {ctx.data.feed
-        .filter((f) => f.at >= (ctx.event.huntStartedAt ?? 0))
-        .slice(0, 7)
-        .map((f, i) => (
-          <li
-            key={f.id}
-            className={`rounded-2xl px-5 py-3 animate-slide-up ${i === 0 ? "text-3xl font-bold" : "text-xl text-muted"}`}
-            style={{ background: f.teamId ? `${TEAMS[f.teamId].color}${i === 0 ? "55" : "26"}` : "rgb(255 255 255 / 0.05)" }}
-          >
-            {f.text}
-          </li>
-        ))}
-    </ul>
-  );
-}
-
-/* ------------------------------- Finale ------------------------------- */
-
-function Winner({ ctx }: { ctx: Ctx }) {
-  const w = ctx.event.winnerTeam;
-  useEffect(() => {
-    if (!w) return;
-    celebrate([TEAMS[w].color, "#ffffff", "#ffd23f"], 5000);
-    sfx.cymbal();
-    sfx.fanfare(0.2);
-  }, [w]);
-  if (!w) return <Notice emoji="🏁" title="La caccia è finita" />;
-  const team = TEAMS[w];
-  return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center gap-8 text-center" style={{ background: `radial-gradient(circle, ${team.color}, var(--color-night) 80%)` }}>
-      <div className="text-[10rem] leading-none animate-wiggle">🏆</div>
-      <p className="text-5xl font-bold">Il tesoro è stato trovato da…</p>
-      <h1 className="text-[9rem] font-extrabold leading-none animate-pop">{team.article}!</h1>
-      <ul className="flex max-w-6xl flex-wrap justify-center gap-6">
-        {teamMembers(ctx.data.participants, w).map((p) => (
-          <li key={p.key} className="flex flex-col items-center gap-2">
-            <Avatar name={p.displayName} src={photo(ctx, p)} size={110} ring="#ffffff" />
-            <span className="text-2xl font-bold">{p.displayName}</span>
-          </li>
-        ))}
-      </ul>
+      {winner && party && (
+        <ul className="flex flex-wrap justify-center gap-4 animate-slide-up">
+          {teamMembers(ctx.data.participants, winner).map((p) => (
+            <li key={p.key} className="flex flex-col items-center gap-1">
+              <Avatar name={p.displayName} src={photo(ctx, p)} size={90} ring={TEAMS[winner].color} />
+              <span className="text-xl font-bold">{p.displayName}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

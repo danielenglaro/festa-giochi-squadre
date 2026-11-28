@@ -6,8 +6,8 @@ const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["lat
 const neon = Yellowtail({ variable: "--font-neon", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Ho sbagliato evento",
-  description: "La festa: torneo degli outfit, sfide a squadre e caccia al tesoro, tutto dal telefono.",
+  title: "La macchina del tempo",
+  description: "Il compleanno di Francesco: torneo dei costumi d'epoca e minigiochi a squadre, tutto dal telefono.",
 };
 
 export const viewport: Viewport = {

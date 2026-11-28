@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { AdminAction } from "@/app/api/admin/route";
-import type { AdminHuntInfo } from "@/app/api/admin/info/route";
 import { getJson, postJson } from "@/lib/client/api";
 import { Notice, Shell, Spinner } from "../ui";
 
@@ -53,19 +52,6 @@ export function AdminGate({ children }: { children: (screenKey: string, logout: 
     );
   }
   return <>{children(state.screenKey!, () => setState({ admin: false, screenKey: null }))}</>;
-}
-
-/** Contenuti completi della caccia (solo regia): indizi, nascondigli, codici, media caricati. */
-export function useHuntInfo() {
-  const [info, setInfo] = useState<AdminHuntInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    getJson<AdminHuntInfo>(`/api/admin/info?what=hunt`)
-      .then(setInfo)
-      .catch((e) => setError((e as Error).message));
-  }, []);
-  useEffect(reload, [reload]);
-  return { info, error, reload };
 }
 
 /** Password degli ospiti (solo regia). */

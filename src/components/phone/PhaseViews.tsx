@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react";
 import { CHALLENGES } from "@/config/challenges";
 import { REFERENCE_PLAYERS, TEAMS, type TeamId } from "@/config/teams";
-import { dartsFor } from "@/lib/advantage";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch } from "@/lib/format";
-import { teamMembers, teamSize } from "@/lib/participants";
+import { teamMembers } from "@/lib/participants";
 import { MAX_CHALLENGE_POINTS, TIE_SUSPENSE_MS, standings, teamTime, tiedOnPoints } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { Avatar, TeamBars } from "../party";
@@ -39,7 +38,7 @@ export function TeamReveal({ me, participants }: { me: Participant; participants
   );
 }
 
-/** Fase 1 dal telefono: la sfida in corso, chi sta giocando (col cronometro) e la classifica dei tempi. */
+/** Minigiochi dal telefono: la sfida in corso, chi sta giocando (col cronometro) e la classifica dei tempi. */
 export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc; challenges: ChallengeState[]; teamId: TeamId | null }) {
   const ch = CHALLENGES.find((c) => c.id === event.currentChallengeId);
   const state = challenges.find((c) => c.id === ch?.id);
@@ -77,7 +76,7 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
           )}
         </Card>
       ) : (
-        <Notice emoji="💪" title="Le sfide stanno per cominciare" />
+        <Notice emoji="🎲" title="I minigiochi stanno per cominciare" />
       )}
       <Card>
         <TeamBars values={st.points} order={st.order} highlight={teamId} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti: 4 al più veloce di ogni sfida, poi 3, 2, 1" />
@@ -86,18 +85,8 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
   );
 }
 
-/** Fine fase 1: posizione, tempo totale e soglia delle freccette della propria squadra. */
-export function AdvantagePhone({
-  event,
-  challenges,
-  teamId,
-  participants,
-}: {
-  event: EventDoc;
-  challenges: ChallengeState[];
-  teamId: TeamId | null;
-  participants: Participant[];
-}) {
+/** Fine dei minigiochi: posizione e tempo totale della propria squadra. */
+export function StandingsPhone({ event, challenges, teamId }: { event: EventDoc; challenges: ChallengeState[]; teamId: TeamId | null }) {
   const st = standings(event, challenges);
   const pos = teamId ? st.order.indexOf(teamId) : -1;
   // Pari punti: la TV svela la classifica con un po' di suspense, il telefono non deve rovinare la sorpresa.
@@ -122,19 +111,16 @@ export function AdvantagePhone({
     <div className="flex flex-col gap-4">
       {teamId && (
         <Card className="text-center animate-pop">
-          <p className="text-muted">Dopo le sfide siete</p>
+          <p className="text-muted">{pos === 0 ? "Avete vinto i minigiochi! 🏆" : "Alla fine dei minigiochi siete"}</p>
           <p className="text-6xl font-extrabold">{pos + 1}°</p>
           <p className="text-muted">
             con {fmtPoints(st.points[teamId])} · {fmtStopwatch(st.total[teamId])} in tutto
           </p>
-          <p className="mt-4 rounded-2xl bg-black/25 p-3 text-xl font-bold">🎯 La vostra soglia nelle freccette: {dartsFor(pos, teamSize(participants, teamId!))}</p>
-          <p className="mt-2 text-sm text-muted">Nella caccia ognuno tira una freccetta: se la somma non arriva alla soglia, ritirate un giro.</p>
         </Card>
       )}
       <Card>
-        <TeamBars values={st.points} order={st.order} highlight={teamId} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="Classifica finale delle sfide" />
+        <TeamBars values={st.points} order={st.order} highlight={teamId} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="Classifica finale dei minigiochi" />
       </Card>
-      <p className="text-center text-muted">Tra poco parte la caccia al tesoro! 🗺️</p>
     </div>
   );
 }

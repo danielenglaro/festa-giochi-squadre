@@ -120,7 +120,7 @@ export function Guests(props: Props) {
                         className={`h-7 w-7 rounded-full text-xs font-bold transition ${p.teamId === t ? "scale-110 ring-2 ring-ink" : "opacity-30 hover:opacity-70"}`}
                         style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}
                       >
-                        {TEAMS[t].prefix}
+                        {TEAMS[t].name[0]}
                       </button>
                     ))}
                     <button

@@ -66,11 +66,11 @@ export function ChallengeControl(props: Props) {
 
       {state && challengeComplete(state) && !state.run && (
         <Button
-          onClick={() => act(next ? { action: "showChallenge", id: next.id } : { action: "setPhase", phase: "vantaggio" })}
+          onClick={() => act(next ? { action: "showChallenge", id: next.id } : { action: "setPhase", phase: "classifica" })}
           disabled={busy}
           className="text-lg"
         >
-          {next ? `Prossima: ${next.emoji} ${next.title} ▶` : "🎁 Sfide finite: classifica e soglie ▶"}
+          {next ? `Prossima: ${next.emoji} ${next.title} ▶` : "🏆 Minigiochi finiti: classifica ▶"}
         </Button>
       )}
 

@@ -132,12 +132,6 @@ const sounds = {
     tone(o, 1320, delay, 0.7, "sine", 0.5);
     tone(o, 1980, delay, 0.5, "sine", 0.18);
   },
-  /** Una notizia della caccia: tre note che salgono. */
-  chime(delay = 0) {
-    const o = out();
-    if (!o) return;
-    [784, 988, 1319].forEach((f, i) => tone(o, f, delay + i * 0.09, 0.45, "triangle", 0.35));
-  },
   /** Rullo di tamburi che cresce, per la suspense. */
   drumroll(seconds: number, delay = 0) {
     const o = out();

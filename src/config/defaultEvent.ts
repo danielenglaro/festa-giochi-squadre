@@ -1,7 +1,10 @@
 import type { EventDoc } from "../lib/types";
 
-/** Documento Firestore della festa (l'app ne gestisce una sola, all'indirizzo base del sito). */
-export const EVENT_ID = "ho-sbagliato-evento";
+/**
+ * Documento Firestore della festa (l'app ne gestisce una sola, all'indirizzo base del sito).
+ * Diverso da quello della festa di Daniele ("ho-sbagliato-evento"): stesso database, dati separati.
+ */
+export const EVENT_ID = "macchina-del-tempo";
 
 export function defaultEvent(title: string): EventDoc {
   return {
@@ -12,11 +15,6 @@ export function defaultEvent(title: string): EventDoc {
     currentChallengeId: null,
     adjustMs: {},
     standingsTiebreak: null,
-    huntStartedAt: null,
-    huntEndedAt: null,
-    winnerTeam: null,
     revealStep: 0,
-    hiddenSlips: [],
-    huntRules: false,
   };
 }

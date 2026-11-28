@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { TEAMS } from "@/config/teams";
+import { CHALLENGES } from "@/config/challenges";
 import { getJson } from "@/lib/client/api";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
 import { fmtPercent } from "@/lib/format";
@@ -10,8 +10,8 @@ import type { OutfitResults } from "@/lib/server/outfit";
 import { PHASES, PHASE_LABEL, type EventDoc, type Phase } from "@/lib/types";
 import { ChallengeControl } from "./admin/ChallengeControl";
 import { Guests, WelcomeDesk } from "./admin/Guests";
-import { AdvantageControl, HuntControl } from "./admin/HuntControl";
-import { AdminGate, useAdminActions, useHuntInfo, usePasswords, type Actions } from "./admin/useAdmin";
+import { StandingsControl } from "./admin/StandingsControl";
+import { AdminGate, useAdminActions, usePasswords, type Actions } from "./admin/useAdmin";
 import { NeonTitle } from "./NeonTitle";
 import { Avatar } from "./party";
 import { Button, Card, Collapsible, ErrorText, EventGate, Shell, inputClass } from "./ui";
@@ -38,15 +38,6 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
               <nav className="flex w-full flex-wrap items-center justify-center gap-2 text-sm">
                 <a href={`/screen?k=${screenKey}`} target="_blank" className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
                   📺 Apri schermo TV
-                </a>
-                <a href={"/admin/anteprima"} className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
-                  🔍 Anteprima indizi
-                </a>
-                <a href={"/admin/prepara"} className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
-                  🧭 Prepara la caccia
-                </a>
-                <a href={"/admin/foglietti"} target="_blank" className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
-                  🖨️ Stampa foglietti
                 </a>
                 <button
                   onClick={async () => (await actions.act({ action: "logout" })) && onLogout()}
@@ -204,8 +195,8 @@ function NowCard(ctx: Ctx) {
           {event.teamsRevealed ? (
             <div className="flex flex-col gap-2">
               <p className="text-green">✓ Squadre annunciate: i telefoni sono colorati.</p>
-              <Button onClick={() => ctx.act({ action: "showChallenge", id: "penna" })} disabled={ctx.busy} className="text-lg">
-                💪 Si parte con le sfide ▶
+              <Button onClick={() => ctx.act({ action: "showChallenge", id: CHALLENGES[0].id })} disabled={ctx.busy} className="text-lg">
+                🎲 Si parte con i minigiochi ▶
               </Button>
               <button className="text-sm text-muted underline" onClick={() => ctx.act({ action: "revealTeams", revealed: false })}>
                 Nascondi di nuovo le squadre
@@ -222,41 +213,15 @@ function NowCard(ctx: Ctx) {
 
     case "sfide":
       return (
-        <StepCard title="💪 Sfide di gruppo">
+        <StepCard title="🎲 Minigiochi a squadre">
           <ChallengeControl {...ctx} challenges={data.challenges} />
         </StepCard>
       );
 
-    case "vantaggio":
+    case "classifica":
       return (
-        <StepCard title="🎁 Classifica e vantaggio">
-          <AdvantageControl {...ctx} challenges={data.challenges} participants={data.participants} />
-        </StepCard>
-      );
-
-    case "caccia":
-      return <HuntCard {...ctx} />;
-
-    case "finale":
-      return (
-        <StepCard title="🏆 Tesoro trovato">
-          {event.winnerTeam ? (
-            <p className="mb-4 text-3xl font-extrabold" style={{ color: TEAMS[event.winnerTeam].color }}>
-              {TEAMS[event.winnerTeam].article} hanno vinto la caccia!
-            </p>
-          ) : (
-            <p className="mb-4 text-muted">Nessuna vincitrice segnata.</p>
-          )}
-          <div className="flex flex-col gap-2">
-            <NextButton ctx={ctx} phase="premiazione">
-              👑 Gran finale: premiazione outfit ▶
-            </NextButton>
-            {event.winnerTeam && (
-              <button className="text-sm text-muted underline" onClick={() => confirm("Annullare la vincitrice?") && ctx.act({ action: "setWinner", teamId: null })}>
-                Annulla la vincitrice
-              </button>
-            )}
-          </div>
+        <StepCard title="🏆 Classifica delle squadre">
+          <StandingsControl {...ctx} challenges={data.challenges} />
         </StepCard>
       );
 
@@ -271,15 +236,6 @@ function Stat({ label, value }: { label: string; value: string }) {
       <p className="text-3xl font-extrabold tabular-nums">{value}</p>
       <p className="text-sm text-muted">{label}</p>
     </div>
-  );
-}
-
-function HuntCard(ctx: Ctx) {
-  const { info } = useHuntInfo();
-  return (
-    <StepCard title="🗺️ Caccia al tesoro">
-      <HuntControl {...ctx} hunt={ctx.data.hunt} feed={ctx.data.feed} steps={info?.steps ?? null} />
-    </StepCard>
   );
 }
 
@@ -360,13 +316,13 @@ function MoreOptions({ act, busy }: Actions) {
   return (
     <Collapsible title="⚙️ Altre opzioni">
       <div className="flex flex-col gap-3 text-sm">
-        <Button variant="danger" disabled={busy} onClick={() => confirm("Azzerare la caccia (avanzamento e notizie)?") && act({ action: "resetHunt" })}>
-          Azzera la caccia al tesoro
+        <Button variant="danger" disabled={busy} onClick={() => confirm("Cancellare tutti i tempi dei minigiochi? Le squadre restano.") && act({ action: "resetChallenges" })}>
+          Azzera i minigiochi
         </Button>
         <Button
           variant="danger"
           disabled={busy}
-          onClick={() => confirm("Ricominciare la serata? Restano ospiti, squadre, foto, codici e media; si cancellano sfide, caccia e tornei outfit.") && act({ action: "reset", keepGuests: true })}
+          onClick={() => confirm("Ricominciare la serata? Restano ospiti, squadre e foto; si cancellano minigiochi e tornei outfit.") && act({ action: "reset", keepGuests: true })}
         >
           Ricomincia la serata (tiene gli ospiti)
         </Button>

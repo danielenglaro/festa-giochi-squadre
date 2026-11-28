@@ -1,14 +1,12 @@
 /**
  * Crea (o azzera) la festa nel database.
- *   npm run seed -- [--title="Ho sbagliato evento"] [--edition=…] [--reset] [--demo]
- * --reset    cancella tutto quello che c'è (ospiti, password, foto, sfide, caccia, tornei); tiene codici e media
+ *   npm run seed -- [--title="La macchina del tempo"] [--edition=…] [--reset] [--demo]
+ * --reset    cancella tutto quello che c'è (ospiti, password, foto, minigiochi, tornei)
  * --edition  riga piccola sotto il titolo (es. l'anno)
  * --demo     aggiunge ospiti di prova con password "demo" + numero e squadre (utile con l'emulatore)
- * I codici dei foglietti vengono generati la prima volta e poi non cambiano più (si rigenerano dalla regia).
  */
 import { EVENT_ID, defaultEvent } from "../src/config/defaultEvent";
-import { TEAM_IDS, allSlipIds } from "../src/config/teams";
-import { generateCodes } from "../src/lib/codes";
+import { TEAM_IDS } from "../src/config/teams";
 import { adminDb } from "../src/lib/firebase/admin";
 import { nameKey } from "../src/lib/names";
 
@@ -28,7 +26,7 @@ async function main() {
   const ev = db.collection("events").doc(EVENT_ID);
 
   if (flags.has("--reset")) {
-    for (const sub of ["participants", "challenges", "hunt", "feed", "credentials", "photos", "outfitBrackets"]) {
+    for (const sub of ["participants", "challenges", "feed", "credentials", "photos", "outfitBrackets"]) {
       const snap = await ev.collection(sub).get();
       await Promise.all(snap.docs.map((d) => d.ref.delete()));
     }
@@ -38,15 +36,11 @@ async function main() {
     existing.exists && !flags.has("--reset")
       ? { ...defaultEvent(title ?? existing.data()!.title), ...existing.data(), ...(title ? { title } : {}), ...(edition ? { edition } : {}) }
       : {
-          ...defaultEvent(title ?? existing.data()?.title ?? "Ho sbagliato evento"),
-          // La preparazione resta anche con --reset: foglietti già nascosti ed edizione.
-          hiddenSlips: existing.data()?.hiddenSlips ?? [],
+          ...defaultEvent(title ?? existing.data()?.title ?? "La macchina del tempo"),
+          // L'edizione resta anche con --reset.
           ...(edition ?? existing.data()?.edition ? { edition: edition ?? existing.data()?.edition } : {}),
         },
   );
-
-  const codes = ev.collection("private").doc("codes");
-  if (!(await codes.get()).exists) await codes.set(generateCodes(allSlipIds()));
 
   if (flags.has("--demo")) {
     for (const [i, name] of DEMO.entries()) {

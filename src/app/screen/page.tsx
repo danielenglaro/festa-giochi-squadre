@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ScreenApp from "@/components/ScreenApp";
 
-export const metadata: Metadata = { title: "Schermo · Ho sbagliato evento", robots: { index: false } };
+export const metadata: Metadata = { title: "Schermo · La macchina del tempo", robots: { index: false } };
 
 export default async function ScreenPage({ searchParams }: PageProps<"/screen">) {
   const { k } = await searchParams;

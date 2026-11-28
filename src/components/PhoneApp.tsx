@@ -9,10 +9,9 @@ import { useEventData, type EventData } from "@/lib/client/useEventData";
 import type { EventDoc, Participant } from "@/lib/types";
 import { NeonTitle } from "./NeonTitle";
 import { Avatar, TeamBackdrop } from "./party";
-import { HuntPhone } from "./phone/HuntPhone";
 import { LoginForm } from "./phone/Login";
 import { OutfitTournament } from "./phone/OutfitTournament";
-import { AdvantagePhone, ChallengePhone, TeamReveal } from "./phone/PhaseViews";
+import { ChallengePhone, StandingsPhone, TeamReveal } from "./phone/PhaseViews";
 import { PhotoCapture } from "./phone/PhotoCapture";
 import { Button, Card, ErrorText, EventGate, Notice, Shell, Spinner } from "./ui";
 
@@ -138,7 +137,7 @@ function Main({ me, data, event }: { me: Participant; data: EventData; event: Ev
   }
 
   // Fuori dalle squadre (solo outfit, o andato via): nelle fasi a squadre fa il tifo.
-  if (me.noTeam && (event.phase === "squadre" || event.phase === "vantaggio" || event.phase === "caccia")) {
+  if (me.noTeam && event.phase === "squadre") {
     return (
       <Notice emoji="📣" title="Stasera fai il tifo!">
         Il torneo dei vestiti è anche tuo: guarda lo schermo.
@@ -159,22 +158,8 @@ function Main({ me, data, event }: { me: Participant; data: EventData; event: Ev
       );
     case "sfide":
       return <ChallengePhone event={event} challenges={data.challenges} teamId={me.teamId} />;
-    case "vantaggio":
-      return <AdvantagePhone event={event} challenges={data.challenges} teamId={me.teamId} participants={data.participants} />;
-    case "caccia":
-      return me.teamId ? (
-        <HuntPhone teamId={me.teamId} state={data.hunt.find((h) => h.teamId === me.teamId)} winner={event.winnerTeam} />
-      ) : (
-        <Notice emoji="🤔" title="Non sei in nessuna squadra">Chiedi al festeggiato!</Notice>
-      );
-    case "finale":
-      return event.winnerTeam ? (
-        <Notice emoji="🏆" title={`${TEAMS[event.winnerTeam].article} hanno trovato il tesoro!`}>
-          {event.winnerTeam === me.teamId ? "Siete i campioni! 🎉" : "Complimenti ai vincitori! Guardate lo schermo."}
-        </Notice>
-      ) : (
-        <Notice emoji="🏁" title="La caccia è finita" />
-      );
+    case "classifica":
+      return <StandingsPhone event={event} challenges={data.challenges} teamId={me.teamId} />;
     case "premiazione":
       return <Notice emoji="👑" title="Premiazione del miglior outfit">Guarda lo schermo! 👀</Notice>;
   }
@@ -256,14 +241,14 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
       </button>
       <label className="flex w-full flex-col items-center gap-3">
         <span className="flex flex-col items-center gap-1">
-          <span className="text-2xl font-extrabold">Ah ma non era…? 🤔</span>
-          <span className="text-muted">Dove dovevi andare stasera?</span>
+          <span className="text-2xl font-extrabold">Viaggiatore del tempo ⏳</span>
+          <span className="text-muted">Da che epoca arrivi?</span>
         </span>
         <input
           value={character}
           onChange={(e) => (setCharacter(e.target.value), setSaved(false))}
           onBlur={() => save()}
-          placeholder="es. Funerale, Matrimonio, Sala operatoria…"
+          placeholder="es. Antica Roma, Medioevo, Anni '20…"
           maxLength={40}
           className="w-full rounded-2xl border border-line bg-night px-4 py-3 text-center text-xl outline-none focus:border-pink"
         />

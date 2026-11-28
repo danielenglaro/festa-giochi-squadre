@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 
 const Body = z.object({ character: z.string().max(60) });
 
-/** "Dove dovevi andare stasera?" (tema: ho sbagliato evento) */
+/** "Da che epoca arrivi?" (tema: la macchina del tempo) */
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const slug = EVENT_ID;

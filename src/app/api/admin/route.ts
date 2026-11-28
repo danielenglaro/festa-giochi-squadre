@@ -2,37 +2,27 @@ import { FieldValue, type CollectionReference } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { CHALLENGES } from "@/config/challenges";
-import { missingPlaceholders } from "@/config/hunt";
 import { EVENT_ID } from "@/config/defaultEvent";
-import { TEAM_IDS, TEAMS, allSlipIds } from "@/config/teams";
-import { dartsFor } from "@/lib/advantage";
-import { generateCodes } from "@/lib/codes";
+import { TEAM_IDS, TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
-import { newHuntDoc, requirement } from "@/lib/hunt";
 import { ADMIN_COOKIE, isAdminRequest, screenKey } from "@/lib/identity";
 import { cleanDisplayName, nameKey } from "@/lib/names";
 import { balanceTeams, teamSize } from "@/lib/participants";
 import { generatePassword } from "@/lib/passwords";
-import { challengeComplete, standings } from "@/lib/ranking";
+import { challengeComplete } from "@/lib/ranking";
 import { fmtStopwatch } from "@/lib/format";
-import { PHASES, type ChallengeDoc, type EventDoc, type HuntDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
-import { fromDataUrl } from "@/lib/server/binary";
+import { PHASES, type ChallengeDoc, type EventDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
 import { ApiError, handle } from "@/lib/server/http";
-import { addFeed, feedDoc, loadChallenges, loadEvent, loadParticipants } from "@/lib/server/data";
-import { advanceTeam, readHunt, teamSteps } from "@/lib/server/hunt";
+import { addFeed, loadEvent, loadParticipants } from "@/lib/server/data";
 import { savePhoto } from "@/lib/server/photos";
 import {
   PRIVATE_SUBCOLLECTIONS,
   PUBLIC_SUBCOLLECTIONS,
   bracketsCol,
   challengesCol,
-  codesRef,
   credentialsCol,
   eventRef,
   feedCol,
-  huntCol,
-  mediaCol,
-  mediaId,
   participantsCol,
   photosCol,
 } from "@/lib/server/paths";
@@ -40,9 +30,6 @@ import {
 const Team = z.enum(TEAM_IDS);
 const ChallengeId = z.enum(CHALLENGES.map((c) => c.id) as [string, ...string[]]);
 const Phase = z.enum(PHASES);
-
-/** Inizio del messaggio quando mancano indizi: la regia lo riconosce e chiede se partire lo stesso. */
-const MISSING_CLUES = "Mancano ancora degli indizi:";
 
 const Action = z.discriminatedUnion("action", [
   /* Ospiti */
@@ -81,28 +68,8 @@ const Action = z.discriminatedUnion("action", [
   /** Correzione a mano del tempo totale (ms, anche negativa). */
   z.object({ action: z.literal("adjustTime"), teamId: Team, deltaMs: z.number().int().min(-600_000).max(600_000) }),
   z.object({ action: z.literal("setStandingsTiebreak"), order: z.array(Team).max(4) }),
-
-  /* Caccia */
-  z.object({ action: z.literal("showHuntRules"), show: z.boolean() }),
-  /** `force`: parte anche con indizi ancora da scrivere (per le prove). */
-  z.object({ action: z.literal("startHunt"), force: z.boolean().optional() }),
-  z.object({ action: z.literal("dartsPassed"), teamId: Team }),
-  /** `step`: la tappa che la regia sta guardando; se nel frattempo la squadra è andata avanti, non si fa nulla. */
-  z.object({ action: z.literal("sendHelp"), teamId: Team, step: z.number().int().optional() }),
-  z.object({ action: z.literal("forceUnlock"), teamId: Team, step: z.number().int().optional() }),
-  z.object({ action: z.literal("setWinner"), teamId: Team.nullable() }),
-  z.object({ action: z.literal("resetHunt") }),
-
-  /* Preparazione */
-  z.object({ action: z.literal("regenerateCodes") }),
-  z.object({ action: z.literal("setSlipHidden"), slip: z.string().max(4), hidden: z.boolean() }),
-  z.object({
-    action: z.literal("uploadMedia"),
-    teamId: Team,
-    n: z.number().int().min(0).max(7),
-    kind: z.literal("image"),
-    dataUrl: z.string().max(1_400_000),
-  }),
+  /** Cancella tutti i tempi e le notizie dei minigiochi (le squadre restano). */
+  z.object({ action: z.literal("resetChallenges") }),
 
   z.object({ action: z.literal("reset"), keepGuests: z.boolean() }),
   z.object({ action: z.literal("logout") }),
@@ -157,24 +124,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       tx.update(challengeRef(id), fn(snap.data() as ChallengeDoc));
     });
 
-  /** Soglia delle freccette ricalcolata sui giocatori attuali, per le squadre che non le hanno ancora superate. */
-  const refreshDartsThresholds = async (teams: TeamId[]) => {
-    const event = await loadEvent(slug);
-    if (!event.huntStartedAt || event.winnerTeam || !teams.length) return;
-    const [challenges, guests] = await Promise.all([loadChallenges(slug), loadParticipants(slug)]);
-    const { order } = standings(event, challenges);
-    await db.runTransaction(async (tx) => {
-      const docs = await Promise.all(teams.map((t) => tx.get(huntCol(slug).doc(t))));
-      teams.forEach((t, i) => {
-        if (!docs[i].exists) return;
-        const doc = docs[i].data() as HuntDoc;
-        const dartsStep = teamSteps(t).findIndex((s) => s.tipo === "sfida_frecciette");
-        if (doc.step > dartsStep) return;
-        tx.update(docs[i].ref, { dartsThreshold: dartsFor(order.indexOf(t), teamSize(guests, t)) });
-      });
-    });
-  };
-
   switch (body.action) {
     /* ------------------------------ Ospiti ------------------------------ */
     case "addGuests": {
@@ -216,7 +165,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       const ref = participantsCol(slug).doc(body.key);
       const snap = await ref.get();
       if (!snap.exists) throw new ApiError(404, "Ospite non trovato");
-      const before = (snap.data() as ParticipantDoc).teamId;
       const patch: Record<string, unknown> = {};
       if (body.teamId !== undefined) patch.teamId = body.teamId;
       if (body.teamId) patch.noTeam = false;
@@ -224,9 +172,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       if (body.noTeam) patch.teamId = null;
       if (body.character !== undefined) patch.character = cleanDisplayName(body.character) || FieldValue.delete();
       await ref.update(patch);
-      // A caccia in corso cambia chi tira le freccette: soglia di nuovo in proporzione ai giocatori rimasti.
-      const after = "teamId" in patch ? (patch.teamId as TeamId | null) : before;
-      if (before !== after) await refreshDartsThresholds([before, after].filter((t): t is TeamId => !!t));
       return;
     }
 
@@ -271,7 +216,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     /* ------------------------------ Serata ------------------------------ */
     case "setPhase": {
       const patch: Partial<EventDoc> = { phase: body.phase };
-      // Entrare nel torneo apre il voto; passare alle squadre lo chiude (si può riaprire).
+      // Entrare nel torneo apre il voto; passare alle fasi dopo lo chiude (si può riaprire).
       const event = await loadEvent(slug);
       if (body.phase === "outfit" && event.outfitVote === "closed") patch.outfitVote = "open";
       if (body.phase !== "outfit" && event.outfitVote === "open" && PHASES.indexOf(body.phase) > PHASES.indexOf("outfit")) {
@@ -379,96 +324,14 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       await ev.update({ standingsTiebreak: body.order.length ? body.order : null });
       return;
 
-    /* ------------------------------ Caccia ------------------------------ */
-    case "showHuntRules":
-      await ev.update({ huntRules: body.show });
-      return;
-
-    case "startHunt": {
-      const [event, challenges, codes, guests] = await Promise.all([loadEvent(slug), loadChallenges(slug), codesRef(slug).get(), loadParticipants(slug)]);
-      if (!codes.exists) throw new ApiError(409, "Mancano i codici dei foglietti: generali dalla pagina Prepara");
-      const todo = missingPlaceholders();
-      if (todo.length && !body.force) throw new ApiError(409, `${MISSING_CLUES} ${todo.join(", ")}`);
-      // Ripartire cancellerebbe l'avanzamento di tutte le squadre: prima va azzerata la caccia apposta.
-      if (event.huntStartedAt) throw new ApiError(409, "La caccia è già partita. Per ricominciarla da capo usa «Azzera la caccia al tesoro».");
-      const st = standings(event, challenges);
-      // Le soglie delle freccette dipendono dalla posizione: con una parità non sapremmo chi è davanti.
-      if (st.ties.length) throw new ApiError(409, "C'è una parità in classifica: risolvila prima di partire");
-      const now = Date.now();
-      const batch = db.batch();
-      st.order.forEach((teamId, position) => {
-        batch.set(huntCol(slug).doc(teamId), newHuntDoc({ startAt: now, darts: dartsFor(position, teamSize(guests, teamId)) }) satisfies HuntDoc);
-      });
-      batch.update(ev, { phase: "caccia", huntStartedAt: now, huntEndedAt: null, winnerTeam: null, huntRules: false });
-      batch.create(feedCol(slug).doc(), feedDoc("La caccia al tesoro è iniziata! 🗺️"));
-      await batch.commit();
-      return;
-    }
-
-    case "dartsPassed":
-      await db.runTransaction(async (tx) => {
-        const doc = await readHunt(tx, slug, body.teamId);
-        const step = teamSteps(body.teamId)[doc.step];
-        if (requirement(step, doc) !== "darts") throw new ApiError(409, "Questa squadra non è alle freccette");
-        advanceTeam(tx, slug, body.teamId, doc, `${TEAMS[body.teamId].article} hanno superato le freccette! 🎯`);
-      });
-      return;
-
-    case "sendHelp":
-      await db.runTransaction(async (tx) => {
-        const doc = await readHunt(tx, slug, body.teamId);
-        if (body.step !== undefined && body.step !== doc.step) throw new ApiError(409, "Nel frattempo la squadra è andata avanti: nessun aiuto inviato");
-        const step = teamSteps(body.teamId)[doc.step];
-        if (!step.aiuto) throw new ApiError(409, "Questo step non ha un aiuto");
-        if (doc.helpShown.includes(step.n)) throw new ApiError(409, "Aiuto già inviato");
-        tx.update(huntCol(slug).doc(body.teamId), { helpShown: [...doc.helpShown, step.n] });
-      });
-      return;
-
-    case "forceUnlock":
-      await db.runTransaction(async (tx) => {
-        const doc = await readHunt(tx, slug, body.teamId);
-        if (body.step !== undefined && body.step !== doc.step) throw new ApiError(409, "Nel frattempo la squadra è andata avanti da sola");
-        if (teamSteps(body.teamId)[doc.step].tipo === "finale") throw new ApiError(409, "Sono già all'ultimo step");
-        advanceTeam(tx, slug, body.teamId, doc, `${TEAMS[body.teamId].article} passano alla tappa successiva`);
-      });
-      return;
-
-    case "setWinner": {
-      await ev.update({ winnerTeam: body.teamId, huntEndedAt: body.teamId ? Date.now() : null, phase: body.teamId ? "finale" : "caccia" });
-      if (body.teamId) await addFeed(slug, `🏆 ${TEAMS[body.teamId].article} hanno trovato il tesoro!`, body.teamId);
-      return;
-    }
-
-    case "resetHunt":
-      await deleteAll(huntCol(slug));
+    case "resetChallenges":
+      await deleteAll(challengesCol(slug));
       await deleteAll(feedCol(slug));
-      await ev.update({ huntStartedAt: null, huntEndedAt: null, winnerTeam: null, huntRules: false });
+      await ev.update({ currentChallengeId: null, adjustMs: {}, standingsTiebreak: null });
       return;
-
-    /* --------------------------- Preparazione --------------------------- */
-    case "regenerateCodes":
-      await codesRef(slug).set(generateCodes(allSlipIds()));
-      return;
-
-    case "setSlipHidden":
-      await ev.update({ hiddenSlips: body.hidden ? FieldValue.arrayUnion(body.slip) : FieldValue.arrayRemove(body.slip) });
-      return;
-
-    case "uploadMedia": {
-      const step = teamSteps(body.teamId)[body.n];
-      // Gli audio arrivano come file in assets/; dall'app si caricano solo le foto zoom.
-      if (step?.tipo !== "foto_zoom") throw new ApiError(400, "Questo step non ha una foto");
-      const file = fromDataUrl(body.dataUrl, "image");
-      await mediaCol(slug).doc(mediaId(body.teamId, body.n, body.kind)).set(file);
-      return;
-    }
 
     case "reset": {
-      // Codici dei foglietti e media della caccia restano sempre: sono la preparazione.
-      const subs = body.keepGuests
-        ? ["challenges", "hunt", "feed", "outfitBrackets"]
-        : [...PUBLIC_SUBCOLLECTIONS, ...PRIVATE_SUBCOLLECTIONS].filter((s) => s !== "huntMedia" && s !== "private");
+      const subs = body.keepGuests ? ["challenges", "feed", "outfitBrackets"] : [...PUBLIC_SUBCOLLECTIONS, ...PRIVATE_SUBCOLLECTIONS];
       for (const sub of subs) await deleteAll(ev.collection(sub));
       if (body.keepGuests) {
         const parts = await participantsCol(slug).get();
@@ -476,7 +339,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         parts.docs.forEach((d) => batch.update(d.ref, { outfitDoneAt: null }));
         await batch.commit();
       }
-      const event = await loadEvent(slug);
       await ev.update({
         phase: "arrivi",
         outfitVote: "closed",
@@ -484,12 +346,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         currentChallengeId: null,
         adjustMs: {},
         standingsTiebreak: null,
-        huntStartedAt: null,
-        huntEndedAt: null,
-        winnerTeam: null,
         revealStep: 0,
-        huntRules: false,
-        hiddenSlips: event.hiddenSlips ?? [],
       } satisfies Partial<EventDoc>);
       return;
     }

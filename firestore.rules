@@ -1,9 +1,9 @@
 rules_version = '2';
 
-// I client possono solo LEGGERE ciò che serve al tempo reale: evento, ospiti, sfide,
-// avanzamento della caccia e notizie per la TV. Tutte le scritture passano dalle API del server
+// I client possono solo LEGGERE ciò che serve al tempo reale: evento, ospiti, minigiochi
+// e notizie per la TV. Tutte le scritture passano dalle API del server
 // (Firebase Admin SDK, che ignora queste regole).
-// Restano private (mai leggibili dal browser): password, foto, tornei outfit, codici e media della caccia.
+// Restano private (mai leggibili dal browser): password, foto e tornei outfit.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /events/{slug} {
@@ -15,10 +15,6 @@ service cloud.firestore {
         allow write: if false;
       }
       match /challenges/{id} {
-        allow read: if true;
-        allow write: if false;
-      }
-      match /hunt/{teamId} {
         allow read: if true;
         allow write: if false;
       }

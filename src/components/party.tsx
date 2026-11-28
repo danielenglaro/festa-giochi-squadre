@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { initials } from "@/lib/format";
 import type { TeamNumbers } from "@/lib/ranking";
@@ -127,30 +127,5 @@ export function TeamBars({
         </tbody>
       </table>
     </figure>
-  );
-}
-
-/** Barra di avanzamento nella caccia (step completati su totale), senza indizi. */
-export function HuntProgress({ teamId, done, total, big = false, children }: { teamId: TeamId; done: number; total: number; big?: boolean; children?: ReactNode }) {
-  const team = TEAMS[teamId];
-  return (
-    <div className="flex flex-col gap-1">
-      <div className={`flex items-baseline justify-between font-bold ${big ? "text-4xl" : "text-base"}`}>
-        <span>{team.name}</span>
-        <span className="tabular-nums text-muted">
-          {done}/{total}
-        </span>
-      </div>
-      <div className={`flex gap-1 ${big ? "h-10" : "h-4"}`} role="img" aria-label={`${team.name}: ${done} step su ${total}`}>
-        {Array.from({ length: total }, (_, i) => (
-          <div
-            key={i}
-            className="flex-1 rounded-sm ring-1 ring-white/30 transition-colors duration-700"
-            style={{ background: i < done ? team.color : "rgb(255 255 255 / 0.06)" }}
-          />
-        ))}
-      </div>
-      {children}
-    </div>
   );
 }

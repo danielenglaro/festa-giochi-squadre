@@ -1,9 +1,9 @@
 import { FieldValue } from "firebase-admin/firestore";
 import type { NextRequest } from "next/server";
 import { guestKeyFrom } from "../identity";
-import type { ChallengeDoc, ChallengeState, EventDoc, FeedDoc, HuntDoc, Participant, ParticipantDoc, TeamId } from "../types";
+import type { ChallengeDoc, ChallengeState, EventDoc, FeedDoc, Participant, ParticipantDoc, TeamId } from "../types";
 import { ApiError } from "./http";
-import { challengesCol, eventRef, feedCol, huntCol, participantsCol } from "./paths";
+import { challengesCol, eventRef, feedCol, participantsCol } from "./paths";
 
 export async function loadEvent(slug: string): Promise<EventDoc> {
   const snap = await eventRef(slug).get();
@@ -19,11 +19,6 @@ export async function loadParticipants(slug: string): Promise<Participant[]> {
 export async function loadChallenges(slug: string): Promise<ChallengeState[]> {
   const snap = await challengesCol(slug).get();
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ChallengeDoc) }));
-}
-
-export async function loadHunt(slug: string, teamId: TeamId): Promise<HuntDoc | null> {
-  const snap = await huntCol(slug).doc(teamId).get();
-  return snap.exists ? (snap.data() as HuntDoc) : null;
 }
 
 /** Header con cui la pagina dice chi crede di essere (vedi src/lib/client/api.ts). */
@@ -52,7 +47,7 @@ export async function requireTeam(req: NextRequest, slug: string): Promise<{ me:
   return { me, teamId: me.teamId };
 }
 
-/** Notizia breve per la TV ("I Verdi hanno superato le freccette!"). */
+/** Notizia breve per la TV ("I Verdi: 1:23 in “Torre di bicchieri”"). */
 export function feedDoc(text: string, teamId: TeamId | null = null): FeedDoc {
   return { text, at: Date.now(), teamId };
 }
