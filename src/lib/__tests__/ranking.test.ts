@@ -42,18 +42,18 @@ describe("challengeTimes", () => {
 });
 
 describe("squadra più numerosa", () => {
-  it("sfide a persona: il tempo si riporta a 5 giocatori (60 s in 6 → 50 s)", () => {
-    const doc = ch("cucchiaio", { times: { rossi: 60_000, blu: 55_000 }, players: { rossi: 6, blu: 5 } });
-    expect(challengeTimes(doc)).toMatchObject({ rossi: 50_000, blu: 55_000 });
-    expect(teamTime(doc, "rossi")).toEqual({ ms: 50_000, raw: 60_000, players: 6 });
-    expect(teamTime(doc, "blu")).toEqual({ ms: 55_000, raw: 55_000, players: null });
+  it("giochi a persona: il tempo si riporta a 4 giocatori (50 s in 5 → 40 s)", () => {
+    const doc = ch("cucchiaio", { times: { rossi: 50_000, blu: 45_000 }, players: { rossi: 5, blu: 4 } });
+    expect(challengeTimes(doc)).toMatchObject({ rossi: 40_000, blu: 45_000 });
+    expect(teamTime(doc, "rossi")).toEqual({ ms: 40_000, raw: 50_000, players: 5 });
+    expect(teamTime(doc, "blu")).toEqual({ ms: 45_000, raw: 45_000, players: null });
   });
   it("i giochi a compito fisso non si correggono; tempi senza giocatori restano come sono", () => {
     expect(challengeTimes(ch("pingpong", { times: { rossi: 60_000 }, players: { rossi: 6 } })).rossi).toBe(60_000);
     expect(challengeTimes(ch("cucchiaio", { times: { rossi: 60_000 } })).rossi).toBe(60_000);
   });
-  it("anche una squadra più piccola si riporta a 5 (40 s in 4 → 50 s)", () => {
-    expect(challengeTimes(ch("biscotto", { times: { blu: 40_000 }, players: { blu: 4 } })).blu).toBe(50_000);
+  it("anche una squadra più piccola si riporta a 4 (30 s in 3 → 40 s)", () => {
+    expect(challengeTimes(ch("biscotto", { times: { blu: 30_000 }, players: { blu: 3 } })).blu).toBe(40_000);
   });
   it("la regia può spegnere la correzione in un singolo gioco", () => {
     const doc = ch("cucchiaio", { times: { rossi: 60_000 }, players: { rossi: 6 }, scaling: false });
@@ -62,11 +62,11 @@ describe("squadra più numerosa", () => {
     expect(teamTime(doc, "rossi")).toEqual({ ms: 60_000, raw: 60_000, players: null });
     expect(scalingOn(ch("pingpong", { scaling: true }))).toBe(false);
   });
-  it("anche il cronometro dal vivo vale riportato a 5", () => {
-    const doc = ch("cucchiaio", { times: {}, run: { teamId: "verdi", startedAt: 0, players: 6 } });
-    expect(challengeTimes(doc, 12_000).verdi).toBe(10_000);
+  it("anche il cronometro dal vivo vale riportato a 4", () => {
+    const doc = ch("cucchiaio", { times: {}, run: { teamId: "verdi", startedAt: 0, players: 5 } });
+    expect(challengeTimes(doc, 10_000).verdi).toBe(8_000);
   });
-  it("i punti si danno sui tempi riportati a 5", () => {
+  it("i punti si danno sui tempi riportati", () => {
     const doc = ch("cucchiaio", { times: { rossi: 58_000, blu: 50_000, verdi: 52_000, gialli: 70_000 }, players: { rossi: 6, blu: 5, verdi: 5, gialli: 5 } });
     const st = standings({ standingsTiebreak: null }, [doc]);
     expect(st.points).toEqual({ rossi: 4, blu: 3, verdi: 2, gialli: 1 });

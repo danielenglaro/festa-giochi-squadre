@@ -12,7 +12,7 @@ export function matchParticipants(query: string, participants: Participant[], li
 export const byName = (a: Pick<Participant, "displayName">, b: Pick<Participant, "displayName">) =>
   a.displayName.localeCompare(b.displayName, "it");
 
-/** Quanti sono in squadra (per riportare tempi e soglie a 5 giocatori). */
+/** Quanti sono in squadra (per riportare i tempi a REFERENCE_PLAYERS giocatori). */
 export const teamSize = (participants: Pick<Participant, "teamId">[], teamId: TeamId) => participants.filter((p) => p.teamId === teamId).length;
 
 export function teamMembers(participants: Participant[], teamId: TeamId): Participant[] {

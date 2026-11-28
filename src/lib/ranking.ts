@@ -92,7 +92,7 @@ export const CHALLENGE_POINTS = [4, 3, 2, 1];
 /** Il massimo dei punti: primi in tutte le sfide. */
 export const MAX_CHALLENGE_POINTS = CHALLENGE_POINTS[0] * CHALLENGES.length;
 
-/** Tempo di una squadra in una sfida già giocata: quello valido e, se è stato riportato a 5, quello cronometrato. */
+/** Tempo di una squadra in una sfida già giocata: quello valido e, se è stato corretto per i giocatori, quello cronometrato. */
 export function teamTime(
   doc: (Pick<ChallengeDoc, "times" | "run" | "players" | "scaling"> & { id?: string }) | undefined,
   t: TeamId,
@@ -103,7 +103,7 @@ export function teamTime(
   return { ms, raw, players: ms !== raw ? (challengePlayers(doc, t) ?? null) : null };
 }
 
-/** "⚖️ 1:00 in 6": il tempo vero accanto a quello riportato a 5 (vuoto se non è stato corretto). */
+/** "⚖️ 1:00 in 6": il tempo vero accanto a quello corretto (vuoto se non è stato corretto). */
 export const scaledNote = (time: { raw: number; players: number | null } | null, fmt: (ms: number) => string) =>
   time?.players ? `⚖️ ${fmt(time.raw)} in ${time.players}` : "";
 

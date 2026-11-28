@@ -66,7 +66,7 @@ export const CHALLENGES: Challenge[] = [
     title: "Bicchiere sulla bottiglia",
     emoji: "🍾",
     description:
-      "La bottiglia parte dalla prima striscia. A turno, con un colpetto fate saltare un bicchiere dal bordo del tavolo: se finisce sulla bottiglia, la bottiglia avanza alla striscia dopo. Vi date il cambio a ogni lancio. Il cronometro si ferma quando la bottiglia arriva al traguardo.",
+      "Con un colpetto fate saltare un bicchiere dal bordo del tavolo: deve finire infilato sopra la bottiglia. Tre tentativi a testa, poi tocca al prossimo; finito il giro si ricomincia dal primo. Il cronometro si ferma appena il bicchiere resta sulla bottiglia.",
   },
   {
     id: "lattine",
@@ -99,8 +99,7 @@ export const CHALLENGES: Challenge[] = [
     title: "Moneta nella forchetta",
     emoji: "🪙",
     description:
-      "In fondo al tavolo c'è una forchetta. Uno alla volta, fate rotolare una moneta dall'altra parte del tavolo: deve infilarsi tra i rebbi della forchetta. Appena uno ce la fa, tocca al prossimo. Il cronometro si ferma quando ce l'hanno fatta tutti.",
-    perPerson: true,
+      "In fondo al tavolo c'è una forchetta. Fate rotolare una moneta dall'altra parte del tavolo: deve infilarsi tra i rebbi della forchetta. Tre tentativi a testa, poi tocca al prossimo; finito il giro si ricomincia dal primo. Il cronometro si ferma appena una moneta resta nella forchetta.",
   },
   {
     id: "testa",

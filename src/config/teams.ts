@@ -21,5 +21,5 @@ export const TEAMS: Record<TeamId, Team> = {
 
 export const isTeamId = (x: unknown): x is TeamId => typeof x === "string" && (TEAM_IDS as readonly string[]).includes(x);
 
-/** Squadra "di riferimento": i tempi dei minigiochi a persona sono pensati per 5 giocatori. */
-export const REFERENCE_PLAYERS = 5;
+/** Squadra "di riferimento": i tempi dei minigiochi a persona si riportano a 4 giocatori (festa di Francesco: tre squadre da 4 e una da 5). */
+export const REFERENCE_PLAYERS = 4;
