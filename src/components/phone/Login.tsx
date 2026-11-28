@@ -31,7 +31,7 @@ export function LoginForm({ onLogin }: { onLogin: () => void }) {
   return (
     <Card className="animate-slide-up">
       <form onSubmit={submit} className="flex flex-col gap-4 text-center">
-        <h2 className="text-2xl font-extrabold">Benvenuto alla festa di Dany! 🎉</h2>
+        <h2 className="text-2xl font-extrabold">Benvenuto alla festa di Francesco! ⏳</h2>
         <label className="flex flex-col gap-2">
           <span className="text-muted">Entra con la password (fattela dare da Daniele)</span>
           <input
