@@ -7,7 +7,8 @@ import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS } from "@/config/teams";
 import { getJson } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
-import { useServerNow } from "@/lib/client/useServerClock";
+import { useServerOffset } from "@/lib/client/useServerClock";
+import { useNow } from "@/lib/client/useNow";
 import { fmtPoints, fmtStopwatch } from "@/lib/format";
 import { outfitSlides } from "@/lib/outfitSlides";
 import { teamMembers } from "@/lib/participants";
@@ -17,6 +18,7 @@ import {
   challengeComplete,
   challengeTimes,
   rankTeams,
+  runGoAt,
   scaledNote,
   scalingOn,
   standings,
@@ -27,7 +29,7 @@ import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
 import { MAX_VOLUME, setSoundOn, setVolume, sfx, useSfxOnChange, useSfxOnMount, useSoundOn, useTicking, useVolume } from "./screen/sound";
 import { NeonTitle } from "./NeonTitle";
-import { Avatar, TeamBars } from "./party";
+import { Avatar, RunClock, TeamBars } from "./party";
 import { OutfitRevealSlide } from "./screen/OutfitReveal";
 import { EventGate, Notice } from "./ui";
 
@@ -195,13 +197,20 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
   const ch = CHALLENGES.find((c) => c.id === event.currentChallengeId);
   const state = data.challenges.find((c) => c.id === ch?.id);
   const run = data.challenges.find((c) => c.run)?.run ?? null;
-  const now = useServerNow(!!run);
+  const offset = useServerOffset();
+  const now = useNow(!!run, 100) + offset;
   const st = standings(event, data.challenges, now);
   const savedTimes = data.challenges.reduce((n, c) => n + Object.keys(c.times).length, 0);
   useSfxOnChange(ch?.id ?? null, () => sfx.whoosh());
   // Via: trombetta, poi ticchettio finché gioca; Stop (tempo salvato): campanella.
-  useSfxOnChange(run ? `${run.teamId}-${run.startedAt}` : null, (_, next) => next && !run?.resumed && sfx.start());
-  useTicking(!!run);
+  // A ogni Via (e Riprendi): un bip per il 3, il 2 e l'1, trombetta al VIA, poi il ticchettio finché gioca.
+  useSfxOnChange(run ? `${run.teamId}-${runGoAt(run)}` : null, (_, next) => {
+    if (!next || !run) return;
+    const lead = (runGoAt(run) - (Date.now() + offset)) / 1000;
+    for (const k of [3, 2, 1]) if (lead - k > -0.25) sfx.countBeep(Math.max(0, lead - k));
+    sfx.start(Math.max(0, lead));
+  });
+  useTicking(!!run && now >= runGoAt(run));
   useSfxOnChange(savedTimes, (a, b) => b > a && sfx.stop());
 
   // Una squadra in gioco: tutto lo schermo è per lei e per il suo cronometro.
@@ -218,7 +227,9 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
           <p className="rounded-[2rem] px-12 py-4 text-8xl font-extrabold" style={{ background: team.color, color: team.ink }}>
             {team.name}
           </p>
-          <p className="font-mono text-[11rem] font-extrabold leading-none tabular-nums">{fmtStopwatch(now - run.startedAt)}</p>
+          <p className="font-mono text-[11rem] font-extrabold leading-none tabular-nums">
+            <RunClock now={now} run={run} />
+          </p>
         </div>
         <div className="flex flex-col gap-3">
           <p className="text-2xl font-bold text-muted">Tempi di questo gioco</p>

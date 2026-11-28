@@ -2,6 +2,9 @@
 // vince chi ne ha di più (a parità di punti: duello del bottle flip). La descrizione compare sui telefoni e sulla TV
 // quando il regista mostra il gioco.
 
+/** Conto alla rovescia 3-2-1 prima di ogni Via (non quando si riprende dopo uno Stop): il cronometro parte alla fine. */
+export const COUNTDOWN_MS = 3000;
+
 export interface Challenge {
   id: string;
   title: string;

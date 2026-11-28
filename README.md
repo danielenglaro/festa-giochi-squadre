@@ -28,6 +28,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 4. **Squadre**: “🥁 Annuncia le squadre” e i telefoni si colorano.
 5. **Minigiochi** (12, una squadra alla volta, a cronometro)
    - Per ogni sfida: *Mostra* (descrizione su TV e telefoni), poi per ogni squadra *▶ Via!* e *⏹ Stop*.
+   - Ogni **Via** e ogni **Riprendi** comincia con un **3-2-1** su TV, telefoni e telecomando: il cronometro parte alla fine (durante il conto lo Stop non si può premere, c'è *Annulla*).
    - Il cronometro gira sul server: TV, regia e telefoni mostrano lo stesso tempo. Sulla TV, mentre una squadra gioca, ci sono il suo nome e il cronometro gigante.
    - **📱 Telecomando** (dal telefono della regia: entra con la parola segreta, poi *📱 Telecomando* in alto, oppure `/admin/telecomando`): un tasto enorme **▶ VIA** per la prossima squadra in ordine (Rossi, Blu, Verdi, Gialli; toccando un'altra squadra si sceglie chi parte) che diventa **⏹ STOP** col cronometro. Dopo lo Stop lo schermo si divide: sopra **⏯ Riprendi** (se lo Stop era per sbaglio il cronometro riparte da dove si era fermato, senza trombetta), sotto **▶ VIA** alla squadra dopo; finite le 4 squadre, sotto c'è il gioco dopo. Dopo uno Stop i tasti restano fermi 1,5 s, così un doppio tocco non fa partire nulla; lo schermo del telefono resta acceso. Il telecomando cambia schermata appena il server risponde, senza aspettare il tempo reale (che sui telefoni a volte tarda di parecchi secondi). Correzioni, giocatori e spareggi si fanno dalla regia sul PC.
    - *Annulla* ferma senza salvare; *↺ Rifai* cancella il tempo di una squadra, che può rigiocare.
@@ -43,7 +44,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 
 La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare alla fase giusta dalla barra in alto della regia.
 
-**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono: cambio di schermata, arrivi, squadre, **trombetta al Via, ticchettio mentre una squadra gioca, campanella allo Stop**, classifica e spareggio, premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
+**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono: cambio di schermata, arrivi, squadre, **3-2-1 con un bip per numero e trombetta al VIA (a ogni Via e a ogni Riprendi), il ticchettio della bomba (`public/audio/ticking.m4a`) mentre una squadra gioca, campanella allo Stop**, classifica e spareggio, premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
 
 ## Contenuti
 

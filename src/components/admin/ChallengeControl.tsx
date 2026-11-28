@@ -6,9 +6,9 @@ import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS, type TeamId } from "@/config/teams"
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch, parseStopwatch } from "@/lib/format";
 import { teamMembers } from "@/lib/participants";
-import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengePlayers, challengeTimes, rankTeams, scaledNote, scalingOn, standings, teamTime } from "@/lib/ranking";
+import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengePlayers, challengeTimes, rankTeams, runGoAt, scaledNote, scalingOn, standings, teamTime } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
-import { TeamBars, TeamChip } from "../party";
+import { RunClock, TeamBars, TeamChip } from "../party";
 import { Button, Collapsible, inputClass } from "../ui";
 import type { Actions } from "./useAdmin";
 
@@ -162,9 +162,11 @@ function Runs({ act, busy, state, now, othersRunning, participants }: Props & { 
       {run && (
         <div className="flex flex-col items-center gap-3 rounded-3xl p-4" style={{ background: `${TEAMS[run.teamId].color}33` }}>
           <TeamChip teamId={run.teamId} className="text-lg" />
-          <p className="font-mono text-6xl font-extrabold tabular-nums">{fmtStopwatch(now - run.startedAt)}</p>
+          <p className="font-mono text-6xl font-extrabold tabular-nums">
+            <RunClock now={now} run={run} />
+          </p>
           <div className="flex w-full gap-2">
-            <Button onClick={() => act({ action: "stopRun", id: state.id })} disabled={busy} className="flex-1 py-5 text-2xl">
+            <Button onClick={() => act({ action: "stopRun", id: state.id })} disabled={busy || now < runGoAt(run)} className="flex-1 py-5 text-2xl">
               ⏹ Stop
             </Button>
             <Button variant="ghost" onClick={() => confirm("Annullare questa prova? Il tempo non viene salvato.") && act({ action: "cancelRun", id: state.id })} disabled={busy}>

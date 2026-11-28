@@ -1,7 +1,7 @@
 import { FieldValue, type CollectionReference } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { CHALLENGES } from "@/config/challenges";
+import { CHALLENGES, COUNTDOWN_MS } from "@/config/challenges";
 import { EVENT_ID, PAST_EVENT_IDS } from "@/config/defaultEvent";
 import { TEAM_IDS, TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
@@ -9,7 +9,7 @@ import { ADMIN_COOKIE, isAdminRequest, screenKey } from "@/lib/identity";
 import { cleanDisplayName, nameKey } from "@/lib/names";
 import { balanceTeams, teamSize } from "@/lib/participants";
 import { generatePassword } from "@/lib/passwords";
-import { challengeComplete } from "@/lib/ranking";
+import { challengeComplete, runGoAt } from "@/lib/ranking";
 import { fmtStopwatch } from "@/lib/format";
 import { OUTFIT_PHASES, PHASES, outfitOn, type ChallengeDoc, type ChallengeRun, type EventDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
 import { ApiError, handle } from "@/lib/server/http";
@@ -296,7 +296,9 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         if (!doc) throw new ApiError(409, "Prima mostra la sfida");
         if ((doc.data() as ChallengeDoc).times[body.teamId] !== undefined) throw new ApiError(409, "Questa squadra ha già un tempo: usa “Rifai” per farla rigiocare");
         const players = (doc.data() as ChallengeDoc).players?.[body.teamId] ?? inTeam;
-        run = { teamId: body.teamId, startedAt: Date.now(), players };
+        // Prima il 3-2-1 su TV e telefoni: il tempo comincia a contare alla fine.
+        const goAt = Date.now() + COUNTDOWN_MS;
+        run = { teamId: body.teamId, startedAt: goAt, goAt, players };
         tx.update(challengeRef(body.id), { run, status: "running" });
       });
       await addFeed(slug, `${ch.emoji} Tocca ${TEAMS[body.teamId].article.replace(/^I /, "ai ")}! ⏱️`, body.teamId);
@@ -314,8 +316,10 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         const data = doc?.data() as ChallengeDoc | undefined;
         const ms = data?.times[body.teamId];
         if (!data || ms === undefined) throw new ApiError(409, "Questa squadra non ha un tempo da riprendere");
-        // Riparte da dove si era fermato: come se fosse partito `ms` fa. Il numero di giocatori resta quello del Via.
-        run = { teamId: body.teamId, startedAt: Date.now() - ms, players: data.players?.[body.teamId], resumed: true };
+        // Riparte da dove si era fermato, dopo un altro 3-2-1: alla fine del conto è come se fosse partito `ms` prima.
+        // Il numero di giocatori resta quello del Via.
+        const goAt = Date.now() + COUNTDOWN_MS;
+        run = { teamId: body.teamId, startedAt: goAt - ms, goAt, players: data.players?.[body.teamId], resumed: true };
         if (run.players === undefined) delete run.players;
         const times = { ...data.times };
         delete times[body.teamId];
@@ -330,6 +334,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       let result: { teamId: TeamId; ms: number } | null = null;
       await updateChallenge(body.id, (doc) => {
         if (!doc.run) throw new ApiError(409, "Nessuna squadra sta giocando");
+        if (Date.now() < runGoAt(doc.run)) throw new ApiError(409, "Il cronometro non è ancora partito: aspetta il VIA (o usa Annulla)");
         const ms = Math.max(0, Date.now() - doc.run.startedAt);
         result = { teamId: doc.run.teamId, ms };
         const times = { ...doc.times, [doc.run.teamId]: ms };

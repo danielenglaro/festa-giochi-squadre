@@ -8,7 +8,7 @@ import { fmtPoints, fmtStopwatch } from "@/lib/format";
 import { teamMembers } from "@/lib/participants";
 import { MAX_CHALLENGE_POINTS, scalingOn, standings, teamTime } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
-import { Avatar, TeamBars } from "../party";
+import { Avatar, RunClock, TeamBars } from "../party";
 import { Card, Notice } from "../ui";
 
 /** L'annuncio della squadra: animazione e compagni. */
@@ -60,7 +60,9 @@ export function ChallengePhone({ event, challenges, teamId }: { event: EventDoc;
           {run ? (
             <div className="mt-4 rounded-2xl p-3 text-center" style={{ background: `${TEAMS[run.teamId].color}55` }}>
               <p className="font-bold">{run.teamId === teamId ? "Tocca a voi! Forza! 💪" : `Stanno giocando ${TEAMS[run.teamId].article}`}</p>
-              <p className="font-mono text-5xl font-extrabold tabular-nums">{fmtStopwatch(now - run.startedAt)}</p>
+              <p className="font-mono text-5xl font-extrabold tabular-nums">
+                <RunClock now={now} run={run} />
+              </p>
             </div>
           ) : (
             teamId && (

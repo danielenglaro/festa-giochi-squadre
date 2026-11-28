@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { challengeComplete, challengeTimes, rankTeams, scalingOn, standings, teamTime } from "../ranking";
+import { challengeComplete, challengeTimes, rankTeams, runElapsed, scalingOn, standings, teamTime } from "../ranking";
 import { parseStopwatch } from "../format";
 import type { ChallengeState } from "../types";
 
@@ -124,5 +124,23 @@ describe("parseStopwatch", () => {
     expect(parseStopwatch("")).toBeNull();
     expect(parseStopwatch("1:75")).toBeNull();
     expect(parseStopwatch("abc")).toBeNull();
+  });
+});
+
+describe("conto alla rovescia 3-2-1", () => {
+  it("al Via il tempo resta a zero finché non finisce il 3-2-1", () => {
+    const run = { startedAt: 10_000, goAt: 10_000 };
+    expect(runElapsed(run, 8_000)).toBe(0);
+    expect(runElapsed(run, 12_500)).toBe(2_500);
+  });
+  it("a Riprendi il tempo resta fermo a dov'era durante il 3-2-1, poi continua", () => {
+    // Fermati a 21 s; ripresa alle 100 s con 3 s di conto: goAt 103 s, startedAt 103 − 21 = 82 s.
+    const run = { startedAt: 82_000, goAt: 103_000 };
+    expect(runElapsed(run, 101_000)).toBe(21_000);
+    expect(runElapsed(run, 105_000)).toBe(23_000);
+  });
+  it("i tempi dal vivo usano lo stesso conto", () => {
+    const doc = ch("pingpong", { times: {}, run: { teamId: "verdi", startedAt: 82_000, goAt: 103_000 } });
+    expect(challengeTimes(doc, 101_000).verdi).toBe(21_000);
   });
 });

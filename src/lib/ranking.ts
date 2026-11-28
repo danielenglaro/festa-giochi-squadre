@@ -1,6 +1,6 @@
 import { REFERENCE_PLAYERS, TEAM_IDS, type TeamId } from "../config/teams";
 import { CHALLENGES } from "../config/challenges";
-import type { ChallengeDoc, ChallengeState, EventDoc } from "./types";
+import type { ChallengeDoc, ChallengeRun, ChallengeState, EventDoc } from "./types";
 
 export type TeamNumbers = Record<TeamId, number>;
 export const zeroTeams = (): TeamNumbers => ({ rossi: 0, blu: 0, verdi: 0, gialli: 0 });
@@ -53,8 +53,16 @@ export function rankTeams(
  */
 export function rawChallengeTimes(doc: Pick<ChallengeDoc, "times" | "run"> | undefined, now?: number): TeamNumbers {
   const times = { ...zeroTeams(), ...(doc?.times ?? {}) };
-  if (doc?.run && now !== undefined) times[doc.run.teamId] = Math.max(0, now - doc.run.startedAt);
+  if (doc?.run && now !== undefined) times[doc.run.teamId] = runElapsed(doc.run, now);
   return times;
+}
+
+/** Quando finisce il conto alla rovescia di questa prova. */
+export const runGoAt = (run: Pick<ChallengeRun, "startedAt" | "goAt">) => run.goAt ?? run.startedAt;
+
+/** Tempo trascorso di chi sta giocando: durante il 3-2-1 resta fermo (a zero, o a dov'era se ha ripreso). */
+export function runElapsed(run: Pick<ChallengeRun, "startedAt" | "goAt">, now: number): number {
+  return Math.max(0, Math.max(now, runGoAt(run)) - run.startedAt);
 }
 
 /** Giocatori della squadra in quella prova (quelli fissati alla partenza del cronometro), se noti. */

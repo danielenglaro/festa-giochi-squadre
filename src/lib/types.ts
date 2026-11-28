@@ -69,8 +69,13 @@ export interface ChallengeRun {
   startedAt: number;
   /** Quanti erano in squadra quando è partito il cronometro. */
   players?: number;
-  /** Ripreso dopo uno Stop per sbaglio (la TV non rifà la trombetta). */
+  /** Ripreso dopo uno Stop per sbaglio. */
   resumed?: boolean;
+  /**
+   * Fine del conto alla rovescia 3-2-1 (ora del server). Al primo Via è uguale a `startedAt`; quando si riprende,
+   * `startedAt` è nel passato (così il tempo continua da dov'era) e il cronometro resta fermo fino a `goAt`.
+   */
+  goAt?: number;
 }
 
 /**

@@ -2,8 +2,9 @@
 
 import type { CSSProperties } from "react";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
-import { initials } from "@/lib/format";
-import type { TeamNumbers } from "@/lib/ranking";
+import { fmtStopwatch, initials } from "@/lib/format";
+import { runElapsed, runGoAt, type TeamNumbers } from "@/lib/ranking";
+import type { ChallengeRun } from "@/lib/types";
 
 /** Foto dell'ospite, o le iniziali se manca. */
 export function Avatar({ name, src, size = 48, ring }: { name: string; src: string | null; size?: number; ring?: string }) {
@@ -128,4 +129,22 @@ export function TeamBars({
       </table>
     </figure>
   );
+}
+
+/**
+ * Il cronometro di chi sta giocando: prima del Via (e a ogni Riprendi) il conto alla rovescia 3, 2, 1, poi "VIA!"
+ * per un attimo, poi il tempo che scorre. `now` è l'ora del server.
+ */
+export function RunClock({ now, run, className = "" }: { now: number; run: Pick<ChallengeRun, "startedAt" | "goAt">; className?: string }) {
+  const go = runGoAt(run);
+  if (now < go) {
+    const n = Math.min(3, Math.ceil((go - now) / 1000));
+    return (
+      <span key={n} className={`inline-block animate-pop ${className}`}>
+        {n}
+      </span>
+    );
+  }
+  if (now - go < 800) return <span className={`inline-block animate-pop ${className}`}>VIA!</span>;
+  return <span className={className}>{fmtStopwatch(runElapsed(run, now))}</span>;
 }

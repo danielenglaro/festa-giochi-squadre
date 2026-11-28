@@ -32,6 +32,7 @@ export async function setSoundOn(on: boolean) {
     }
   }
   enabled = on && !!ctx && ctx.state === "running";
+  if (!enabled) stopTickLoop();
   listeners.forEach((fn) => fn());
   if (enabled) sfx.ding();
 }
@@ -40,6 +41,7 @@ export const useSoundOn = () => useSyncExternalStore(subscribeSound, isSoundOn, 
 
 export function setVolume(v: number) {
   volume = Math.min(MAX_VOLUME, Math.max(0.05, v));
+  if (tickLoop) tickLoop.gain.gain.value = volume * TICK_GAIN;
   try {
     localStorage.setItem(VOLUME_KEY, String(volume));
   } catch {
@@ -178,12 +180,12 @@ const sounds = {
       tone(o, 4100, delay + at, 0.25, "sine", 0.08);
     }
   },
-  /** Un colpo del ticchettio: 1 = "tic" acuto, 0 = "tac" più basso. */
-  tick(high = 1, delay = 0) {
+  /** Un "bip" del conto alla rovescia 3-2-1 prima del Via. */
+  countBeep(delay = 0) {
     const o = out();
     if (!o) return;
-    noise(o, delay, 0.03, 0.45, "bandpass", high ? 3800 : 2400);
-    tone(o, high ? 1900 : 1250, delay, 0.035, "square", 0.08);
+    tone(o, 587, delay, 0.32, "square", 0.22);
+    tone(o, 1174, delay, 0.2, "sine", 0.12);
   },
   /** Tempo salvato, notizia, conferma. */
   ding(delay = 0) {
@@ -220,17 +222,60 @@ const sounds = {
   },
 };
 
+/* --------------------- Ticchettio (file registrato) --------------------- */
+
+// Il ticchettio della bomba (public/audio/ticking.m4a, 60 s) in loop mentre una squadra gioca.
+const TICK_URL = "/audio/ticking.m4a";
+/** Il file è registrato più piano dei suoni generati: un po' di spinta in più. */
+const TICK_GAIN = 2;
+let tickBuffer: AudioBuffer | null = null;
+let tickLoading: Promise<void> | null = null;
+let tickLoop: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+let tickWanted = false;
+
+async function startTickLoop() {
+  tickWanted = true;
+  if (!enabled || !ctx || tickLoop) return;
+  const c = ctx;
+  tickLoading ??= fetch(TICK_URL)
+    .then((r) => r.arrayBuffer())
+    .then((b) => c.decodeAudioData(b))
+    .then((buf) => void (tickBuffer = buf))
+    .catch(() => void (tickLoading = null));
+  await tickLoading;
+  // Nel frattempo la squadra può aver già finito, o i suoni essere stati spenti.
+  if (!tickBuffer || !tickWanted || !enabled || tickLoop) return;
+  const src = c.createBufferSource();
+  src.buffer = tickBuffer;
+  src.loop = true;
+  const gain = c.createGain();
+  gain.gain.value = volume * TICK_GAIN;
+  src.connect(gain).connect(c.destination);
+  src.start();
+  tickLoop = { src, gain };
+}
+
+function stopTickLoop() {
+  tickWanted = false;
+  try {
+    tickLoop?.src.stop();
+  } catch {
+    // già fermo
+  }
+  tickLoop = null;
+}
+
 /**
- * Ticchettio in loop ("tic-tac", due colpi al secondo) finché `active` è vero: la suspense mentre una squadra gioca.
- * Se i suoni sono spenti non si sente, ma riparte da solo appena si accendono.
+ * Ticchettio in loop finché `active` è vero: la suspense mentre una squadra gioca.
+ * Se i suoni sono spenti non si sente, e parte da solo appena si accendono.
  */
 export function useTicking(active: boolean) {
+  const on = useSoundOn();
   useEffect(() => {
-    if (!active) return;
-    let n = 0;
-    const id = setInterval(() => sfx.tick(n++ % 2 === 0 ? 1 : 0), 500);
-    return () => clearInterval(id);
-  }, [active]);
+    if (!active || !on) return;
+    void startTickLoop().catch(() => {});
+    return stopTickLoop;
+  }, [active, on]);
 }
 
 export const sfx = Object.fromEntries(Object.entries(sounds).map(([name, play]) => [name, safe(play as (...a: number[]) => void)])) as typeof sounds;

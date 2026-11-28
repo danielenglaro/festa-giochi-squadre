@@ -7,7 +7,7 @@ import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useEventData } from "@/lib/client/useEventData";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtStopwatch } from "@/lib/format";
-import { challengeComplete, teamTime } from "@/lib/ranking";
+import { challengeComplete, runElapsed, runGoAt, teamTime } from "@/lib/ranking";
 import type { ChallengeRun, ChallengeState } from "@/lib/types";
 import { ErrorText, EventGate, Notice } from "../ui";
 import { AdminGate, useAdminActions } from "./useAdmin";
@@ -216,8 +216,15 @@ export function Remote() {
                 📺
                 <span>Mostra il gioco</span>
               </button>
+            ) : runningHere && state.run && now < runGoAt(state.run) ? (
+              <div className={`${big} text-white`} style={{ background: TEAMS[state.run.teamId].color, color: TEAMS[state.run.teamId].ink }}>
+                <span className="text-2xl">{TEAMS[state.run.teamId].article} si preparano…</span>
+                <span key={Math.min(3, Math.ceil((runGoAt(state.run) - now) / 1000))} className="animate-pop text-[10rem] leading-none">
+                  {Math.min(3, Math.ceil((runGoAt(state.run) - now) / 1000))}
+                </span>
+              </div>
             ) : runningHere && state.run ? (
-              <StopButton className={big} teamId={state.run.teamId} ms={now - state.run.startedAt} disabled={busy} onStop={stop} />
+              <StopButton className={big} teamId={state.run.teamId} ms={runElapsed(state.run, now)} disabled={busy} onStop={stop} />
             ) : run ? (
               <Notice emoji="⏱️" title={`Sta giocando ${TEAMS[run.teamId].article} in un altro gioco`}>
                 Torna a quel gioco con le frecce per fermarli.
