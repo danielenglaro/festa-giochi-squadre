@@ -25,7 +25,7 @@ import {
   teamTime,
 } from "@/lib/ranking";
 import type { OutfitResults } from "@/lib/server/outfit";
-import type { EventDoc, Participant } from "@/lib/types";
+import { outfitOn, type EventDoc, type Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
 import { MAX_VOLUME, setSoundOn, setVolume, sfx, useSfxOnChange, useSfxOnMount, useSoundOn, useTicking, useVolume } from "./screen/sound";
 import { NeonTitle } from "./NeonTitle";
@@ -84,7 +84,26 @@ const photo = (ctx: Ctx, p: Participant) => photoUrlFor(p, ctx.screenKey);
 
 /* ------------------------------- Arrivi ------------------------------- */
 
+/** Senza gara dei costumi nessuno deve entrare dal telefono: al posto del QR, la faccia del festeggiato e il titolo. */
+function Welcome({ ctx }: { ctx: Ctx }) {
+  return (
+    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-night">
+      {/* eslint-disable-next-line @next/next/no-img-element -- foto fissa a tutto schermo */}
+      <img src="/francesco.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-75" style={{ objectPosition: "50% 65%" }} />
+      <div className="absolute inset-0 bg-gradient-to-b from-night/70 via-transparent to-night/70" />
+      <div className="relative animate-pop">
+        <NeonTitle title={ctx.event.title} edition={ctx.event.edition} size="xl" />
+      </div>
+    </div>
+  );
+}
+
 function Arrivals({ ctx }: { ctx: Ctx }) {
+  if (!outfitOn(ctx.event)) return <Welcome ctx={ctx} />;
+  return <ArrivalsWall ctx={ctx} />;
+}
+
+function ArrivalsWall({ ctx }: { ctx: Ctx }) {
   const people = ctx.data.participants;
   const inside = people.filter((p) => p.loggedInAt);
   // Tutti quelli entrati (o già fotografati), l'ultimo arrivato per primo; senza foto compaiono le iniziali.
