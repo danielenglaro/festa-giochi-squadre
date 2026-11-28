@@ -5,13 +5,14 @@ import { CHALLENGES } from "@/config/challenges";
 import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch, parseStopwatch } from "@/lib/format";
-import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengeTimes, rankTeams, scaledNote, scalingOn, standings, teamTime } from "@/lib/ranking";
-import type { ChallengeState, EventDoc } from "@/lib/types";
+import { teamSize } from "@/lib/participants";
+import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengePlayers, challengeTimes, rankTeams, scaledNote, scalingOn, standings, teamTime } from "@/lib/ranking";
+import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
 import { Button, Collapsible, inputClass } from "../ui";
 import type { Actions } from "./useAdmin";
 
-type Props = { event: EventDoc; challenges: ChallengeState[] } & Actions;
+type Props = { event: EventDoc; challenges: ChallengeState[]; participants: Participant[] } & Actions;
 
 const STATUS: Record<string, string> = { none: "", shown: "👀", running: "⏱️", done: "✓" };
 
@@ -148,12 +149,13 @@ function ScalingSwitch({ act, busy, state }: Props & { state: ChallengeState }) 
 }
 
 /** Le 4 squadre di questo gioco: chi ha già un tempo (correggibile), chi sta giocando, chi deve ancora giocare. */
-function Runs({ act, busy, state, now, othersRunning }: Props & { state: ChallengeState; now: number; othersRunning: boolean }) {
+function Runs({ act, busy, state, now, othersRunning, participants }: Props & { state: ChallengeState; now: number; othersRunning: boolean }) {
   const [confirmClear, setConfirmClear] = useState<TeamId | null>(null);
   const [editing, setEditing] = useState<TeamId | null>(null);
   const run = state.run;
   const complete = challengeComplete(state);
   const pos = complete ? rankTeams(challengeTimes(state), "asc").rank : null;
+  const scaling = scalingOn(state);
 
   return (
     <div className="flex flex-col gap-3">
@@ -204,6 +206,14 @@ function Runs({ act, busy, state, now, othersRunning }: Props & { state: Challen
                   </span>
                 )}
               </span>
+              {scaling && (time !== undefined || playing) && (
+                <PlayersControl
+                  players={challengePlayers(state, t)}
+                  now={teamSize(participants, t)}
+                  busy={busy}
+                  onSet={(players) => act({ action: "setPlayers", id: state.id, teamId: t, players })}
+                />
+              )}
               {time === undefined && !playing && (
                 <Button onClick={() => act({ action: "startRun", id: state.id, teamId: t })} disabled={busy || !!run || othersRunning} className="px-5 py-2">
                   ▶ Via!
@@ -229,6 +239,30 @@ function Runs({ act, busy, state, now, othersRunning }: Props & { state: Challen
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Quanti hanno giocato per la squadra in questo gioco (si fissa al "Via!"). Se nel frattempo la squadra è cambiata
+ * (es. uno è entrato a gioco iniziato e ha giocato anche lui) si corregge qui e i punti si ricalcolano subito.
+ */
+function PlayersControl({ players, now, busy, onSet }: { players?: number; now: number; busy: boolean; onSet: (n: number) => void }) {
+  const n = players ?? now;
+  return (
+    <span className="flex w-full items-center gap-2 pl-1 text-sm text-muted sm:w-auto">
+      <span title="Quanti hanno giocato">👤 in {n}</span>
+      <button className="rounded-lg bg-white/5 px-2 hover:bg-white/10 disabled:opacity-40" disabled={busy || n <= 1} onClick={() => onSet(n - 1)} aria-label="Un giocatore in meno">
+        −
+      </button>
+      <button className="rounded-lg bg-white/5 px-2 hover:bg-white/10" disabled={busy} onClick={() => onSet(n + 1)} aria-label="Un giocatore in più">
+        +
+      </button>
+      {now !== n && (
+        <button className="rounded-lg bg-yellow/15 px-2 py-0.5 text-ink" disabled={busy} onClick={() => onSet(now)} title="La squadra adesso ha un numero diverso di giocatori">
+          ⚠️ ora sono {now}: usa {now}
+        </button>
+      )}
+    </span>
   );
 }
 

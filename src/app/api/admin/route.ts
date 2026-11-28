@@ -67,6 +67,8 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resetChallenge"), id: ChallengeId }),
   /** Corregge a mano il tempo cronometrato di una squadra in un gioco (anche finito, anche se non aveva un tempo). */
   z.object({ action: z.literal("setTime"), id: ChallengeId, teamId: Team, ms: z.number().int().min(0).max(3_600_000) }),
+  /** Corregge quanti hanno giocato per una squadra in un gioco (es. uno è entrato a gioco iniziato). */
+  z.object({ action: z.literal("setPlayers"), id: ChallengeId, teamId: Team, players: z.number().int().min(1).max(30) }),
   /** Accende/spegne la correzione per i giocatori in un gioco "a persona". */
   z.object({ action: z.literal("setScaling"), id: ChallengeId, on: z.boolean() }),
   z.object({ action: z.literal("setStandingsTiebreak"), order: z.array(Team).max(4) }),
@@ -332,6 +334,17 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       await ev.update({ standingsTiebreak: null });
       return;
     }
+
+    case "setPlayers":
+      await updateChallenge(body.id, (doc) => {
+        const patch: Partial<ChallengeDoc> = {};
+        if (doc.run?.teamId === body.teamId) patch.run = { ...doc.run, players: body.players };
+        if (doc.times[body.teamId] !== undefined || doc.players?.[body.teamId] !== undefined) patch.players = { ...doc.players, [body.teamId]: body.players };
+        if (!Object.keys(patch).length) throw new ApiError(409, "Questa squadra non ha ancora giocato questo gioco");
+        return patch;
+      });
+      await ev.update({ standingsTiebreak: null });
+      return;
 
     case "setScaling":
       if (!CHALLENGES.find((c) => c.id === body.id)?.perPerson) throw new ApiError(400, "In questo gioco i tempi non si correggono");

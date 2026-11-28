@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { CHALLENGES } from "@/config/challenges";
+import { TEAM_IDS, TEAMS } from "@/config/teams";
 import { getJson } from "@/lib/client/api";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
 import { fmtPercent } from "@/lib/format";
 import { outfitSlides, type OutfitSlide } from "@/lib/outfitSlides";
+import { teamSize } from "@/lib/participants";
 import type { OutfitResults } from "@/lib/server/outfit";
 import { PHASES, PHASE_LABEL, type EventDoc, type Phase } from "@/lib/types";
 import { ChallengeControl } from "./admin/ChallengeControl";
@@ -214,7 +216,8 @@ function NowCard(ctx: Ctx) {
     case "sfide":
       return (
         <StepCard title="🎲 Minigiochi a squadre">
-          <ChallengeControl {...ctx} challenges={data.challenges} />
+          <LateGuests {...ctx} />
+          <ChallengeControl {...ctx} challenges={data.challenges} participants={data.participants} />
         </StepCard>
       );
 
@@ -228,6 +231,34 @@ function NowCard(ctx: Ctx) {
     case "premiazione":
       return <AwardsCard {...ctx} />;
   }
+}
+
+/** Chi è arrivato a giochi iniziati e non ha ancora una squadra: un tocco sul colore e gioca coi compagni. */
+function LateGuests({ data, act, busy }: Ctx) {
+  const waiting = data.participants.filter((p) => !p.teamId && !p.noTeam);
+  if (!waiting.length) return null;
+  return (
+    <div className="mb-4 flex flex-col gap-2 rounded-2xl border-2 border-yellow bg-yellow/10 p-3">
+      <p className="font-bold">🚪 Senza squadra: mettili in una squadra</p>
+      {waiting.map((p) => (
+        <div key={p.key} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate">{p.displayName}</span>
+          {TEAM_IDS.map((t) => (
+            <button
+              key={t}
+              disabled={busy}
+              onClick={() => act({ action: "updateGuest", key: p.key, teamId: t })}
+              className="rounded-full px-3 py-1 text-sm font-bold"
+              style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}
+            >
+              {TEAMS[t].name} {teamSize(data.participants, t)}
+            </button>
+          ))}
+        </div>
+      ))}
+      <p className="text-xs text-muted">Il numero è quanti sono adesso in squadra. Nei giochi già giocati il numero di giocatori resta quello di allora.</p>
+    </div>
+  );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
