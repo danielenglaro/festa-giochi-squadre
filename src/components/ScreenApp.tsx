@@ -301,7 +301,6 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
                 return (
                   <td key={t} className="whitespace-nowrap font-mono text-base tabular-nums text-muted">
                     {time ? fmtStopwatch(time.ms) : "–"}
-                    {time?.players && <span title={scaledNote(time, fmtStopwatch)}> ⚖️</span>}
                     {pos && <span className="ml-1 font-sans font-bold text-ink">+{CHALLENGE_POINTS[pos[t] - 1]}</span>}
                   </td>
                 );
@@ -382,7 +381,10 @@ function FinalStandings({ ctx }: { ctx: Ctx }) {
               ))}
             </p>
           ))}
-          <p className="max-w-4xl text-2xl text-muted">{DUEL.description}</p>
+          <div className="flex w-full items-center gap-6 text-left">
+            <video src={DUEL.video} autoPlay loop muted playsInline className="max-h-[30vh] w-1/2 rounded-2xl bg-black object-contain" />
+            <p className="flex-1 text-2xl text-muted">{DUEL.description}</p>
+          </div>
         </div>
       )}
       {winner && party && (

@@ -48,7 +48,7 @@ La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare all
 
 I minigiochi sono in [src/config/challenges.ts](src/config/challenges.ts) (titolo, emoji, regole lette su TV e telefoni, e il duello di spareggio); i colori delle squadre in [src/config/teams.ts](src/config/teams.ts).
 
-**Video dei giochi**: metti il file in `public/video/` (es. `public/video/cucchiaio.mp4`, corto e leggero) e nel gioco scrivi `video: "/video/cucchiaio.mp4"`. La TV lo fa girare in loop, senza audio, accanto alle regole, finché non hanno giocato tutti.
+**Video dei giochi**: l'originale (anche pesante) va in `video-originali/` (resta sul Mac, non va su GitHub). Si comprime con `sh scripts/comprimi-video.sh video-originali/04.mov percorso` → `public/video/percorso.mp4` (720p, senza audio, pochi MB) e nel gioco si scrive `video: "/video/percorso.mp4"`. La TV lo fa girare in loop, muto, accanto alle regole, finché resta la presentazione del gioco (sparisce quando parte un cronometro e a gioco finito). Il video dello spareggio è `DUEL.video` e compare nella schermata del duello.
 
 ## Sicurezza (quanto basta per una festa)
 

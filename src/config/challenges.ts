@@ -36,6 +36,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "biscotto",
+    video: "/video/biscotto.mp4",
     title: "Biscotto dalla fronte alla bocca",
     emoji: "🍪",
     description:
@@ -44,6 +45,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "percorso",
+    video: "/video/percorso.mp4",
     title: "Percorso col palloncino",
     emoji: "🎈",
     description:
@@ -52,6 +54,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "piramide",
+    video: "/video/piramide.mp4",
     title: "Piramide col palloncino",
     emoji: "🥤",
     description:
@@ -59,6 +62,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "bottiglia",
+    video: "/video/bottiglia.mp4",
     title: "Bicchiere sulla bottiglia",
     emoji: "🍾",
     description:
@@ -66,6 +70,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "lattine",
+    video: "/video/lattine.mp4",
     title: "Lattine soffiate",
     emoji: "🥫",
     description:
@@ -74,6 +79,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "piano",
+    video: "/video/piano.mp4",
     title: "Piano inclinato",
     emoji: "🎱",
     description:
@@ -81,6 +87,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "bulloni",
+    video: "/video/bulloni.mp4",
     title: "Bulloni con lo stuzzicadenti",
     emoji: "🔩",
     description:
@@ -88,6 +95,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "moneta",
+    video: "/video/moneta.mp4",
     title: "Moneta nella forchetta",
     emoji: "🪙",
     description:
@@ -104,6 +112,7 @@ export const CHALLENGES: Challenge[] = [
   },
   {
     id: "cintura",
+    video: "/video/cintura.mp4",
     title: "Pallina nella cintura",
     emoji: "🎄",
     description:
@@ -116,6 +125,7 @@ export const CHALLENGES: Challenge[] = [
 export const DUEL = {
   title: "Duello del bottle flip",
   emoji: "⚔️",
+  video: "/video/duello.mp4",
   description:
     "Una bottiglia al centro del tavolo, su una linea con 4 posizioni per parte. A turno, uno per squadra fa un bottle flip con una bottiglia piena solo sul fondo: se resta in piedi, la bottiglia del centro si sposta di una posizione verso gli avversari. Vince chi la porta fino in fondo al lato avversario.",
 };
