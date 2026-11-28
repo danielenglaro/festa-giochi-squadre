@@ -47,3 +47,6 @@ next-env.d.ts
 
 # copie di ricordo delle feste (foto degli ospiti: non vanno su GitHub)
 /backup/
+
+# video originali dei giochi (pesanti): restano sul Mac, online vanno quelli compressi in public/video/
+/video-originali/
