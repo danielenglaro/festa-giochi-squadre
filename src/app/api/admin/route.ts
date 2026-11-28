@@ -255,10 +255,8 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       return;
 
     case "revealTeams": {
-      if (body.revealed) {
-        const unassigned = (await loadParticipants(slug)).filter((p) => !p.teamId && !p.noTeam);
-        if (unassigned.length) throw new ApiError(409, `Mancano ancora in squadra: ${unassigned.map((p) => p.displayName).join(", ")}`);
-      }
+      // Chi è ancora senza squadra (es. non è ancora arrivato) non blocca l'annuncio: lo si mette in squadra quando arriva,
+      // dal riquadro giallo dei minigiochi. La regia chiede conferma prima.
       await ev.update({ teamsRevealed: body.revealed, ...(body.revealed ? { phase: "squadre" } : {}) });
       return;
     }

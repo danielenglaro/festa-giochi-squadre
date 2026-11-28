@@ -196,12 +196,16 @@ function NowCard(ctx: Ctx) {
     }
 
     case "squadre": {
-      const unassigned = people.filter((p) => !p.teamId);
+      const unassigned = people.filter((p) => !p.teamId && !p.noTeam);
+      const announce = () =>
+        (!unassigned.length ||
+          confirm(`Senza squadra: ${unassigned.map((p) => p.displayName).join(", ")}.\n\nAnnunciare lo stesso? Quando arrivano li metti in squadra dal riquadro giallo dei minigiochi.`)) &&
+        ctx.act({ action: "revealTeams", revealed: true });
       return (
         <StepCard title="🎨 Annuncia le squadre" highlight={!event.teamsRevealed}>
           {unassigned.length > 0 && (
             <p className="mb-3 rounded-xl bg-yellow/15 p-3 text-sm">
-              Senza squadra: {unassigned.map((p) => p.displayName).join(", ")}. Usa “🎲 Metti in squadra chi manca” o scegli a mano nell&apos;elenco ospiti.
+              Senza squadra: {unassigned.map((p) => p.displayName).join(", ")}. Se non sono ancora arrivati puoi annunciare lo stesso: quando arrivano li metti in squadra dal riquadro giallo dei minigiochi.
             </p>
           )}
           {event.teamsRevealed ? (
@@ -215,7 +219,7 @@ function NowCard(ctx: Ctx) {
               </button>
             </div>
           ) : (
-            <Button onClick={() => ctx.act({ action: "revealTeams", revealed: true })} disabled={ctx.busy || unassigned.length > 0} className="w-full text-lg">
+            <Button onClick={announce} disabled={ctx.busy} className="w-full text-lg">
               🥁 Annuncia le squadre!
             </Button>
           )}
