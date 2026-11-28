@@ -27,9 +27,7 @@ export interface EventDoc {
   /** Le squadre sono state annunciate: i telefoni si colorano. */
   teamsRevealed: boolean;
   currentChallengeId: string | null;
-  /** Correzioni del regista al tempo totale delle sfide, in ms (anche negative). */
-  adjustMs: Partial<Record<TeamId, number>>;
-  /** Ordine scelto dal regista per sciogliere le parità (tempi identici) della classifica delle sfide. */
+  /** Ordine scelto dal regista dopo il duello del bottle flip, per sciogliere le parità di punti. */
   standingsTiebreak: TeamId[] | null;
   /** Slide della premiazione outfit. */
   revealStep: number;
@@ -76,6 +74,8 @@ export interface ChallengeDoc {
   shownAt: number;
   /** Giocatori di ogni squadra in quella prova (fissati alla partenza): servono a riportare i tempi a 5. */
   players?: Partial<Record<TeamId, number>>;
+  /** false = la regia ha spento la correzione per i giocatori in questo gioco (vale solo nei giochi "a persona"). */
+  scaling?: boolean;
 }
 export interface ChallengeState extends ChallengeDoc {
   id: string;

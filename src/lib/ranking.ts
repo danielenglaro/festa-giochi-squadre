@@ -63,12 +63,23 @@ export function challengePlayers(doc: Pick<ChallengeDoc, "run" | "players"> | un
 }
 
 /**
- * Tempi VALIDI della sfida: nelle sfide "a persona" (si gioca uno dopo l'altro) il tempo è riportato a 5 giocatori,
- * es. 60 s in 6 → 50 s. Le altre sfide, e i tempi senza numero di giocatori, restano come cronometrati.
+ * La correzione per i giocatori vale in questo gioco? Solo nei giochi "a persona", e la regia può spegnerla
+ * per il singolo gioco (es. chi è in più sta fuori e giocano tutti in 5).
  */
-export function challengeTimes(doc: (Pick<ChallengeDoc, "times" | "run" | "players"> & { id?: string }) | undefined, now?: number): TeamNumbers {
+export function scalingOn(doc: (Pick<ChallengeDoc, "scaling"> & { id?: string }) | undefined, id = doc?.id): boolean {
+  return !!CHALLENGES.find((c) => c.id === id)?.perPerson && doc?.scaling !== false;
+}
+
+/**
+ * Tempi VALIDI del gioco: nei giochi "a persona" (si gioca uno dopo l'altro) il tempo è riportato a REFERENCE_PLAYERS
+ * giocatori, es. 60 s in 6 → 50 s. Gli altri giochi, e i tempi senza numero di giocatori, restano come cronometrati.
+ */
+export function challengeTimes(
+  doc: (Pick<ChallengeDoc, "times" | "run" | "players" | "scaling"> & { id?: string }) | undefined,
+  now?: number,
+): TeamNumbers {
   const times = rawChallengeTimes(doc, now);
-  if (!CHALLENGES.find((c) => c.id === doc?.id)?.perPerson) return times;
+  if (!scalingOn(doc)) return times;
   for (const t of TEAM_IDS) {
     const players = challengePlayers(doc, t);
     if (players && players !== REFERENCE_PLAYERS) times[t] = Math.round((times[t] * REFERENCE_PLAYERS) / players);
@@ -83,7 +94,7 @@ export const MAX_CHALLENGE_POINTS = CHALLENGE_POINTS[0] * CHALLENGES.length;
 
 /** Tempo di una squadra in una sfida già giocata: quello valido e, se è stato riportato a 5, quello cronometrato. */
 export function teamTime(
-  doc: (Pick<ChallengeDoc, "times" | "run" | "players"> & { id?: string }) | undefined,
+  doc: (Pick<ChallengeDoc, "times" | "run" | "players" | "scaling"> & { id?: string }) | undefined,
   t: TeamId,
 ): { ms: number; raw: number; players: number | null } | null {
   const raw = doc?.times?.[t];
@@ -97,35 +108,26 @@ export const scaledNote = (time: { raw: number; players: number | null } | null,
   time?.players ? `⚖️ ${fmt(time.raw)} in ${time.players}` : "";
 
 export interface Standings extends Ranked {
-  /** Punti delle sfide finite (tutte e 4 le squadre hanno un tempo): conta la posizione, non il distacco. */
+  /** Punti dei giochi finiti (tutte e 4 le squadre hanno un tempo): conta la posizione, non il distacco. */
   points: TeamNumbers;
-  /** Tempo totale (ms) delle sfide giocate, più le correzioni del regista: decide a parità di punti. */
-  total: TeamNumbers;
-  /** Quante sfide ha già giocato ogni squadra (con `now`, conta anche quella in corso). */
+  /** Quanti giochi ha già giocato ogni squadra (con `now`, conta anche quello in corso). */
   played: TeamNumbers;
-  /** Tempi per sfida (id sfida → ms per squadra). */
-  byChallenge: Record<string, TeamNumbers>;
-  /** Squadre che non hanno ancora giocato nessuna sfida. */
+  /** Squadre che non hanno ancora giocato nessun gioco. */
   notStarted: TeamId[];
 }
 
 /**
- * Classifica della fase 1: in ogni sfida il tempo più basso prende 4 punti, poi 3, 2, 1. Così una sfida andata
- * malissimo costa al massimo una posizione e si può recuperare. Vince chi ha più punti; a parità, il tempo
- * totale più basso (con le correzioni del regista). Durante le sfide, a parità di punti viene prima chi ha
- * giocato di più: chi non ha ancora giocato ha un tempo più basso solo per questo.
+ * Classifica dei minigiochi: in ogni gioco il tempo più basso prende 4 punti, poi 3, 2, 1. Così un gioco andato
+ * malissimo costa al massimo qualche punto e si recupera. Vince chi ha più punti; a parità di punti non conta il
+ * tempo: si fa il duello del bottle flip e la regia segna l'ordine (`standingsTiebreak`).
+ * I punti si calcolano sempre dai tempi salvati: un tempo corretto dalla regia cambia subito la classifica.
  */
-export function standings(event: Pick<EventDoc, "adjustMs" | "standingsTiebreak">, challenges: ChallengeState[], now?: number): Standings {
-  const total = zeroTeams();
+export function standings(event: Pick<EventDoc, "standingsTiebreak">, challenges: ChallengeState[], now?: number): Standings {
   const points = zeroTeams();
   const played = zeroTeams();
-  const byChallenge: Record<string, TeamNumbers> = {};
   for (const ch of CHALLENGES) {
     const doc = challenges.find((c) => c.id === ch.id);
-    const times = challengeTimes(doc, now);
-    byChallenge[ch.id] = times;
     for (const t of TEAM_IDS) {
-      total[t] += times[t];
       if (doc?.times?.[t] !== undefined || (now !== undefined && doc?.run?.teamId === t)) played[t]++;
     }
     if (challengeComplete(doc)) {
@@ -133,18 +135,11 @@ export function standings(event: Pick<EventDoc, "adjustMs" | "standingsTiebreak"
       for (const t of TEAM_IDS) points[t] += CHALLENGE_POINTS[rank[t] - 1];
     }
   }
-  for (const t of TEAM_IDS) total[t] = Math.max(0, total[t] + (event.adjustMs?.[t] ?? 0));
-  const key = zeroTeams();
-  // Punti (max 20) prima, poi sfide giocate, poi tempo (ms): numeri che restano interi esatti.
-  for (const t of TEAM_IDS) key[t] = -points[t] * 1e11 - played[t] * 1e9 + Math.min(total[t], 1e9 - 1);
+  const negative = zeroTeams();
+  for (const t of TEAM_IDS) negative[t] = -points[t];
   const notStarted = TEAM_IDS.filter((t) => played[t] === 0);
-  return { ...rankTeams(key, "asc", event.standingsTiebreak), points, total, played, byChallenge, notStarted };
+  return { ...rankTeams(negative, "asc", event.standingsTiebreak), points, played, notStarted };
 }
-
-/** Squadre a pari punti con un'altra: sulla TV si scoprono con un po' di suspense. */
-export const tiedOnPoints = (st: Pick<Standings, "points">, t: TeamId) => TEAM_IDS.some((o) => o !== t && st.points[o] === st.points[t]);
-/** Quanto dura la suspense dello spareggio sulla TV (i telefoni aspettano lo stesso tempo). */
-export const TIE_SUSPENSE_MS = 3 * 600 + 4000;
 
 /** Hanno giocato tutte le squadre? */
 export function challengeComplete(doc: Pick<ChallengeDoc, "times"> | undefined): boolean {

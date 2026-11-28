@@ -25,16 +25,17 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
    - Se i rimasti sono dispari, uno a caso passa direttamente.
    - La classifica resta segreta fino alla premiazione. Vince chi ha la percentuale di duelli vinti più alta; a parità contano i tornei vinti.
 4. **Squadre**: “🥁 Annuncia le squadre” e i telefoni si colorano.
-5. **Minigiochi** (una squadra alla volta, a cronometro)
+5. **Minigiochi** (12, una squadra alla volta, a cronometro)
    - Per ogni sfida: *Mostra* (descrizione su TV e telefoni), poi per ogni squadra *▶ Via!* e *⏹ Stop*.
    - Il cronometro gira sul server: TV, regia e telefoni mostrano lo stesso tempo. Sulla TV, mentre una squadra gioca, ci sono il suo nome e il cronometro gigante.
    - *Annulla* ferma senza salvare; *↺ Rifai* cancella il tempo di una squadra, che può rigiocare.
-   - Ogni sfida dà **punti per posizione**: 4 al tempo più basso, poi 3, 2, 1. Così una sfida andata malissimo costa al massimo qualche punto e si recupera.
-   - **Squadra più numerosa** (es. 21 ospiti: una squadra da 6): nelle sfide che si giocano uno dopo l'altro (quelli segnati `perPerson` in [src/config/challenges.ts](src/config/challenges.ts)) il tempo viene riportato a 5 persone (60 s in 6 → 50 s); il numero di giocatori si fissa quando parte il cronometro. Gli altri non si correggono.
-   - Vince chi ha **più punti**; a parità di punti, il **tempo totale** più basso. Durante le sfide i punti arrivano quando tutte e 4 le squadre hanno giocato quella sfida.
-   - Sulla TV, se alla fine due squadre hanno gli stessi punti, la classifica le svela con un po' di suspense (🥁) prima di mostrare chi passa col tempo.
-   - “± Correzioni del tempo” (±5 s) serve per sistemare errori.
-6. **Classifica squadre**: la TV mostra la classifica finale dei minigiochi, dal 4° al 1°, poi coriandoli coi colori della squadra vincitrice e le foto dei suoi giocatori. Se due squadre hanno stessi punti e stesso tempo, in regia indichi l'ordine dopo lo spareggio.
+   - Ogni gioco dà **punti per posizione**: 4 al tempo più basso, poi 3, 2, 1. Così un gioco andato malissimo costa al massimo qualche punto e si recupera. I punti arrivano quando tutte e 4 le squadre hanno giocato quel gioco.
+   - **Tempo sbagliato?** In regia tocca ✏️ *Correggi* accanto alla squadra e scrivi il tempo giusto (anche a gioco finito, anche se il cronometro non era partito): punti e classifica cambiano subito su TV e telefoni.
+   - **Squadre più o meno numerose**: nei giochi che fanno tutti uno dopo l'altro (segnati `perPerson` in [src/config/challenges.ts](src/config/challenges.ts)) il tempo si riporta a 5 giocatori (60 s in 6 → 50 s; 40 s in 4 → 50 s); il numero si fissa quando parte il cronometro. Negli altri il compito è uguale per tutti e i giocatori si danno solo il cambio: niente correzione.
+   - La correzione si può **spegnere per un singolo gioco** (doppia conferma), per esempio se in quel gioco chi è in più sta fuori e giocano tutti nello stesso numero.
+   - *⚙️ Altro → ⏭ Basta giochi* porta subito alla classifica finale se si fa tardi: i giochi non finiti non danno punti.
+   - Il numero di giocatori "di riferimento" (5) è `REFERENCE_PLAYERS` in [src/config/teams.ts](src/config/teams.ts).
+6. **Classifica squadre**: vince chi ha **più punti**; il tempo totale non conta. La TV mostra la classifica dal 4° al 1°. A **pari punti** annuncia il **duello del bottle flip** (bottiglia al centro, 4 posizioni per parte, un flip riuscito la sposta verso gli avversari) e aspetta: in regia tocchi la squadra che ha vinto. Poi coriandoli coi colori della squadra vincitrice e le foto dei suoi giocatori.
 7. **Premiazione outfit**: *Avanti* fa scorrere le slide, dal 3° al 1° con coriandoli.
 
 La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare alla fase giusta dalla barra in alto della regia.
@@ -43,7 +44,9 @@ La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare all
 
 ## Contenuti
 
-I minigiochi sono in [src/config/challenges.ts](src/config/challenges.ts) (titolo, emoji, regole lette su TV e telefoni); i colori delle squadre in [src/config/teams.ts](src/config/teams.ts).
+I minigiochi sono in [src/config/challenges.ts](src/config/challenges.ts) (titolo, emoji, regole lette su TV e telefoni, e il duello di spareggio); i colori delle squadre in [src/config/teams.ts](src/config/teams.ts).
+
+**Video dei giochi**: metti il file in `public/video/` (es. `public/video/cucchiaio.mp4`, corto e leggero) e nel gioco scrivi `video: "/video/cucchiaio.mp4"`. La TV lo fa girare in loop, senza audio, accanto alle regole, finché non hanno giocato tutti.
 
 ## Sicurezza (quanto basta per una festa)
 

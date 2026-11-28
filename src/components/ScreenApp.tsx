@@ -2,8 +2,8 @@
 
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CHALLENGES } from "@/config/challenges";
-import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
+import { CHALLENGES, DUEL } from "@/config/challenges";
+import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS } from "@/config/teams";
 import { getJson } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
@@ -14,14 +14,13 @@ import { teamMembers } from "@/lib/participants";
 import {
   CHALLENGE_POINTS,
   MAX_CHALLENGE_POINTS,
-  TIE_SUSPENSE_MS,
   challengeComplete,
   challengeTimes,
   rankTeams,
   scaledNote,
+  scalingOn,
   standings,
   teamTime,
-  tiedOnPoints,
 } from "@/lib/ranking";
 import type { OutfitResults } from "@/lib/server/outfit";
 import type { EventDoc, Participant } from "@/lib/types";
@@ -189,7 +188,7 @@ function Teams({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ------------------------------- Sfide ------------------------------- */
+/* ----------------------------- Minigiochi ----------------------------- */
 
 function ChallengesLive({ ctx }: { ctx: Ctx }) {
   const { event, data } = ctx;
@@ -220,7 +219,7 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
           <p className="font-mono text-[11rem] font-extrabold leading-none tabular-nums">{fmtStopwatch(now - run.startedAt)}</p>
         </div>
         <div className="flex flex-col gap-3">
-          <p className="text-2xl font-bold text-muted">Tempi di questa sfida</p>
+          <p className="text-2xl font-bold text-muted">Tempi di questo gioco</p>
           {done.length === 0 && <p className="text-2xl text-muted">Sono i primi a giocare!</p>}
           {done.map((t, i) => (
             <p key={t} className="flex items-center justify-between rounded-2xl px-5 py-3 text-3xl font-bold" style={{ background: `${TEAMS[t].color}33` }}>
@@ -238,68 +237,78 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
     );
   }
 
+  const complete = challengeComplete(state);
   return (
     <div className="grid w-full max-w-7xl grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-10">
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         {ch && state && (
-          <div key={ch.id} className="animate-slide-up">
+          <div key={ch.id} className="flex flex-col gap-4 animate-slide-up">
             <p className="text-2xl font-bold uppercase tracking-widest text-muted">
-              Sfida {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length} · {challengeComplete(state) ? "finita" : "una squadra alla volta"}
+              Gioco {CHALLENGES.indexOf(ch) + 1} di {CHALLENGES.length} · {complete ? "finito" : "una squadra alla volta"}
             </p>
             <h1 className="text-7xl font-extrabold">
               {ch.emoji} {ch.title}
             </h1>
-            {!challengeComplete(state) && <p className="mt-4 text-3xl text-muted">{ch.description}</p>}
+            {!complete && (
+              <>
+                <p className="text-3xl text-muted">{ch.description}</p>
+                {scalingOn(state) && <p className="text-2xl text-muted">⚖️ Per le squadre più o meno numerose il tempo si riporta a {REFERENCE_PLAYERS} giocatori.</p>}
+                {/* Video che spiega il gioco: gira in loop, senza audio, finché non hanno giocato tutti. */}
+                {ch.video && <video key={ch.video} src={ch.video} autoPlay loop muted playsInline className="max-h-[45vh] w-full rounded-3xl bg-black object-contain" />}
+              </>
+            )}
           </div>
         )}
-        <TeamBars values={st.points} order={st.order} big format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti: 4 al più veloce di ogni sfida, poi 3, 2, 1" />
+        {(!ch || !state || complete) && (
+          <TeamBars values={st.points} order={st.order} big format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti: 4 al più veloce di ogni gioco, poi 3, 2, 1" />
+        )}
       </div>
       <TimesTable ctx={ctx} />
     </div>
   );
 }
 
-/** Tempi per sfida (squadre × sfide) e totale. */
+/** Tempi di ogni gioco (righe) per squadra (colonne), coi punti presi; in alto i punti totali. */
 function TimesTable({ ctx }: { ctx: Ctx }) {
   const st = standings(ctx.event, ctx.data.challenges);
   return (
-    <table className="w-full self-start text-center text-xl">
+    <table className="w-full self-start text-center">
       <thead>
-        <tr className="text-muted">
-          <th className="text-left font-normal">Squadra</th>
-          {CHALLENGES.map((c) => (
-            <th key={c.id} className={`font-normal ${c.id === ctx.event.currentChallengeId ? "text-yellow" : ""}`} title={c.title}>
-              {c.emoji}
+        <tr>
+          <th />
+          {TEAM_IDS.map((t) => (
+            <th key={t} className="px-1 pb-2">
+              <span className="block rounded-xl py-1 text-xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
+                {TEAMS[t].name}
+              </span>
+              <span className="block pt-1 text-2xl font-extrabold tabular-nums">{fmtPoints(st.points[t])}</span>
             </th>
           ))}
-          <th className="font-bold">Punti</th>
         </tr>
       </thead>
       <tbody>
-        {st.order.map((t) => (
-          <tr key={t} className="border-t border-line">
-            <td className="py-2 text-left font-bold">
-              <span className="mr-2 inline-block h-3 w-3 rounded-full" style={{ background: TEAMS[t].color }} />
-              {TEAMS[t].name}
-            </td>
-            {CHALLENGES.map((c) => {
-              const doc = ctx.data.challenges.find((x) => x.id === c.id);
-              const time = teamTime(doc, t);
-              const pos = challengeComplete(doc) ? rankTeams(challengeTimes(doc), "asc").rank[t] : null;
-              return (
-                <td key={c.id} className="font-mono text-lg leading-tight tabular-nums text-muted">
-                  {time ? fmtStopwatch(time.ms) : "–"}
-                  {time?.players && <span className="block text-xs">{scaledNote(time, fmtStopwatch)}</span>}
-                  {pos && <span className="block text-base font-bold text-ink">+{CHALLENGE_POINTS[pos - 1]}</span>}
-                </td>
-              );
-            })}
-            <td className="font-extrabold tabular-nums">
-              {st.points[t]}
-              <span className="block font-mono text-sm font-normal text-muted">{fmtStopwatch(st.total[t])}</span>
-            </td>
-          </tr>
-        ))}
+        {CHALLENGES.map((c) => {
+          const doc = ctx.data.challenges.find((x) => x.id === c.id);
+          const pos = challengeComplete(doc) ? rankTeams(challengeTimes(doc), "asc").rank : null;
+          const current = c.id === ctx.event.currentChallengeId;
+          return (
+            <tr key={c.id} className={`border-t border-line ${current ? "bg-yellow/10" : ""}`}>
+              <td className={`py-1 pr-2 text-left text-2xl ${current ? "" : "opacity-70"}`} title={c.title}>
+                {c.emoji}
+              </td>
+              {TEAM_IDS.map((t) => {
+                const time = teamTime(doc, t);
+                return (
+                  <td key={t} className="whitespace-nowrap font-mono text-base tabular-nums text-muted">
+                    {time ? fmtStopwatch(time.ms) : "–"}
+                    {time?.players && <span title={scaledNote(time, fmtStopwatch)}> ⚖️</span>}
+                    {pos && <span className="ml-1 font-sans font-bold text-ink">+{CHALLENGE_POINTS[pos[t] - 1]}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
@@ -307,74 +316,75 @@ function TimesTable({ ctx }: { ctx: Ctx }) {
 
 /* ------------------------------ Classifica ------------------------------ */
 
-/** Classifica finale dei minigiochi: le righe entrano dal 4° al 1°, poi festa coi colori della vincitrice. */
+/**
+ * Classifica finale dei minigiochi: le righe entrano dal 4° al 1°. A pari punti si fa il duello del bottle flip:
+ * la TV lo annuncia e aspetta che la regia segni chi ha vinto. Poi festa coi colori della vincitrice.
+ */
 function FinalStandings({ ctx }: { ctx: Ctx }) {
   const st = standings(ctx.event, ctx.data.challenges);
-  const tied = (t: TeamId) => tiedOnPoints(st, t);
-  const hasTie = TEAM_IDS.some(tied);
-  const unresolved = new Set(st.ties.flat());
-  const [revealed, setRevealed] = useState(!hasTie);
-  /** Tutte le righe sono entrate: corona, coriandoli e foto della squadra vincitrice. */
-  const [party, setParty] = useState(false);
-  const winner = st.ties.length ? null : st.order[0];
+  const dueling = new Set(st.ties.flat());
+  const done = st.ties.length === 0;
+  const winner = done ? st.order[0] : null;
+  const key = st.order.join();
+  /** Classifica (ordine) già festeggiata: corona, coriandoli e foto della squadra vincitrice. */
+  const [celebrated, setCelebrated] = useState<string | null>(null);
+  const party = done && celebrated === key;
   useSfxOnMount(() => {
-    // Le righe entrano dal 4° al 1°; con lo spareggio, rullo di tamburi finché la TV non svela.
-    st.order.forEach((t, i) => !(hasTie && tied(t)) && sfx.pop((3 - i) * 0.6));
-    if (hasTie) sfx.drumroll((TIE_SUSPENSE_MS - 1900) / 1000, 1.9);
+    st.order.forEach((_, i) => sfx.pop((3 - i) * 0.6));
+    if (!done) sfx.drumroll(2, 1.9);
   });
-  // Svelata la classifica (subito, o dopo la suspense dello spareggio): coriandoli della squadra vincitrice.
   useEffect(() => {
-    const id = setTimeout(
-      () => {
-        setRevealed(true);
-        setParty(true);
-        celebrate(winner ? [TEAMS[winner].color, "#ffffff", "#ffd23f"] : undefined, 5000);
-        sfx.cymbal();
-        sfx.fanfare(0.15);
-      },
-      hasTie ? TIE_SUSPENSE_MS : 2400,
-    );
+    if (!done) return;
+    const id = setTimeout(() => {
+      setCelebrated(key);
+      if (winner) celebrate([TEAMS[winner].color, "#ffffff", "#ffd23f"], 5000);
+      sfx.cymbal();
+      sfx.fanfare(0.15);
+    }, 2400);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [done, key, winner]);
+
   return (
     <div className="flex w-full max-w-6xl flex-col gap-8">
       <h1 className="text-center text-6xl font-extrabold">🏆 Classifica finale dei minigiochi</h1>
       <ol className="flex flex-col gap-4">
-        {st.order.map((t, i) => {
-          const isTied = tied(t);
-          const enter = `${(3 - i) * 0.6}s`;
-          // Pari punti: prima un mistero col tamburo, poi il tempo decide e la riga si svela.
-          if (isTied && !revealed) {
-            return (
-              <li key={t} className="flex items-center gap-6 rounded-3xl bg-white/5 p-5 animate-slide-up" style={{ animationDelay: enter }}>
-                <span className="w-20 text-6xl font-extrabold">{i + 1}°</span>
-                <span className="w-56 rounded-2xl bg-white/10 py-2 text-center text-4xl font-extrabold animate-wiggle">🥁 ?</span>
-                <span className="flex-1 text-4xl font-extrabold tabular-nums">{fmtPoints(st.points[t])}</span>
-                <span className="text-3xl text-muted">⏱️ spareggio…</span>
-              </li>
-            );
-          }
-          return (
-            <li
-              key={t}
-              className={`flex items-center gap-6 rounded-3xl p-5 ${isTied ? "animate-pop" : "animate-slide-up"}`}
-              style={{ background: `${TEAMS[t].color}33`, animationDelay: isTied ? `${(3 - i) * 0.9}s` : enter }}
-            >
-              <span className="w-20 text-6xl font-extrabold">{st.rank[t]}°</span>
-              <span className="w-56 rounded-2xl py-2 text-center text-4xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
-                {TEAMS[t].name}
-              </span>
-              <span className="flex flex-1 items-baseline gap-4 tabular-nums">
-                <span className="text-4xl font-extrabold">{fmtPoints(st.points[t])}</span>
-                <span className={`font-mono text-2xl ${isTied ? "font-bold text-yellow" : "text-muted"}`}>⏱️ {fmtStopwatch(st.total[t])}</span>
-              </span>
-              {unresolved.has(t) ? <span className="text-4xl font-extrabold">?</span> : st.rank[t] === 1 && party && <span className="text-6xl animate-wiggle">👑</span>}
-            </li>
-          );
-        })}
+        {st.order.map((t, i) => (
+          <li
+            key={t}
+            className={`flex items-center gap-6 rounded-3xl p-5 animate-slide-up ${dueling.has(t) ? "ring-4 ring-yellow" : ""}`}
+            style={{ background: `${TEAMS[t].color}33`, animationDelay: `${(3 - i) * 0.6}s` }}
+          >
+            <span className="w-20 text-6xl font-extrabold">{st.rank[t]}°</span>
+            <span className="w-56 rounded-2xl py-2 text-center text-4xl font-extrabold" style={{ background: TEAMS[t].color, color: TEAMS[t].ink }}>
+              {TEAMS[t].name}
+            </span>
+            <span className="flex-1 text-4xl font-extrabold tabular-nums">{fmtPoints(st.points[t])}</span>
+            {dueling.has(t) ? (
+              <span className="text-4xl font-extrabold text-yellow animate-wiggle">{DUEL.emoji} spareggio</span>
+            ) : (
+              st.rank[t] === 1 && party && <span className="text-6xl animate-wiggle">👑</span>
+            )}
+          </li>
+        ))}
       </ol>
-      {hasTie && !revealed && <p className="text-center text-4xl font-extrabold text-yellow animate-pulse">⚖️ Pari punti! Decide il tempo totale…</p>}
+      {!done && (
+        <div className="flex flex-col items-center gap-3 rounded-3xl border-4 border-yellow bg-yellow/10 p-6 text-center animate-pop">
+          <p className="text-5xl font-extrabold">
+            {DUEL.emoji} {DUEL.title}!
+          </p>
+          {st.ties.map((g) => (
+            <p key={g.join()} className="text-4xl font-extrabold">
+              {g.map((t, i) => (
+                <span key={t}>
+                  {i > 0 && <span className="text-muted"> contro </span>}
+                  <span style={{ color: TEAMS[t].color }}>{TEAMS[t].name}</span>
+                </span>
+              ))}
+            </p>
+          ))}
+          <p className="max-w-4xl text-2xl text-muted">{DUEL.description}</p>
+        </div>
+      )}
       {winner && party && (
         <ul className="flex flex-wrap justify-center gap-4 animate-slide-up">
           {teamMembers(ctx.data.participants, winner).map((p) => (

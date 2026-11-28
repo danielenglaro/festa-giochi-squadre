@@ -4,20 +4,21 @@ import { useState } from "react";
 import { CHALLENGES } from "@/config/challenges";
 import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
-import { fmtPoints, fmtStopwatch } from "@/lib/format";
-import { MAX_CHALLENGE_POINTS, challengeComplete, scaledNote, standings, teamTime } from "@/lib/ranking";
+import { fmtPoints, fmtStopwatch, parseStopwatch } from "@/lib/format";
+import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengeTimes, rankTeams, scaledNote, scalingOn, standings, teamTime } from "@/lib/ranking";
 import type { ChallengeState, EventDoc } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
-import { Button, Collapsible } from "../ui";
+import { Button, Collapsible, inputClass } from "../ui";
 import type { Actions } from "./useAdmin";
 
 type Props = { event: EventDoc; challenges: ChallengeState[] } & Actions;
 
-const STATUS: Record<string, string> = { none: "da fare", shown: "mostrata", running: "in corso", done: "✓ finita" };
+const STATUS: Record<string, string> = { none: "", shown: "👀", running: "⏱️", done: "✓" };
 
 /**
- * Fase 1: una sfida alla volta, una squadra alla volta, a cronometro.
- * Mostra la sfida → per ogni squadra "Via!" e "Stop" → ogni sfida dà 4-3-2-1 punti per posizione; a parità di punti vince il tempo totale più basso.
+ * I minigiochi: uno alla volta, una squadra alla volta, a cronometro.
+ * Mostra il gioco → per ogni squadra "Via!" e "Stop" → ogni gioco dà 4-3-2-1 punti per posizione.
+ * Un tempo sbagliato si corregge in qualsiasi momento (anche a gioco finito): i punti si ricalcolano subito.
  */
 export function ChallengeControl(props: Props) {
   const { event, challenges, act, busy } = props;
@@ -28,19 +29,28 @@ export function ChallengeControl(props: Props) {
   const idx = CHALLENGES.indexOf(current);
   const next = CHALLENGES[idx + 1];
   const st = standings(event, challenges, now);
+  const unfinished = CHALLENGES.filter((c) => !challengeComplete(challenges.find((x) => x.id === c.id))).length;
+
+  const skipToStandings = () => {
+    const msg = unfinished
+      ? `Andare subito alla classifica finale? ${unfinished === 1 ? "Il gioco non finito non dà" : `I ${unfinished} giochi non finiti non danno`} punti a nessuno.`
+      : "Andare alla classifica finale?";
+    if (confirm(msg)) act({ action: "setPhase", phase: "classifica" });
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      <ol className="flex flex-wrap gap-2 text-sm">
+      <ol className="flex flex-wrap gap-1.5 text-sm">
         {CHALLENGES.map((c, i) => {
           const s = challenges.find((x) => x.id === c.id);
           const label = s ? (challengeComplete(s) ? "done" : s.status) : "none";
           return (
             <li key={c.id}>
               <button
+                title={c.title}
                 onClick={() => act({ action: "showChallenge", id: c.id })}
                 disabled={running}
-                className={`rounded-full px-3 py-1.5 disabled:opacity-60 ${c.id === current.id ? "bg-pink font-bold text-night" : "bg-white/5 hover:bg-white/10"}`}
+                className={`rounded-full px-2.5 py-1.5 disabled:opacity-60 ${c.id === current.id ? "bg-pink font-bold text-night" : label === "done" ? "bg-green/20" : "bg-white/5 hover:bg-white/10"}`}
               >
                 {i + 1}. {c.emoji} {STATUS[label]}
               </button>
@@ -50,15 +60,20 @@ export function ChallengeControl(props: Props) {
       </ol>
 
       <div>
+        <p className="text-xs font-bold uppercase tracking-widest text-muted">
+          Gioco {idx + 1} di {CHALLENGES.length}
+        </p>
         <h3 className="text-2xl font-extrabold">
           {current.emoji} {current.title}
         </h3>
         <p className="text-sm text-muted">{current.description}</p>
       </div>
 
+      {current.perPerson && state && <ScalingSwitch {...props} state={state} />}
+
       {!state ? (
         <Button onClick={() => act({ action: "showChallenge", id: current.id })} disabled={busy} className="text-lg">
-          📺 Mostra la sfida a tutti
+          📺 Mostra il gioco a tutti
         </Button>
       ) : (
         <Runs {...props} state={state} now={now} othersRunning={challenges.some((c) => c.run && c.id !== current.id)} />
@@ -70,47 +85,75 @@ export function ChallengeControl(props: Props) {
           disabled={busy}
           className="text-lg"
         >
-          {next ? `Prossima: ${next.emoji} ${next.title} ▶` : "🏆 Minigiochi finiti: classifica ▶"}
+          {next ? `Prossimo: ${next.emoji} ${next.title} ▶` : "🏆 Giochi finiti: classifica ▶"}
         </Button>
       )}
 
-      <TeamBars values={st.points} order={st.order} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti (4-3-2-1 per sfida) · a parità vince il tempo totale" />
+      <TeamBars values={st.points} order={st.order} format={fmtPoints} max={MAX_CHALLENGE_POINTS} pending={st.notStarted} caption="🏅 Punti (4-3-2-1 per gioco) · a pari punti: duello del bottle flip" />
 
-      <Collapsible title="± Correzioni del tempo">
-        <p className="mb-3 text-sm text-muted">Per sistemare un errore: aggiunge o toglie secondi al tempo totale, che conta solo a parità di punti. Per un tempo sbagliato in una sfida usa ↺ Rifai.</p>
-        <ul className="flex flex-col gap-2">
-          {TEAM_IDS.map((t) => (
-            <li key={t} className="flex items-center gap-3">
-              <TeamChip teamId={t} className="w-24 justify-center" />
-              <Button variant="ghost" className="px-3 py-1" onClick={() => act({ action: "adjustTime", teamId: t, deltaMs: -5000 })}>
-                −5 s
-              </Button>
-              <span className="w-16 text-center tabular-nums">{((event.adjustMs?.[t] ?? 0) / 1000).toFixed(0)} s</span>
-              <Button variant="ghost" className="px-3 py-1" onClick={() => act({ action: "adjustTime", teamId: t, deltaMs: 5000 })}>
-                +5 s
-              </Button>
-            </li>
-          ))}
-        </ul>
-        {state && (
-          <Button
-            variant="danger"
-            className="mt-3 text-sm"
-            disabled={!!state.run}
-            onClick={() => confirm(`Azzerare tutti i tempi di “${current.title}”?`) && act({ action: "resetChallenge", id: current.id })}
-          >
-            Azzera questa sfida
+      <Collapsible title="⚙️ Altro">
+        <div className="flex flex-col gap-2">
+          <Button variant="ghost" disabled={busy || running} onClick={skipToStandings}>
+            ⏭ Basta giochi: vai alla classifica finale
           </Button>
-        )}
+          {state && (
+            <Button
+              variant="danger"
+              className="text-sm"
+              disabled={!!state.run}
+              onClick={() => confirm(`Cancellare tutti i tempi di “${current.title}”?`) && act({ action: "resetChallenge", id: current.id })}
+            >
+              Azzera questo gioco
+            </Button>
+          )}
+        </div>
       </Collapsible>
     </div>
   );
 }
 
-/** Le 4 squadre di questa sfida: chi ha già un tempo, chi sta giocando, chi deve ancora giocare. */
+/**
+ * Correzione per i giocatori (solo nei giochi "a persona"): accesa di base. Spegnerla chiede una conferma in più,
+ * perché cambia i punti; serve se in questo gioco chi è in più sta fuori e giocano tutti nello stesso numero.
+ */
+function ScalingSwitch({ act, busy, state }: Props & { state: ChallengeState }) {
+  const on = scalingOn(state);
+  const turnOff = () => {
+    if (!confirm(`Spegnere la correzione per i giocatori in questo gioco?\n\nI tempi conteranno così come sono, anche per le squadre più o meno numerose. Va bene solo se giocano tutte nello stesso numero (chi è in più sta fuori).`)) return;
+    if (!confirm("Sicuro? I punti di questo gioco si ricalcolano subito.")) return;
+    act({ action: "setScaling", id: state.id, on: false });
+  };
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl p-3 text-sm ${on ? "bg-white/5" : "border-2 border-yellow bg-yellow/10"}`}>
+      <span className="flex-1">
+        {on ? (
+          <>⚖️ Correzione accesa: i tempi si riportano a {REFERENCE_PLAYERS} giocatori.</>
+        ) : (
+          <>
+            ⚠️ <b>Correzione spenta</b>: i tempi contano così come sono.
+          </>
+        )}
+      </span>
+      {on ? (
+        <button className="text-muted underline" disabled={busy} onClick={turnOff}>
+          Spegni
+        </button>
+      ) : (
+        <Button variant="ghost" className="px-3 py-1" disabled={busy} onClick={() => act({ action: "setScaling", id: state.id, on: true })}>
+          Riaccendi
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Le 4 squadre di questo gioco: chi ha già un tempo (correggibile), chi sta giocando, chi deve ancora giocare. */
 function Runs({ act, busy, state, now, othersRunning }: Props & { state: ChallengeState; now: number; othersRunning: boolean }) {
   const [confirmClear, setConfirmClear] = useState<TeamId | null>(null);
+  const [editing, setEditing] = useState<TeamId | null>(null);
   const run = state.run;
+  const complete = challengeComplete(state);
+  const pos = complete ? rankTeams(challengeTimes(state), "asc").rank : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -134,11 +177,27 @@ function Runs({ act, busy, state, now, othersRunning }: Props & { state: Challen
           const time = state.times[t];
           const valid = teamTime(state, t);
           const playing = run?.teamId === t;
+          if (editing === t) {
+            return (
+              <li key={t} className="rounded-2xl bg-white/5 p-2">
+                <TimeEditor
+                  teamId={t}
+                  initial={time}
+                  busy={busy}
+                  onCancel={() => setEditing(null)}
+                  onSave={async (ms) => {
+                    if (await act({ action: "setTime", id: state.id, teamId: t, ms })) setEditing(null);
+                  }}
+                />
+              </li>
+            );
+          }
           return (
-            <li key={t} className="flex items-center gap-3 rounded-2xl bg-white/5 p-2">
+            <li key={t} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/5 p-2">
               <TeamChip teamId={t} className="w-24 justify-center" />
               <span className="flex-1 font-mono text-xl font-bold tabular-nums">
                 {playing ? "⏱️ in gioco" : valid ? fmtStopwatch(valid.ms) : <span className="font-sans text-base font-normal text-muted">da giocare</span>}
+                {pos && <span className="ml-2 font-sans text-sm text-green">+{CHALLENGE_POINTS[pos[t] - 1]} pt</span>}
                 {valid?.players && (
                   <span className="ml-2 font-sans text-xs font-normal text-muted">
                     {scaledNote(valid, fmtStopwatch)} → ×{REFERENCE_PLAYERS}/{valid.players}
@@ -149,6 +208,11 @@ function Runs({ act, busy, state, now, othersRunning }: Props & { state: Challen
                 <Button onClick={() => act({ action: "startRun", id: state.id, teamId: t })} disabled={busy || !!run || othersRunning} className="px-5 py-2">
                   ▶ Via!
                 </Button>
+              )}
+              {!playing && (
+                <button className="text-sm text-muted underline" onClick={() => setEditing(t)} title="Scrivi il tempo giusto">
+                  ✏️ {time === undefined ? "Scrivi" : "Correggi"}
+                </button>
               )}
               {time !== undefined &&
                 (confirmClear === t ? (
@@ -165,6 +229,31 @@ function Runs({ act, busy, state, now, othersRunning }: Props & { state: Challen
         })}
       </ul>
     </div>
+  );
+}
+
+/** Scrive a mano il tempo cronometrato (quello vero: la correzione per i giocatori si applica da sola). */
+function TimeEditor({ teamId, initial, busy, onSave, onCancel }: { teamId: TeamId; initial?: number; busy: boolean; onSave: (ms: number) => void; onCancel: () => void }) {
+  const [text, setText] = useState(initial !== undefined ? fmtStopwatch(initial) : "");
+  const ms = parseStopwatch(text);
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ms !== null) onSave(ms);
+      }}
+    >
+      <TeamChip teamId={teamId} className="w-24 justify-center" />
+      <input autoFocus className={`${inputClass} w-32 font-mono`} value={text} onChange={(e) => setText(e.target.value)} placeholder="1:23.4" inputMode="decimal" />
+      <Button type="submit" className="px-4 py-2" disabled={busy || ms === null}>
+        Salva
+      </Button>
+      <button type="button" className="text-sm text-muted underline" onClick={onCancel}>
+        Annulla
+      </button>
+      <span className="w-full text-xs text-muted">Il tempo del cronometro (minuti:secondi.decimi, oppure solo i secondi). I punti si aggiornano subito.</span>
+    </form>
   );
 }
 

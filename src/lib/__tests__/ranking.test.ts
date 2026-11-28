@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { challengeComplete, challengeTimes, rankTeams, standings, teamTime } from "../ranking";
+import { challengeComplete, challengeTimes, rankTeams, scalingOn, standings, teamTime } from "../ranking";
+import { parseStopwatch } from "../format";
 import type { ChallengeState } from "../types";
 
 const ch = (id: string, extra: Partial<ChallengeState> = {}): ChallengeState => ({
@@ -27,16 +28,16 @@ describe("rankTeams", () => {
 
 describe("challengeTimes", () => {
   it("tempi salvati; chi non ha giocato vale 0", () => {
-    expect(challengeTimes(ch("penna", { times: { rossi: 61_000, blu: 45_500 } }))).toEqual({ rossi: 61_000, blu: 45_500, verdi: 0, gialli: 0 });
+    expect(challengeTimes(ch("pingpong", { times: { rossi: 61_000, blu: 45_500 } }))).toEqual({ rossi: 61_000, blu: 45_500, verdi: 0, gialli: 0 });
   });
   it("con `now` conta anche il cronometro che sta scorrendo", () => {
-    const doc = ch("penna", { times: { rossi: 61_000 }, run: { teamId: "verdi", startedAt: 1_000 } });
+    const doc = ch("pingpong", { times: { rossi: 61_000 }, run: { teamId: "verdi", startedAt: 1_000 } });
     expect(challengeTimes(doc, 13_500).verdi).toBe(12_500);
     expect(challengeTimes(doc).verdi).toBe(0);
   });
   it("una sfida è completa quando tutte e 4 hanno un tempo", () => {
-    expect(challengeComplete(ch("penna", { times: { rossi: 1, blu: 2, verdi: 3 } }))).toBe(false);
-    expect(challengeComplete(ch("penna", { times: { rossi: 1, blu: 2, verdi: 3, gialli: 4 } }))).toBe(true);
+    expect(challengeComplete(ch("pingpong", { times: { rossi: 1, blu: 2, verdi: 3 } }))).toBe(false);
+    expect(challengeComplete(ch("pingpong", { times: { rossi: 1, blu: 2, verdi: 3, gialli: 4 } }))).toBe(true);
   });
 });
 
@@ -47,61 +48,81 @@ describe("squadra più numerosa", () => {
     expect(teamTime(doc, "rossi")).toEqual({ ms: 50_000, raw: 60_000, players: 6 });
     expect(teamTime(doc, "blu")).toEqual({ ms: 55_000, raw: 55_000, players: null });
   });
-  it("penna e torre non si correggono; tempi vecchi senza giocatori restano come sono", () => {
-    expect(challengeTimes(ch("penna", { times: { rossi: 60_000 }, players: { rossi: 6 } })).rossi).toBe(60_000);
-    expect(challengeTimes(ch("bicchieri", { times: { rossi: 60_000 } })).rossi).toBe(60_000);
+  it("i giochi a compito fisso non si correggono; tempi senza giocatori restano come sono", () => {
+    expect(challengeTimes(ch("pingpong", { times: { rossi: 60_000 }, players: { rossi: 6 } })).rossi).toBe(60_000);
+    expect(challengeTimes(ch("cucchiaio", { times: { rossi: 60_000 } })).rossi).toBe(60_000);
+  });
+  it("anche una squadra più piccola si riporta a 5 (40 s in 4 → 50 s)", () => {
+    expect(challengeTimes(ch("biscotto", { times: { blu: 40_000 }, players: { blu: 4 } })).blu).toBe(50_000);
+  });
+  it("la regia può spegnere la correzione in un singolo gioco", () => {
+    const doc = ch("cucchiaio", { times: { rossi: 60_000 }, players: { rossi: 6 }, scaling: false });
+    expect(scalingOn(doc)).toBe(false);
+    expect(challengeTimes(doc).rossi).toBe(60_000);
+    expect(teamTime(doc, "rossi")).toEqual({ ms: 60_000, raw: 60_000, players: null });
+    expect(scalingOn(ch("pingpong", { scaling: true }))).toBe(false);
   });
   it("anche il cronometro dal vivo vale riportato a 5", () => {
-    const doc = ch("bicchieri", { times: {}, run: { teamId: "verdi", startedAt: 0, players: 6 } });
+    const doc = ch("cucchiaio", { times: {}, run: { teamId: "verdi", startedAt: 0, players: 6 } });
     expect(challengeTimes(doc, 12_000).verdi).toBe(10_000);
   });
   it("i punti si danno sui tempi riportati a 5", () => {
     const doc = ch("cucchiaio", { times: { rossi: 58_000, blu: 50_000, verdi: 52_000, gialli: 70_000 }, players: { rossi: 6, blu: 5, verdi: 5, gialli: 5 } });
-    const st = standings({ adjustMs: {}, standingsTiebreak: null }, [doc]);
+    const st = standings({ standingsTiebreak: null }, [doc]);
     expect(st.points).toEqual({ rossi: 4, blu: 3, verdi: 2, gialli: 1 });
   });
 });
 
 describe("standings", () => {
   const challenges = [
-    ch("penna", { times: { rossi: 60_000, blu: 40_000, verdi: 50_000, gialli: 70_000 } }),
-    ch("cucchiaio", { times: { rossi: 30_000, blu: 45_000, verdi: 30_000, gialli: 20_000 } }),
+    ch("pingpong", { times: { rossi: 60_000, blu: 40_000, verdi: 50_000, gialli: 70_000 } }),
+    ch("piramide", { times: { rossi: 30_000, blu: 45_000, verdi: 30_000, gialli: 20_000 } }),
   ];
-  it("punti per posizione (4-3-2-1, tempi identici a pari punti); a parità di punti vince il tempo totale", () => {
-    const st = standings({ adjustMs: {}, standingsTiebreak: null }, challenges);
+  it("punti per posizione (4-3-2-1, tempi identici a pari punti); a pari punti si fa il duello, il tempo non conta", () => {
+    const st = standings({ standingsTiebreak: null }, challenges);
     expect(st.points).toEqual({ rossi: 5, blu: 5, verdi: 6, gialli: 5 });
-    expect(st.total).toEqual({ rossi: 90_000, blu: 85_000, verdi: 80_000, gialli: 90_000 });
-    expect(st.order.slice(0, 2)).toEqual(["verdi", "blu"]);
-    expect(st.played).toEqual({ rossi: 2, blu: 2, verdi: 2, gialli: 2 });
-    expect(st.ties).toEqual([["rossi", "gialli"]]);
+    expect(st.order[0]).toBe("verdi");
+    expect(st.rank).toMatchObject({ verdi: 1, rossi: 2, blu: 2, gialli: 2 });
+    expect(st.ties).toEqual([["rossi", "blu", "gialli"]]);
   });
-  it("le correzioni del regista spostano il totale (mai sotto zero), che conta solo a parità di punti", () => {
-    const st = standings({ adjustMs: { gialli: -5_000, rossi: -999_999 }, standingsTiebreak: null }, challenges);
-    expect(st.total.gialli).toBe(85_000);
-    expect(st.total.rossi).toBe(0);
-    expect(st.order.slice(0, 2)).toEqual(["verdi", "rossi"]);
+  it("dopo il duello la regia indica l'ordine e la parità sparisce", () => {
+    const st = standings({ standingsTiebreak: ["gialli", "rossi", "blu"] }, challenges);
+    expect(st.order).toEqual(["verdi", "gialli", "rossi", "blu"]);
+    expect(st.ties).toEqual([]);
   });
-  it("una sfida disastrosa non condanna: tre vittorie battono un tempo totale migliore", () => {
-    const four = ["penna", "cucchiaio", "torre", "bicchieri"].map((id, i) =>
+  it("un tempo corretto cambia subito i punti", () => {
+    const fixed = [challenges[0], ch("piramide", { times: { ...challenges[1].times, blu: 10_000 } })];
+    expect(standings({ standingsTiebreak: null }, fixed).points.blu).toBe(4 + 4);
+  });
+  it("un gioco disastroso non condanna: conta la posizione, non il distacco", () => {
+    const four = ["pingpong", "cucchiaio", "biscotto", "percorso"].map((id, i) =>
       ch(id, { times: i === 0 ? { rossi: 900_000, blu: 20_000, verdi: 21_000, gialli: 22_000 } : { rossi: 10_000, blu: 32_000, verdi: 31_000, gialli: 30_000 } }),
     );
-    const st = standings({ adjustMs: {}, standingsTiebreak: null }, four);
+    const st = standings({ standingsTiebreak: null }, four);
     expect(st.points.rossi).toBe(1 + 4 * 3);
-    expect(st.total.rossi).toBeGreaterThan(st.total.blu);
     expect(st.order[0]).toBe("rossi");
   });
-  it("una sfida a metà non dà ancora punti", () => {
-    const st = standings({ adjustMs: {}, standingsTiebreak: null }, [ch("penna", { times: { rossi: 1_000, blu: 2_000, verdi: 3_000 } })]);
+  it("un gioco a metà non dà ancora punti", () => {
+    const st = standings({ standingsTiebreak: null }, [ch("pingpong", { times: { rossi: 1_000, blu: 2_000, verdi: 3_000 } })]);
     expect(st.points).toEqual({ rossi: 0, blu: 0, verdi: 0, gialli: 0 });
   });
-  it("a metà sfida chi non ha ancora giocato va in fondo, non in testa", () => {
-    const mid = [ch("penna", { times: { rossi: 60_000, blu: 40_000 }, run: { teamId: "verdi", startedAt: 0 } })];
-    const st = standings({ adjustMs: {}, standingsTiebreak: null }, mid, 10_000);
-    expect(st.order).toEqual(["verdi", "blu", "rossi", "gialli"]);
-    expect(st.notStarted).toEqual(["gialli"]);
+  it("chi non ha ancora giocato nulla è segnato a parte", () => {
+    const mid = [ch("pingpong", { times: { rossi: 60_000, blu: 40_000 }, run: { teamId: "verdi", startedAt: 0 } })];
+    expect(standings({ standingsTiebreak: null }, mid, 10_000).notStarted).toEqual(["gialli"]);
   });
-  it("durante una prova il totale cresce col cronometro", () => {
-    const live = [...challenges, ch("torre", { times: {}, run: { teamId: "verdi", startedAt: 0 } })];
-    expect(standings({ adjustMs: {}, standingsTiebreak: null }, live, 7_000).total.verdi).toBe(87_000);
+});
+
+describe("parseStopwatch", () => {
+  it("capisce minuti:secondi.decimi o solo secondi", () => {
+    expect(parseStopwatch("1:23.4")).toBe(83_400);
+    expect(parseStopwatch("1:23")).toBe(83_000);
+    expect(parseStopwatch("83,4")).toBe(83_400);
+    expect(parseStopwatch(" 45 ")).toBe(45_000);
+    expect(parseStopwatch("0:05.25")).toBe(5_250);
+  });
+  it("rifiuta quello che non è un tempo", () => {
+    expect(parseStopwatch("")).toBeNull();
+    expect(parseStopwatch("1:75")).toBeNull();
+    expect(parseStopwatch("abc")).toBeNull();
   });
 });

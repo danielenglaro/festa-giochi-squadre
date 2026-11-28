@@ -65,8 +65,10 @@ const Action = z.discriminatedUnion("action", [
   /** Cancella il tempo di una squadra, che potrà rigiocare. */
   z.object({ action: z.literal("clearTime"), id: ChallengeId, teamId: Team }),
   z.object({ action: z.literal("resetChallenge"), id: ChallengeId }),
-  /** Correzione a mano del tempo totale (ms, anche negativa). */
-  z.object({ action: z.literal("adjustTime"), teamId: Team, deltaMs: z.number().int().min(-600_000).max(600_000) }),
+  /** Corregge a mano il tempo cronometrato di una squadra in un gioco (anche finito, anche se non aveva un tempo). */
+  z.object({ action: z.literal("setTime"), id: ChallengeId, teamId: Team, ms: z.number().int().min(0).max(3_600_000) }),
+  /** Accende/spegne la correzione per i giocatori in un gioco "a persona". */
+  z.object({ action: z.literal("setScaling"), id: ChallengeId, on: z.boolean() }),
   z.object({ action: z.literal("setStandingsTiebreak"), order: z.array(Team).max(4) }),
   /** Cancella tutti i tempi e le notizie dei minigiochi (le squadre restano). */
   z.object({ action: z.literal("resetChallenges") }),
@@ -312,12 +314,29 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "resetChallenge": {
       await challengeRef(body.id).delete();
       const event = await loadEvent(slug);
-      if (event.currentChallengeId === body.id) await ev.update({ currentChallengeId: null });
+      await ev.update({ standingsTiebreak: null, ...(event.currentChallengeId === body.id ? { currentChallengeId: null } : {}) });
       return;
     }
 
-    case "adjustTime":
-      await ev.update({ [`adjustMs.${body.teamId}`]: FieldValue.increment(body.deltaMs), standingsTiebreak: null });
+    case "setTime": {
+      // Se la squadra non aveva un tempo (es. cronometro dimenticato) i giocatori si fissano adesso.
+      const players = teamSize(await loadParticipants(slug), body.teamId);
+      await updateChallenge(body.id, (doc) => {
+        if (doc.run?.teamId === body.teamId) throw new ApiError(409, "Questa squadra sta giocando adesso: prima fermala");
+        const times = { ...doc.times, [body.teamId]: body.ms };
+        const patch: Partial<ChallengeDoc> = { times, status: doc.run ? "running" : challengeComplete({ times }) ? "done" : "running" };
+        if (doc.players?.[body.teamId] === undefined) patch.players = { ...doc.players, [body.teamId]: players };
+        return patch;
+      });
+      // I punti cambiano: lo spareggio già deciso potrebbe non valere più.
+      await ev.update({ standingsTiebreak: null });
+      return;
+    }
+
+    case "setScaling":
+      if (!CHALLENGES.find((c) => c.id === body.id)?.perPerson) throw new ApiError(400, "In questo gioco i tempi non si correggono");
+      await updateChallenge(body.id, () => ({ scaling: body.on }));
+      await ev.update({ standingsTiebreak: null });
       return;
 
     case "setStandingsTiebreak":
@@ -327,7 +346,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "resetChallenges":
       await deleteAll(challengesCol(slug));
       await deleteAll(feedCol(slug));
-      await ev.update({ currentChallengeId: null, adjustMs: {}, standingsTiebreak: null });
+      await ev.update({ currentChallengeId: null, standingsTiebreak: null });
       return;
 
     case "reset": {
@@ -344,7 +363,6 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         outfitVote: "closed",
         teamsRevealed: false,
         currentChallengeId: null,
-        adjustMs: {},
         standingsTiebreak: null,
         revealStep: 0,
       } satisfies Partial<EventDoc>);

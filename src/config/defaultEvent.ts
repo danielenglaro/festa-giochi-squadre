@@ -13,7 +13,6 @@ export function defaultEvent(title: string): EventDoc {
     outfitVote: "closed",
     teamsRevealed: false,
     currentChallengeId: null,
-    adjustMs: {},
     standingsTiebreak: null,
     revealStep: 0,
   };
