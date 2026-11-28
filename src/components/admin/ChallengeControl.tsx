@@ -243,8 +243,8 @@ function Runs({ act, busy, state, now, othersRunning, participants }: Props & { 
 }
 
 /**
- * Quanti hanno giocato per la squadra in questo gioco (si fissa al "Via!"). Se nel frattempo la squadra è cambiata
- * (es. uno è entrato a gioco iniziato e ha giocato anche lui) si corregge qui e i punti si ricalcolano subito.
+ * Quanti hanno giocato per la squadra in questo gioco: si fissa al "Via!" (chi arriva durante il gioco lo salta e gioca
+ * dal successivo). Qui si corregge solo un errore; i punti si ricalcolano subito.
  */
 function PlayersControl({ players, now, busy, onSet }: { players?: number; now: number; busy: boolean; onSet: (n: number) => void }) {
   const n = players ?? now;
@@ -257,11 +257,6 @@ function PlayersControl({ players, now, busy, onSet }: { players?: number; now: 
       <button className="rounded-lg bg-white/5 px-2 hover:bg-white/10" disabled={busy} onClick={() => onSet(n + 1)} aria-label="Un giocatore in più">
         +
       </button>
-      {now !== n && (
-        <button className="rounded-lg bg-yellow/15 px-2 py-0.5 text-ink" disabled={busy} onClick={() => onSet(now)} title="La squadra adesso ha un numero diverso di giocatori">
-          ⚠️ ora sono {now}: usa {now}
-        </button>
-      )}
     </span>
   );
 }
