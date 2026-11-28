@@ -15,5 +15,6 @@ export function defaultEvent(title: string): EventDoc {
     currentChallengeId: null,
     standingsTiebreak: null,
     revealStep: 0,
+    outfitContest: true,
   };
 }

@@ -18,6 +18,13 @@ export const PHASE_LABEL: Record<Phase, string> = {
 
 export type OutfitVoteStatus = "closed" | "open" | "done";
 
+/** Fasi della gara dei costumi: si saltano se il festeggiato non la vuole. */
+export const OUTFIT_PHASES: readonly Phase[] = ["outfit", "premiazione"];
+/** C'è la gara dei costumi? (di base sì) */
+export const outfitOn = (event: Pick<EventDoc, "outfitContest">) => event.outfitContest !== false;
+/** Le fasi di questa serata, senza quelle della gara dei costumi se è spenta. */
+export const activePhases = (event: Pick<EventDoc, "outfitContest">): Phase[] => PHASES.filter((p) => outfitOn(event) || !OUTFIT_PHASES.includes(p));
+
 export interface EventDoc {
   title: string;
   /** Riga piccola sotto il titolo, es. "2026". */
@@ -31,6 +38,8 @@ export interface EventDoc {
   standingsTiebreak: TeamId[] | null;
   /** Slide della premiazione outfit. */
   revealStep: number;
+  /** false = niente gara dei costumi (né torneo né premiazione): decide il festeggiato. */
+  outfitContest?: boolean;
 }
 
 export interface ParticipantDoc {

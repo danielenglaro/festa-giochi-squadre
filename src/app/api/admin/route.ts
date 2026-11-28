@@ -11,7 +11,7 @@ import { balanceTeams, teamSize } from "@/lib/participants";
 import { generatePassword } from "@/lib/passwords";
 import { challengeComplete } from "@/lib/ranking";
 import { fmtStopwatch } from "@/lib/format";
-import { PHASES, type ChallengeDoc, type EventDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
+import { OUTFIT_PHASES, PHASES, outfitOn, type ChallengeDoc, type EventDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
 import { ApiError, handle } from "@/lib/server/http";
 import { addFeed, loadEvent, loadParticipants } from "@/lib/server/data";
 import { savePhoto } from "@/lib/server/photos";
@@ -51,6 +51,8 @@ const Action = z.discriminatedUnion("action", [
   /* Serata */
   z.object({ action: z.literal("setPhase"), phase: Phase }),
   z.object({ action: z.literal("setOutfitVote"), status: z.enum(["closed", "open", "done"]) }),
+  /** Gara dei costumi sì/no (torneo + premiazione). */
+  z.object({ action: z.literal("setOutfitContest"), on: z.boolean() }),
   z.object({ action: z.literal("revealTeams"), revealed: z.boolean() }),
   z.object({ action: z.literal("revealStep"), delta: z.union([z.literal(1), z.literal(-1)]), total: z.number().int().min(1).max(50) }),
 
@@ -222,11 +224,22 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
       const patch: Partial<EventDoc> = { phase: body.phase };
       // Entrare nel torneo apre il voto; passare alle fasi dopo lo chiude (si può riaprire).
       const event = await loadEvent(slug);
+      if (!outfitOn(event) && OUTFIT_PHASES.includes(body.phase)) throw new ApiError(409, "La gara dei costumi è spenta: riaccendila dalla regia");
       if (body.phase === "outfit" && event.outfitVote === "closed") patch.outfitVote = "open";
       if (body.phase !== "outfit" && event.outfitVote === "open" && PHASES.indexOf(body.phase) > PHASES.indexOf("outfit")) {
         patch.outfitVote = "done";
       }
       if (body.phase === "premiazione") patch.revealStep = 0;
+      await ev.update(patch);
+      return;
+    }
+
+    case "setOutfitContest": {
+      const event = await loadEvent(slug);
+      const patch: Partial<EventDoc> = { outfitContest: body.on };
+      // Spenta mentre si è in una sua fase: si passa alla fase giusta (dopo il torneo le squadre, dopo i giochi la classifica).
+      if (!body.on && event.phase === "outfit") Object.assign(patch, { phase: "squadre", outfitVote: event.outfitVote === "open" ? "done" : event.outfitVote });
+      if (!body.on && event.phase === "premiazione") patch.phase = "classifica";
       await ev.update(patch);
       return;
     }

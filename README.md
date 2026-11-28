@@ -20,6 +20,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
    - Cerchi l'ospite nel riquadro "Adesso" e compare la sua password con un QR: inquadrandolo entra senza scrivere nulla.
    - Al primo accesso il telefono chiede un selfie col costume ben visibile. Si può rimandare.
    - Se qualcuno ha problemi, la foto la scatti tu toccando il suo avatar.
+   - **Gara dei costumi sì o no**: la decide il festeggiato. Nel riquadro degli arrivi (e in *⚙️ Altre opzioni*) c'è "👗 Gara dei costumi" → *Non la facciamo*: spariscono torneo outfit e premiazione, dopo gli arrivi si va alle squadre e la festa finisce con la classifica delle squadre. Si riaccende quando vuoi; se la spegni mentre sei nel torneo o nella premiazione, l'app passa da sola alla fase giusta. La foto del costume si chiede lo stesso (va sulla TV).
 3. **Torneo outfit**
    - Ognuno, sul proprio telefono, sceglie tra coppie di foto a caso: chi viene scelto passa, chi viene scartato esce, fino al proprio campione. La propria foto non compare.
    - Se i rimasti sono dispari, uno a caso passa direttamente.

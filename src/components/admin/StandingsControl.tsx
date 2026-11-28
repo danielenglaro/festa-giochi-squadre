@@ -4,7 +4,7 @@ import { DUEL } from "@/config/challenges";
 import { TEAMS } from "@/config/teams";
 import { fmtPoints } from "@/lib/format";
 import { MAX_CHALLENGE_POINTS, standings } from "@/lib/ranking";
-import type { ChallengeState, EventDoc } from "@/lib/types";
+import { outfitOn, type ChallengeState, type EventDoc } from "@/lib/types";
 import { TeamBars } from "../party";
 import { Button } from "../ui";
 import { TieBreaker } from "./ChallengeControl";
@@ -45,9 +45,13 @@ export function StandingsControl({ event, challenges, act, busy }: { event: Even
           🏆 Vincono {TEAMS[winner].article.replace(/^I /, "i ")}!
         </p>
       )}
-      <Button className="text-lg" disabled={busy} onClick={() => act({ action: "setPhase", phase: "premiazione" })}>
-        👑 Gran finale: premiazione outfit ▶
-      </Button>
+      {outfitOn(event) ? (
+        <Button className="text-lg" disabled={busy} onClick={() => act({ action: "setPhase", phase: "premiazione" })}>
+          👑 Gran finale: premiazione outfit ▶
+        </Button>
+      ) : (
+        <p className="text-center text-sm text-muted">🎉 Niente gara dei costumi: la festa finisce qui.</p>
+      )}
     </div>
   );
 }

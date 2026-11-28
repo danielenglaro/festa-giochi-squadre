@@ -6,7 +6,7 @@ import { TEAMS } from "@/config/teams";
 import { IDENTITY_CHANGED, getJson, postJson, setExpectedGuest } from "@/lib/client/api";
 import { photoUrlFor } from "@/lib/client/photos";
 import { useEventData, type EventData } from "@/lib/client/useEventData";
-import type { EventDoc, Participant } from "@/lib/types";
+import { outfitOn, type EventDoc, type Participant } from "@/lib/types";
 import { NeonTitle } from "./NeonTitle";
 import { Avatar, TeamBackdrop } from "./party";
 import { LoginForm } from "./phone/Login";
@@ -131,7 +131,8 @@ function Main({ me, data, event }: { me: Participant; data: EventData; event: Ev
           setEditingPhoto(false);
           setLater(true);
         }}
-        cancelLabel={me.photoAt ? "Annulla" : "Più tardi (senza foto non partecipi al torneo outfit)"}
+        contest={outfitOn(event)}
+        cancelLabel={me.photoAt ? "Annulla" : outfitOn(event) ? "Più tardi (senza foto non partecipi al torneo outfit)" : "Più tardi"}
       />
     );
   }
@@ -170,16 +171,20 @@ function SelfieStep({
   onDone,
   onCancel,
   cancelLabel,
+  contest,
 }: {
   me: Participant;
   onDone: () => void;
   onCancel: () => void;
   cancelLabel: string;
+  /** C'è la gara dei costumi. */
+  contest: boolean;
 }) {
+  const first = me.displayName.split(" ")[0];
   return (
     <Card className="animate-slide-up">
-      <h2 className="mb-1 text-2xl font-extrabold">📸 La foto del tuo outfit</h2>
-      <p className="mb-4 text-muted">Servirà per il torneo del miglior costume, {me.displayName.split(" ")[0]}!</p>
+      <h2 className="mb-1 text-2xl font-extrabold">📸 La foto del tuo costume</h2>
+      <p className="mb-4 text-muted">{contest ? `Servirà per il torneo del miglior costume, ${first}!` : `Comparirà sullo schermo della festa, ${first}!`}</p>
       <PhotoCapture
         onSave={async (dataUrl) => {
           await postJson(`/api/me/photo`, { dataUrl });
@@ -237,7 +242,7 @@ function Welcome({ me, onChangePhoto }: { me: Participant; onChangePhoto: () => 
     <Card className="flex flex-col items-center gap-4 text-center animate-slide-up">
       <Avatar name={me.displayName} src={photoUrlFor(me)} size={160} />
       <button onClick={onChangePhoto} className="text-sm text-muted underline">
-        {me.photoAt ? "Cambia foto" : "📸 Aggiungi la foto del tuo outfit"}
+        {me.photoAt ? "Cambia foto" : "📸 Aggiungi la foto del tuo costume"}
       </button>
       <label className="flex w-full flex-col items-center gap-3">
         <span className="flex flex-col items-center gap-1">

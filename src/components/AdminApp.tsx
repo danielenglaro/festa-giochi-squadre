@@ -9,7 +9,7 @@ import { fmtPercent } from "@/lib/format";
 import { outfitSlides, type OutfitSlide } from "@/lib/outfitSlides";
 import { teamSize } from "@/lib/participants";
 import type { OutfitResults } from "@/lib/server/outfit";
-import { PHASES, PHASE_LABEL, type EventDoc, type Phase } from "@/lib/types";
+import { PHASE_LABEL, activePhases, outfitOn, type EventDoc, type Phase } from "@/lib/types";
 import { ChallengeControl } from "./admin/ChallengeControl";
 import { Guests, WelcomeDesk } from "./admin/Guests";
 import { StandingsControl } from "./admin/StandingsControl";
@@ -48,7 +48,7 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
                   Esci
                 </button>
               </nav>
-              <PhaseStepper phase={data.event.phase} onPick={(phase) => actions.act({ action: "setPhase", phase })} />
+              <PhaseStepper phases={activePhases(data.event)} phase={data.event.phase} onPick={(phase) => actions.act({ action: "setPhase", phase })} />
             </header>
             <ErrorText>{actions.error}</ErrorText>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
@@ -71,7 +71,7 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
                   onPasswordsChanged={() => setPwdVersion((v) => v + 1)}
                   {...actions}
                 />
-                <MoreOptions {...actions} />
+                <MoreOptions event={data.event} data={data} passwords={passwords} reloadPasswords={() => setPwdVersion((v) => v + 1)} {...actions} />
               </div>
             </div>
           </>
@@ -81,11 +81,11 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
   );
 }
 
-function PhaseStepper({ phase, onPick }: { phase: Phase; onPick: (p: Phase) => void }) {
-  const current = PHASES.indexOf(phase);
+function PhaseStepper({ phases, phase, onPick }: { phases: Phase[]; phase: Phase; onPick: (p: Phase) => void }) {
+  const current = phases.indexOf(phase);
   return (
     <ol className="flex flex-wrap justify-center gap-1.5 text-xs" aria-label="Fasi della serata">
-      {PHASES.map((p, i) => (
+      {phases.map((p, i) => (
         <li key={p}>
           <button
             aria-current={p === phase ? "step" : undefined}
@@ -142,10 +142,17 @@ function NowCard(ctx: Ctx) {
               Mancano: {missing.map((p) => `${p.displayName}${p.loggedInAt ? " (foto)" : ""}`).join(", ")}
             </p>
           )}
-          <div className="mt-4">
-            <NextButton ctx={ctx} phase="outfit">
-              👗 Ci sono tutti: apri il torneo outfit ▶
-            </NextButton>
+          <div className="mt-4 flex flex-col gap-3">
+            <OutfitContestSwitch {...ctx} />
+            {outfitOn(event) ? (
+              <NextButton ctx={ctx} phase="outfit">
+                👗 Ci sono tutti: apri il torneo outfit ▶
+              </NextButton>
+            ) : (
+              <NextButton ctx={ctx} phase="squadre">
+                🎨 Ci sono tutti: le squadre ▶
+              </NextButton>
+            )}
           </div>
         </StepCard>
       );
@@ -261,6 +268,25 @@ function LateGuests({ data, act, busy }: Ctx) {
   );
 }
 
+/** Gara dei costumi sì/no: la decide il festeggiato, anche a festa iniziata. Spenta, si saltano torneo e premiazione. */
+function OutfitContestSwitch({ event, act, busy }: Ctx) {
+  const on = outfitOn(event);
+  const toggle = () => {
+    const msg = on
+      ? "Niente gara dei costumi? Si saltano il torneo outfit e la premiazione: dopo la classifica delle squadre la festa è finita. Si può riaccendere quando vuoi."
+      : "Riaccendere la gara dei costumi (torneo outfit e premiazione)?";
+    if (confirm(msg)) act({ action: "setOutfitContest", on: !on });
+  };
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl p-3 text-sm ${on ? "bg-white/5" : "border-2 border-yellow bg-yellow/10"}`}>
+      <span className="flex-1">{on ? "👗 Gara dei costumi: sì (torneo e premiazione)" : "👗 Gara dei costumi: no, si salta"}</span>
+      <button className="underline" disabled={busy} onClick={toggle}>
+        {on ? "Non la facciamo" : "Facciamola"}
+      </button>
+    </div>
+  );
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-white/5 p-3">
@@ -342,11 +368,13 @@ function AwardsCard(ctx: Ctx) {
 /* Pannelli laterali                                                   */
 /* ------------------------------------------------------------------ */
 
-function MoreOptions({ act, busy }: Actions) {
+function MoreOptions(ctx: Ctx) {
+  const { act, busy } = ctx;
   const [typed, setTyped] = useState("");
   return (
     <Collapsible title="⚙️ Altre opzioni">
       <div className="flex flex-col gap-3 text-sm">
+        <OutfitContestSwitch {...ctx} />
         <Button variant="danger" disabled={busy} onClick={() => confirm("Cancellare tutti i tempi dei minigiochi? Le squadre restano.") && act({ action: "resetChallenges" })}>
           Azzera i minigiochi
         </Button>
