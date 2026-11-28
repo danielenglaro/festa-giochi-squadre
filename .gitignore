@@ -44,3 +44,6 @@ next-env.d.ts
 # firebase emulator
 *-debug.log
 .firebase/
+
+# copie di ricordo delle feste (foto degli ospiti: non vanno su GitHub)
+/backup/

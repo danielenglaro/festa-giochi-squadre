@@ -55,6 +55,15 @@ I minigiochi sono in [src/config/challenges.ts](src/config/challenges.ts) (titol
 - Password, foto e tornei sono leggibili solo dal server.
 - Le foto passano da API che controllano chi chiede.
 
+## Copia di ricordo
+
+```bash
+npm run backup                                  # questa festa
+npm run backup -- --event=ho-sbagliato-evento   # la festa di Daniele
+```
+
+Legge soltanto (nel database non cambia nulla) e crea `backup/<festa>-<data>/` con le foto degli ospiti (`foto/`), tutti i dati (`dati.json`, senza password) e `ricordo.html`: podio e classifica degli outfit, classifica delle squadre coi tempi, squadre con le foto, tutti gli ospiti. La cartella `backup/` non va su GitHub: copiala dove vuoi (Drive, chiavetta…).
+
 ## Prove generali (database di prova, quello vero non si tocca)
 
 Tre terminali, dalla cartella del progetto. Ferma prima `npm run dev:rete` se è acceso (usano la stessa porta).

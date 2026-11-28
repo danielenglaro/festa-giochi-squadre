@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
+    "backup": "node --env-file-if-exists=.env.local --import tsx scripts/backup.ts",
     "emulators": "firebase emulators:start --only firestore",
     "prova:db": "firebase emulators:start --only firestore --project demo-punteggi-festa",
     "prova:festa": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-punteggi-festa node --env-file-if-exists=.env.local --import tsx scripts/seed.ts --reset --demo",
