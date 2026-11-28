@@ -29,6 +29,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 5. **Minigiochi** (12, una squadra alla volta, a cronometro)
    - Per ogni sfida: *Mostra* (descrizione su TV e telefoni), poi per ogni squadra *▶ Via!* e *⏹ Stop*.
    - Il cronometro gira sul server: TV, regia e telefoni mostrano lo stesso tempo. Sulla TV, mentre una squadra gioca, ci sono il suo nome e il cronometro gigante.
+   - **📱 Telecomando** (dal telefono della regia: entra con la parola segreta, poi *📱 Telecomando* in alto, oppure `/admin/telecomando`): un tasto enorme **▶ VIA** per la prossima squadra in ordine (Rossi, Blu, Verdi, Gialli; toccando un'altra squadra si sceglie chi parte) che diventa **⏹ STOP** bianco col cronometro. Finite le 4 squadre, lo stesso tasto passa al gioco dopo. Dopo uno Stop il tasto resta fermo 1,5 s, così un doppio tocco non fa partire la squadra dopo; lo schermo del telefono resta acceso. Correzioni, giocatori e spareggi si fanno dalla regia sul PC.
    - *Annulla* ferma senza salvare; *↺ Rifai* cancella il tempo di una squadra, che può rigiocare.
    - Ogni gioco dà **punti per posizione**: 4 al tempo più basso, poi 3, 2, 1. Così un gioco andato malissimo costa al massimo qualche punto e si recupera. I punti arrivano quando tutte e 4 le squadre hanno giocato quel gioco.
    - **Tempo sbagliato?** In regia tocca ✏️ *Correggi* accanto alla squadra e scrivi il tempo giusto (anche a gioco finito, anche se il cronometro non era partito): punti e classifica cambiano subito su TV e telefoni.
@@ -42,7 +43,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 
 La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare alla fase giusta dalla barra in alto della regia.
 
-**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono leggero: cambio di schermata, arrivi, squadre, cronometro, tempi, classifica e spareggio e premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
+**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono: cambio di schermata, arrivi, squadre, **trombetta al Via, ticchettio mentre una squadra gioca, campanella allo Stop**, classifica e spareggio, premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
 
 ## Contenuti
 
@@ -53,6 +54,7 @@ I minigiochi sono in [src/config/challenges.ts](src/config/challenges.ts) (titol
 ## Sicurezza (quanto basta per una festa)
 
 - Ogni ospite ha una password diversa ed entra solo con quella (il nome lo associa la regia); poi un cookie firmato (HMAC con `ADMIN_SECRET`) ricorda l'ospite.
+- Stesso indirizzo e stesso database della festa di Daniele, ma nessuno entra con un accesso vecchio: il cookie degli ospiti contiene il nome della festa (uno di "ho-sbagliato-evento" qui non vale) e scade dopo 48 ore; le password sono casuali, non dipendono dal nome, e quelle della festa passata non vengono mai ridate (`PAST_EVENT_IDS` in [src/config/defaultEvent.ts](src/config/defaultEvent.ts)). Un omonimo non eredita nulla.
 - Le regole di Firestore permettono al browser di leggere solo lo stato pubblico: evento, ospiti, minigiochi e notizie della TV.
 - Password, foto e tornei sono leggibili solo dal server.
 - Le foto passano da API che controllano chi chiede.

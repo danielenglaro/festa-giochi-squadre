@@ -97,6 +97,42 @@ function noise(o: Out, at: number, dur: number, vol: number, filter: BiquadFilte
   src.stop(start + dur + 0.05);
 }
 
+/** Una nota di trombetta: due onde a dente di sega un po' stonate tra loro, filtro che si apre e vibrato. */
+function brass(o: Out, freq: number, at: number, dur: number, vol = 0.32) {
+  const start = o.t0 + at;
+  const end = start + dur;
+  const f = o.c.createBiquadFilter();
+  f.type = "lowpass";
+  f.Q.value = 2;
+  f.frequency.setValueAtTime(700, start);
+  f.frequency.exponentialRampToValueAtTime(freq * 6, start + 0.05);
+  f.frequency.exponentialRampToValueAtTime(freq * 3.5, end);
+  const g = o.c.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + 0.03);
+  g.gain.setValueAtTime(vol * 0.85, Math.max(start + 0.04, end - 0.06));
+  g.gain.exponentialRampToValueAtTime(0.0001, end + 0.05);
+  const lfo = o.c.createOscillator();
+  const depth = o.c.createGain();
+  lfo.frequency.value = 5.5;
+  depth.gain.setValueAtTime(0, start);
+  depth.gain.linearRampToValueAtTime(dur > 0.3 ? freq * 0.012 : 0, start + 0.2);
+  lfo.connect(depth);
+  for (const detune of [-7, 7]) {
+    const osc = o.c.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(freq, start);
+    osc.detune.value = detune;
+    depth.connect(osc.frequency);
+    osc.connect(f);
+    osc.start(start);
+    osc.stop(end + 0.1);
+  }
+  f.connect(g).connect(o.master);
+  lfo.start(start);
+  lfo.stop(end + 0.1);
+}
+
 /** Un suono che non va non deve mai bloccare la TV: al massimo resta muta. */
 const safe = <A extends unknown[]>(play: (...args: A) => void) => (...args: A) => {
   try {
@@ -118,12 +154,36 @@ const sounds = {
     const o = out();
     if (o) noise(o, delay, 0.45, 0.5, "bandpass", 400, 2600);
   },
-  /** Parte il cronometro. */
+  /** Parte il cronometro: squillo di trombetta, "ta-ta-ta-taaa ta-taaa!". */
   start(delay = 0) {
     const o = out();
     if (!o) return;
-    tone(o, 660, delay, 0.12, "square", 0.25);
-    tone(o, 990, delay + 0.16, 0.22, "square", 0.25);
+    const notes: [number, number, number][] = [
+      [392, 0, 0.13],
+      [523, 0.15, 0.13],
+      [659, 0.3, 0.13],
+      [784, 0.45, 0.32],
+      [659, 0.8, 0.13],
+      [784, 0.95, 0.7],
+    ];
+    for (const [f, at, dur] of notes) brass(o, f, delay + at, dur);
+  },
+  /** Si ferma il cronometro: campanella del ring, due colpi. */
+  stop(delay = 0) {
+    const o = out();
+    if (!o) return;
+    for (const at of [0, 0.32]) {
+      tone(o, 1180, delay + at, 1.2, "sine", 0.55);
+      tone(o, 2950, delay + at, 0.5, "sine", 0.18);
+      tone(o, 4100, delay + at, 0.25, "sine", 0.08);
+    }
+  },
+  /** Un colpo del ticchettio: 1 = "tic" acuto, 0 = "tac" più basso. */
+  tick(high = 1, delay = 0) {
+    const o = out();
+    if (!o) return;
+    noise(o, delay, 0.03, 0.45, "bandpass", high ? 3800 : 2400);
+    tone(o, high ? 1900 : 1250, delay, 0.035, "square", 0.08);
   },
   /** Tempo salvato, notizia, conferma. */
   ding(delay = 0) {
@@ -159,6 +219,19 @@ const sounds = {
     }
   },
 };
+
+/**
+ * Ticchettio in loop ("tic-tac", due colpi al secondo) finché `active` è vero: la suspense mentre una squadra gioca.
+ * Se i suoni sono spenti non si sente, ma riparte da solo appena si accendono.
+ */
+export function useTicking(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    let n = 0;
+    const id = setInterval(() => sfx.tick(n++ % 2 === 0 ? 1 : 0), 500);
+    return () => clearInterval(id);
+  }, [active]);
+}
 
 export const sfx = Object.fromEntries(Object.entries(sounds).map(([name, play]) => [name, safe(play as (...a: number[]) => void)])) as typeof sounds;
 

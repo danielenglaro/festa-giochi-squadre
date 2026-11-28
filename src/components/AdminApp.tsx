@@ -41,6 +41,9 @@ function Regia({ screenKey, onLogout }: { screenKey: string; onLogout: () => voi
                 <a href={`/screen?k=${screenKey}`} target="_blank" className="rounded-xl bg-white/5 px-3 py-1.5 hover:bg-white/10">
                   📺 Apri schermo TV
                 </a>
+                <a href={"/admin/telecomando"} className="rounded-xl bg-pink/20 px-3 py-1.5 font-bold hover:bg-pink/30">
+                  📱 Telecomando
+                </a>
                 <button
                   onClick={async () => (await actions.act({ action: "logout" })) && onLogout()}
                   className="rounded-xl bg-white/5 px-3 py-1.5 text-muted hover:bg-white/10"

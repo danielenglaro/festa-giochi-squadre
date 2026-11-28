@@ -2,7 +2,7 @@ import { FieldValue, type CollectionReference } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { CHALLENGES } from "@/config/challenges";
-import { EVENT_ID } from "@/config/defaultEvent";
+import { EVENT_ID, PAST_EVENT_IDS } from "@/config/defaultEvent";
 import { TEAM_IDS, TEAMS } from "@/config/teams";
 import { adminDb } from "@/lib/firebase/admin";
 import { ADMIN_COOKIE, isAdminRequest, screenKey } from "@/lib/identity";
@@ -106,6 +106,12 @@ export async function POST(req: NextRequest) {
   });
 }
 
+/** Password già usate: di questa festa e di quelle passate (mai ridare una password vecchia). */
+async function takenPasswords(slug: string): Promise<Set<string>> {
+  const snaps = await Promise.all([slug, ...PAST_EVENT_IDS].map((e) => credentialsCol(e).get()));
+  return new Set(snaps.flatMap((s) => s.docs.map((d) => d.data().password as string)));
+}
+
 async function deleteAll(ref: CollectionReference) {
   const db = adminDb();
   const snap = await ref.get();
@@ -135,13 +141,12 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     case "addGuests": {
       // Una sola lettura per tutti i nomi (non una per nome): con 25 ospiti la differenza si sente.
       const names = body.names.map(cleanDisplayName).filter((n) => nameKey(n).length >= 2);
-      const [, existing, already] = await Promise.all([
+      const [, taken, already] = await Promise.all([
         loadEvent(slug),
-        credentialsCol(slug).get(),
+        takenPasswords(slug),
         names.length ? db.getAll(...names.map((n) => participantsCol(slug).doc(nameKey(n)))) : Promise.resolve([]),
       ]);
       const exists = new Set(already.filter((d) => d.exists).map((d) => d.id));
-      const taken = new Set(existing.docs.map((d) => d.data().password as string));
       const batch = db.batch();
       const added: string[] = [];
       const skipped: string[] = [];
@@ -200,8 +205,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     }
 
     case "newPassword": {
-      const existing = await credentialsCol(slug).get();
-      const password = generatePassword(Math.random, new Set(existing.docs.map((d) => d.data().password as string)));
+      const password = generatePassword(Math.random, await takenPasswords(slug));
       await credentialsCol(slug).doc(body.key).set({ password });
       return { password };
     }

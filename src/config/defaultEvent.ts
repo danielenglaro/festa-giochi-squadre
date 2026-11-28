@@ -6,6 +6,12 @@ import type { EventDoc } from "../lib/types";
  */
 export const EVENT_ID = "macchina-del-tempo";
 
+/**
+ * Feste passate nello stesso database e sullo stesso indirizzo: le loro password non si danno più a nessuno,
+ * così chi se ne ricorda una vecchia non entra al posto di un altro. (I loro cookie non valgono qui: sono legati alla festa.)
+ */
+export const PAST_EVENT_IDS = ["ho-sbagliato-evento"];
+
 export function defaultEvent(title: string): EventDoc {
   return {
     title,

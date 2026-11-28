@@ -25,7 +25,7 @@ import {
 import type { OutfitResults } from "@/lib/server/outfit";
 import type { EventDoc, Participant } from "@/lib/types";
 import { celebrate } from "./celebrate";
-import { MAX_VOLUME, setSoundOn, setVolume, sfx, useSfxOnChange, useSfxOnMount, useSoundOn, useVolume } from "./screen/sound";
+import { MAX_VOLUME, setSoundOn, setVolume, sfx, useSfxOnChange, useSfxOnMount, useSoundOn, useTicking, useVolume } from "./screen/sound";
 import { NeonTitle } from "./NeonTitle";
 import { Avatar, TeamBars } from "./party";
 import { OutfitRevealSlide } from "./screen/OutfitReveal";
@@ -199,8 +199,10 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
   const st = standings(event, data.challenges, now);
   const savedTimes = data.challenges.reduce((n, c) => n + Object.keys(c.times).length, 0);
   useSfxOnChange(ch?.id ?? null, () => sfx.whoosh());
+  // Via: trombetta, poi ticchettio finché gioca; Stop (tempo salvato): campanella.
   useSfxOnChange(run ? `${run.teamId}-${run.startedAt}` : null, (_, next) => next && sfx.start());
-  useSfxOnChange(savedTimes, (a, b) => b > a && sfx.ding());
+  useTicking(!!run);
+  useSfxOnChange(savedTimes, (a, b) => b > a && sfx.stop());
 
   // Una squadra in gioco: tutto lo schermo è per lei e per il suo cronometro.
   if (run && ch && state) {
