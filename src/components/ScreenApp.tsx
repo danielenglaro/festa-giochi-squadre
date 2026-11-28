@@ -200,7 +200,7 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
   const savedTimes = data.challenges.reduce((n, c) => n + Object.keys(c.times).length, 0);
   useSfxOnChange(ch?.id ?? null, () => sfx.whoosh());
   // Via: trombetta, poi ticchettio finché gioca; Stop (tempo salvato): campanella.
-  useSfxOnChange(run ? `${run.teamId}-${run.startedAt}` : null, (_, next) => next && sfx.start());
+  useSfxOnChange(run ? `${run.teamId}-${run.startedAt}` : null, (_, next) => next && !run?.resumed && sfx.start());
   useTicking(!!run);
   useSfxOnChange(savedTimes, (a, b) => b > a && sfx.stop());
 

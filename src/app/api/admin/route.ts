@@ -11,7 +11,7 @@ import { balanceTeams, teamSize } from "@/lib/participants";
 import { generatePassword } from "@/lib/passwords";
 import { challengeComplete } from "@/lib/ranking";
 import { fmtStopwatch } from "@/lib/format";
-import { OUTFIT_PHASES, PHASES, outfitOn, type ChallengeDoc, type EventDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
+import { OUTFIT_PHASES, PHASES, outfitOn, type ChallengeDoc, type ChallengeRun, type EventDoc, type ParticipantDoc, type TeamId } from "@/lib/types";
 import { ApiError, handle } from "@/lib/server/http";
 import { addFeed, loadEvent, loadParticipants } from "@/lib/server/data";
 import { savePhoto } from "@/lib/server/photos";
@@ -62,6 +62,8 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("startRun"), id: ChallengeId, teamId: Team }),
   /** Ferma il cronometro e salva il tempo. */
   z.object({ action: z.literal("stopRun"), id: ChallengeId }),
+  /** Fa ripartire il cronometro di una squadra fermata per sbaglio, da dove si era fermato. */
+  z.object({ action: z.literal("resumeRun"), id: ChallengeId, teamId: Team }),
   /** Ferma senza salvare: la squadra rifarà la prova. */
   z.object({ action: z.literal("cancelRun"), id: ChallengeId }),
   /** Cancella il tempo di una squadra, che potrà rigiocare. */
@@ -282,6 +284,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     case "startRun": {
       const ch = CHALLENGES.find((c) => c.id === body.id)!;
+      let run: ChallengeRun | null = null;
       // Si fissa adesso quanti giocano (quelli scelti dalla regia prima del Via, altrimenti quanti sono in squadra):
       // serve a riportare a 5 il tempo dei giochi a persona. Da qui in poi per questo gioco non cambia più.
       const inTeam = teamSize(await loadParticipants(slug), body.teamId);
@@ -293,10 +296,33 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         if (!doc) throw new ApiError(409, "Prima mostra la sfida");
         if ((doc.data() as ChallengeDoc).times[body.teamId] !== undefined) throw new ApiError(409, "Questa squadra ha già un tempo: usa “Rifai” per farla rigiocare");
         const players = (doc.data() as ChallengeDoc).players?.[body.teamId] ?? inTeam;
-        tx.update(challengeRef(body.id), { run: { teamId: body.teamId, startedAt: Date.now(), players }, status: "running" });
+        run = { teamId: body.teamId, startedAt: Date.now(), players };
+        tx.update(challengeRef(body.id), { run, status: "running" });
       });
       await addFeed(slug, `${ch.emoji} Tocca ${TEAMS[body.teamId].article.replace(/^I /, "ai ")}! ⏱️`, body.teamId);
-      return;
+      // Il telecomando cambia schermata con questa risposta, senza aspettare il tempo reale (sui telefoni a volte tarda).
+      return { run };
+    }
+
+    case "resumeRun": {
+      let run: ChallengeRun | null = null;
+      await db.runTransaction(async (tx) => {
+        const challenges = await tx.get(challengesCol(slug));
+        const busy = challenges.docs.find((d) => (d.data() as ChallengeDoc).run);
+        if (busy) throw new ApiError(409, `Stanno già giocando ${TEAMS[(busy.data() as ChallengeDoc).run!.teamId].article}: ferma prima il loro cronometro`);
+        const doc = challenges.docs.find((d) => d.id === body.id);
+        const data = doc?.data() as ChallengeDoc | undefined;
+        const ms = data?.times[body.teamId];
+        if (!data || ms === undefined) throw new ApiError(409, "Questa squadra non ha un tempo da riprendere");
+        // Riparte da dove si era fermato: come se fosse partito `ms` fa. Il numero di giocatori resta quello del Via.
+        run = { teamId: body.teamId, startedAt: Date.now() - ms, players: data.players?.[body.teamId], resumed: true };
+        if (run.players === undefined) delete run.players;
+        const times = { ...data.times };
+        delete times[body.teamId];
+        tx.update(challengeRef(body.id), { run, times, status: "running" });
+      });
+      await ev.update({ standingsTiebreak: null });
+      return { run };
     }
 
     case "stopRun": {
@@ -311,9 +337,11 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         return { times, players, run: null, status: challengeComplete({ times }) ? "done" : "running" };
       });
       const r = result as { teamId: TeamId; ms: number } | null;
-      if (r) await addFeed(slug, `${TEAMS[r.teamId].article}: ${fmtStopwatch(r.ms)} in “${ch.title}”`, r.teamId);
-      await ev.update({ standingsTiebreak: null });
-      return;
+      await Promise.all([
+        r ? addFeed(slug, `${TEAMS[r.teamId].article}: ${fmtStopwatch(r.ms)} in “${ch.title}”`, r.teamId) : null,
+        ev.update({ standingsTiebreak: null }),
+      ]);
+      return { stopped: r };
     }
 
     case "cancelRun":

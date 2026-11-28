@@ -69,6 +69,8 @@ export interface ChallengeRun {
   startedAt: number;
   /** Quanti erano in squadra quando è partito il cronometro. */
   players?: number;
+  /** Ripreso dopo uno Stop per sbaglio (la TV non rifà la trombetta). */
+  resumed?: boolean;
 }
 
 /**
