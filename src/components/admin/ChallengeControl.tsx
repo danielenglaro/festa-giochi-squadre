@@ -5,7 +5,7 @@ import { CHALLENGES } from "@/config/challenges";
 import { REFERENCE_PLAYERS, TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useServerNow } from "@/lib/client/useServerClock";
 import { fmtPoints, fmtStopwatch, parseStopwatch } from "@/lib/format";
-import { teamSize } from "@/lib/participants";
+import { teamMembers } from "@/lib/participants";
 import { CHALLENGE_POINTS, MAX_CHALLENGE_POINTS, challengeComplete, challengePlayers, challengeTimes, rankTeams, scaledNote, scalingOn, standings, teamTime } from "@/lib/ranking";
 import type { ChallengeState, EventDoc, Participant } from "@/lib/types";
 import { TeamBars, TeamChip } from "../party";
@@ -206,10 +206,11 @@ function Runs({ act, busy, state, now, othersRunning, participants }: Props & { 
                   </span>
                 )}
               </span>
-              {scaling && (time !== undefined || playing) && (
+              {scaling && (
                 <PlayersControl
                   players={challengePlayers(state, t)}
-                  now={teamSize(participants, t)}
+                  members={teamMembers(participants, t).map((p) => p.displayName)}
+                  locked={time !== undefined || playing}
                   busy={busy}
                   onSet={(players) => act({ action: "setPlayers", id: state.id, teamId: t, players })}
                 />
@@ -243,20 +244,48 @@ function Runs({ act, busy, state, now, othersRunning, participants }: Props & { 
 }
 
 /**
- * Quanti hanno giocato per la squadra in questo gioco: si fissa al "Via!" (chi arriva durante il gioco lo salta e gioca
- * dal successivo). Qui si corregge solo un errore; i punti si ricalcolano subito.
+ * Quanti giocano per la squadra in questo gioco. Prima del "Via!" si può cambiare (di base: quanti sono in squadra);
+ * dal "Via!" in poi è fissato per tutto il gioco, anche a cronometro fermato: chi arriva dopo gioca dal prossimo.
  */
-function PlayersControl({ players, now, busy, onSet }: { players?: number; now: number; busy: boolean; onSet: (n: number) => void }) {
-  const n = players ?? now;
+function PlayersControl({
+  players,
+  members,
+  locked,
+  busy,
+  onSet,
+}: {
+  players?: number;
+  members: string[];
+  locked: boolean;
+  busy: boolean;
+  onSet: (n: number | null) => void;
+}) {
+  const n = players ?? members.length;
+  const btn = "rounded-lg bg-white/5 px-2 hover:bg-white/10 disabled:opacity-40";
   return (
-    <span className="flex w-full items-center gap-2 pl-1 text-sm text-muted sm:w-auto">
-      <span title="Quanti hanno giocato">👤 in {n}</span>
-      <button className="rounded-lg bg-white/5 px-2 hover:bg-white/10 disabled:opacity-40" disabled={busy || n <= 1} onClick={() => onSet(n - 1)} aria-label="Un giocatore in meno">
-        −
-      </button>
-      <button className="rounded-lg bg-white/5 px-2 hover:bg-white/10" disabled={busy} onClick={() => onSet(n + 1)} aria-label="Un giocatore in più">
-        +
-      </button>
+    <span className="flex w-full flex-col gap-0.5 pl-1 text-sm text-muted">
+      <span className="flex items-center gap-2">
+        <span title={locked ? "Fissato al Via: cambia dal prossimo gioco" : "Quanti giocano: si può cambiare fino al Via"}>
+          👤 {locked ? "hanno giocato" : "giocano"} in <b className="text-ink">{n}</b>
+          {locked && " 🔒"}
+        </span>
+        {!locked && (
+          <>
+            <button className={btn} disabled={busy || n <= 1} onClick={() => onSet(n - 1)} aria-label="Un giocatore in meno">
+              −
+            </button>
+            <button className={btn} disabled={busy} onClick={() => onSet(n + 1)} aria-label="Un giocatore in più">
+              +
+            </button>
+            {players !== undefined && players !== members.length && (
+              <button className="underline" disabled={busy} onClick={() => onSet(null)}>
+                ↺ tutti ({members.length})
+              </button>
+            )}
+          </>
+        )}
+      </span>
+      {!locked && <span className="truncate text-xs">{members.join(", ") || "nessuno in squadra"}</span>}
     </span>
   );
 }

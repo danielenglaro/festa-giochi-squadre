@@ -67,8 +67,8 @@ const Action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resetChallenge"), id: ChallengeId }),
   /** Corregge a mano il tempo cronometrato di una squadra in un gioco (anche finito, anche se non aveva un tempo). */
   z.object({ action: z.literal("setTime"), id: ChallengeId, teamId: Team, ms: z.number().int().min(0).max(3_600_000) }),
-  /** Corregge quanti hanno giocato per una squadra in un gioco (es. uno è entrato a gioco iniziato). */
-  z.object({ action: z.literal("setPlayers"), id: ChallengeId, teamId: Team, players: z.number().int().min(1).max(30) }),
+  /** Quanti giocano per una squadra in un gioco, prima del suo "Via!" (null = quanti sono in squadra). */
+  z.object({ action: z.literal("setPlayers"), id: ChallengeId, teamId: Team, players: z.number().int().min(1).max(30).nullable() }),
   /** Accende/spegne la correzione per i giocatori in un gioco "a persona". */
   z.object({ action: z.literal("setScaling"), id: ChallengeId, on: z.boolean() }),
   z.object({ action: z.literal("setStandingsTiebreak"), order: z.array(Team).max(4) }),
@@ -265,8 +265,9 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
 
     case "startRun": {
       const ch = CHALLENGES.find((c) => c.id === body.id)!;
-      // Si fissa adesso quanti giocano: serve a riportare a 5 il tempo delle sfide a persona.
-      const players = teamSize(await loadParticipants(slug), body.teamId);
+      // Si fissa adesso quanti giocano (quelli scelti dalla regia prima del Via, altrimenti quanti sono in squadra):
+      // serve a riportare a 5 il tempo dei giochi a persona. Da qui in poi per questo gioco non cambia più.
+      const inTeam = teamSize(await loadParticipants(slug), body.teamId);
       await db.runTransaction(async (tx) => {
         const challenges = await tx.get(challengesCol(slug));
         const busy = challenges.docs.find((d) => (d.data() as ChallengeDoc).run);
@@ -274,6 +275,7 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
         const doc = challenges.docs.find((d) => d.id === body.id);
         if (!doc) throw new ApiError(409, "Prima mostra la sfida");
         if ((doc.data() as ChallengeDoc).times[body.teamId] !== undefined) throw new ApiError(409, "Questa squadra ha già un tempo: usa “Rifai” per farla rigiocare");
+        const players = (doc.data() as ChallengeDoc).players?.[body.teamId] ?? inTeam;
         tx.update(challengeRef(body.id), { run: { teamId: body.teamId, startedAt: Date.now(), players }, status: "running" });
       });
       await addFeed(slug, `${ch.emoji} Tocca ${TEAMS[body.teamId].article.replace(/^I /, "ai ")}! ⏱️`, body.teamId);
@@ -336,14 +338,16 @@ async function run(slug: string, body: Exclude<AdminAction, { action: "logout" }
     }
 
     case "setPlayers":
+      // Solo prima del Via: dopo, per questo gioco il numero resta quello (anche a cronometro fermato).
       await updateChallenge(body.id, (doc) => {
-        const patch: Partial<ChallengeDoc> = {};
-        if (doc.run?.teamId === body.teamId) patch.run = { ...doc.run, players: body.players };
-        if (doc.times[body.teamId] !== undefined || doc.players?.[body.teamId] !== undefined) patch.players = { ...doc.players, [body.teamId]: body.players };
-        if (!Object.keys(patch).length) throw new ApiError(409, "Questa squadra non ha ancora giocato questo gioco");
-        return patch;
+        if (doc.run?.teamId === body.teamId || doc.times[body.teamId] !== undefined) {
+          throw new ApiError(409, "Questa squadra ha già giocato: il numero si cambia dal prossimo gioco");
+        }
+        const players = { ...doc.players };
+        if (body.players === null) delete players[body.teamId];
+        else players[body.teamId] = body.players;
+        return { players };
       });
-      await ev.update({ standingsTiebreak: null });
       return;
 
     case "setScaling":
