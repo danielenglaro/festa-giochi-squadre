@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { COUNTDOWN_MS } from "@/config/challenges";
 
-// Suoni leggeri della TV, generati dal browser (niente file da caricare). Solo sulla schermata TV: i telefoni
+// Suoni della TV: quelli brevi generati dal browser, il 3-2-1, la fine e il ticchettio da file in public/audio/. Solo sulla schermata TV: i telefoni
 // non li usano. I browser li permettono solo dopo un tocco sulla pagina, per questo c'è il pulsante "Attiva i suoni".
 
 // Volume regolabile dalla TV (ricordato su quel PC): con la musica della festa può servire alzarlo.
@@ -33,6 +34,8 @@ export async function setSoundOn(on: boolean) {
   }
   enabled = on && !!ctx && ctx.state === "running";
   if (!enabled) stopTickLoop();
+  // I suoni registrati si scaricano subito: il primo Via deve suonare in tempo.
+  else Object.values(SAMPLES).forEach((url) => void loadSample(url));
   listeners.forEach((fn) => fn());
   if (enabled) sfx.ding();
 }
@@ -99,42 +102,6 @@ function noise(o: Out, at: number, dur: number, vol: number, filter: BiquadFilte
   src.stop(start + dur + 0.05);
 }
 
-/** Una nota di trombetta: due onde a dente di sega un po' stonate tra loro, filtro che si apre e vibrato. */
-function brass(o: Out, freq: number, at: number, dur: number, vol = 0.32) {
-  const start = o.t0 + at;
-  const end = start + dur;
-  const f = o.c.createBiquadFilter();
-  f.type = "lowpass";
-  f.Q.value = 2;
-  f.frequency.setValueAtTime(700, start);
-  f.frequency.exponentialRampToValueAtTime(freq * 6, start + 0.05);
-  f.frequency.exponentialRampToValueAtTime(freq * 3.5, end);
-  const g = o.c.createGain();
-  g.gain.setValueAtTime(0.0001, start);
-  g.gain.exponentialRampToValueAtTime(vol, start + 0.03);
-  g.gain.setValueAtTime(vol * 0.85, Math.max(start + 0.04, end - 0.06));
-  g.gain.exponentialRampToValueAtTime(0.0001, end + 0.05);
-  const lfo = o.c.createOscillator();
-  const depth = o.c.createGain();
-  lfo.frequency.value = 5.5;
-  depth.gain.setValueAtTime(0, start);
-  depth.gain.linearRampToValueAtTime(dur > 0.3 ? freq * 0.012 : 0, start + 0.2);
-  lfo.connect(depth);
-  for (const detune of [-7, 7]) {
-    const osc = o.c.createOscillator();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(freq, start);
-    osc.detune.value = detune;
-    depth.connect(osc.frequency);
-    osc.connect(f);
-    osc.start(start);
-    osc.stop(end + 0.1);
-  }
-  f.connect(g).connect(o.master);
-  lfo.start(start);
-  lfo.stop(end + 0.1);
-}
-
 /** Un suono che non va non deve mai bloccare la TV: al massimo resta muta. */
 const safe = <A extends unknown[]>(play: (...args: A) => void) => (...args: A) => {
   try {
@@ -156,36 +123,13 @@ const sounds = {
     const o = out();
     if (o) noise(o, delay, 0.45, 0.5, "bandpass", 400, 2600);
   },
-  /** Parte il cronometro: squillo di trombetta, "ta-ta-ta-taaa ta-taaa!". */
-  start(delay = 0) {
-    const o = out();
-    if (!o) return;
-    const notes: [number, number, number][] = [
-      [392, 0, 0.13],
-      [523, 0.15, 0.13],
-      [659, 0.3, 0.13],
-      [784, 0.45, 0.32],
-      [659, 0.8, 0.13],
-      [784, 0.95, 0.7],
-    ];
-    for (const [f, at, dur] of notes) brass(o, f, delay + at, dur);
+  /** Il 3-2-1 registrato: `goIn` = secondi che mancano al VIA (il "VIA" del file cade lì). */
+  countdown(goIn: number) {
+    void playSample(SAMPLES.countdown, goIn - COUNTDOWN_MS / 1000);
   },
-  /** Si ferma il cronometro: campanella del ring, due colpi. */
+  /** Si ferma il cronometro: suono di fine. */
   stop(delay = 0) {
-    const o = out();
-    if (!o) return;
-    for (const at of [0, 0.32]) {
-      tone(o, 1180, delay + at, 1.2, "sine", 0.55);
-      tone(o, 2950, delay + at, 0.5, "sine", 0.18);
-      tone(o, 4100, delay + at, 0.25, "sine", 0.08);
-    }
-  },
-  /** Un "bip" del conto alla rovescia 3-2-1 prima del Via. */
-  countBeep(delay = 0) {
-    const o = out();
-    if (!o) return;
-    tone(o, 587, delay, 0.32, "square", 0.22);
-    tone(o, 1174, delay, 0.2, "sine", 0.12);
+    void playSample(SAMPLES.stop, delay);
   },
   /** Tempo salvato, notizia, conferma. */
   ding(delay = 0) {
@@ -222,35 +166,74 @@ const sounds = {
   },
 };
 
-/* --------------------- Ticchettio (file registrato) --------------------- */
+/* ------------------------- Suoni registrati ------------------------- */
 
-// Il ticchettio della bomba (public/audio/ticking.m4a, 60 s) in loop mentre una squadra gioca.
-const TICK_URL = "/audio/ticking.m4a";
-/** Il file è registrato più piano dei suoni generati: un po' di spinta in più. */
-const TICK_GAIN = 2;
-let tickBuffer: AudioBuffer | null = null;
-let tickLoading: Promise<void> | null = null;
+// File in public/audio/: ritagliati senza silenzi. Si scaricano all'accensione dei suoni.
+const SAMPLES = {
+  /** Conto alla rovescia: "3" a 0 s, "2" a 1,008 s, "1" a 1,990 s, "VIA" a 3,016 s (= COUNTDOWN_MS). */
+  countdown: "/audio/via.m4a",
+  /** Fine della prova (allo Stop). */
+  stop: "/audio/fine.m4a",
+  /** Il ticchettio della bomba, 60 s, in loop mentre una squadra gioca. */
+  tick: "/audio/ticking.m4a",
+};
+/** I file sono registrati più piano dei suoni generati: un po' di spinta in più. */
+const SAMPLE_GAIN = 2;
+const TICK_GAIN = SAMPLE_GAIN;
+const samples = new Map<string, Promise<AudioBuffer | null>>();
+
+function loadSample(url: string): Promise<AudioBuffer | null> {
+  if (!ctx) return Promise.resolve(null);
+  const c = ctx;
+  let p = samples.get(url);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((b) => c.decodeAudioData(b))
+      .catch(() => {
+        samples.delete(url);
+        return null;
+      });
+    samples.set(url, p);
+  }
+  return p;
+}
+
+/**
+ * Suona un file fra `delay` secondi. Con `delay` negativo (siamo già in ritardo) parte subito, ma da metà file,
+ * così resta a tempo con lo schermo.
+ */
+async function playSample(url: string, delay = 0) {
+  if (!enabled || !ctx) return;
+  const asked = ctx.currentTime;
+  const buf = await loadSample(url);
+  if (!buf || !enabled || !ctx) return;
+  const late = ctx.currentTime - asked; // il tempo perso a scaricarlo
+  const at = delay - late;
+  if (-at >= buf.duration) return;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const gain = ctx.createGain();
+  gain.gain.value = volume * SAMPLE_GAIN;
+  src.connect(gain).connect(ctx.destination);
+  src.start(ctx.currentTime + Math.max(0, at), Math.max(0, -at));
+}
+
 let tickLoop: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 let tickWanted = false;
 
 async function startTickLoop() {
   tickWanted = true;
   if (!enabled || !ctx || tickLoop) return;
-  const c = ctx;
-  tickLoading ??= fetch(TICK_URL)
-    .then((r) => r.arrayBuffer())
-    .then((b) => c.decodeAudioData(b))
-    .then((buf) => void (tickBuffer = buf))
-    .catch(() => void (tickLoading = null));
-  await tickLoading;
+  const buf = await loadSample(SAMPLES.tick);
   // Nel frattempo la squadra può aver già finito, o i suoni essere stati spenti.
-  if (!tickBuffer || !tickWanted || !enabled || tickLoop) return;
-  const src = c.createBufferSource();
-  src.buffer = tickBuffer;
+  if (!buf || !ctx || !tickWanted || !enabled || tickLoop) return;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
   src.loop = true;
-  const gain = c.createGain();
+  const gain = ctx.createGain();
   gain.gain.value = volume * TICK_GAIN;
-  src.connect(gain).connect(c.destination);
+  src.connect(gain).connect(ctx.destination);
   src.start();
   tickLoop = { src, gain };
 }

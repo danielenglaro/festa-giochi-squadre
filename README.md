@@ -44,7 +44,7 @@ Stack: Next.js 16 + Tailwind, Firebase Firestore (tempo reale), deploy su Vercel
 
 La TV mostra sempre la fase in cui sei: per cambiare schermata basta passare alla fase giusta dalla barra in alto della regia.
 
-**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono: cambio di schermata, arrivi, squadre, **3-2-1 con un bip per numero e trombetta al VIA (a ogni Via e a ogni Riprendi), il ticchettio della bomba (`public/audio/ticking.m4a`) mentre una squadra gioca, campanella allo Stop**, classifica e spareggio, premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
+**Suoni della TV**: sul PC della TV premi una volta **🔇 Attiva i suoni** (in alto a destra; i browser li permettono solo dopo un clic). Ogni animazione ha il suo suono: cambio di schermata, arrivi, squadre, **il 3-2-1-VIA registrato (`public/audio/via.m4a`, a ogni Via e a ogni Riprendi: i numeri sullo schermo cadono sui bip), il ticchettio della bomba (`public/audio/ticking.m4a`) mentre una squadra gioca e il suono di fine allo Stop (`public/audio/fine.m4a`)**, classifica e spareggio, premiazione. Sui telefoni niente suoni. Se ricarichi la pagina della TV, vanno riattivati.
 
 ## Contenuti
 

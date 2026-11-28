@@ -50,3 +50,6 @@ next-env.d.ts
 
 # video originali dei giochi (pesanti): restano sul Mac, online vanno quelli compressi in public/video/
 /video-originali/
+
+# audio originali (non ritagliati): online vanno quelli in public/audio/
+/audio/

@@ -203,12 +203,10 @@ function ChallengesLive({ ctx }: { ctx: Ctx }) {
   const savedTimes = data.challenges.reduce((n, c) => n + Object.keys(c.times).length, 0);
   useSfxOnChange(ch?.id ?? null, () => sfx.whoosh());
   // Via: trombetta, poi ticchettio finché gioca; Stop (tempo salvato): campanella.
-  // A ogni Via (e Riprendi): un bip per il 3, il 2 e l'1, trombetta al VIA, poi il ticchettio finché gioca.
+  // A ogni Via (e Riprendi): il 3-2-1 registrato col VIA a tempo col cronometro, poi il ticchettio finché gioca.
   useSfxOnChange(run ? `${run.teamId}-${runGoAt(run)}` : null, (_, next) => {
     if (!next || !run) return;
-    const lead = (runGoAt(run) - (Date.now() + offset)) / 1000;
-    for (const k of [3, 2, 1]) if (lead - k > -0.25) sfx.countBeep(Math.max(0, lead - k));
-    sfx.start(Math.max(0, lead));
+    sfx.countdown((runGoAt(run) - (Date.now() + offset)) / 1000);
   });
   useTicking(!!run && now >= runGoAt(run));
   useSfxOnChange(savedTimes, (a, b) => b > a && sfx.stop());

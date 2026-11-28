@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { countdownNumber } from "@/config/challenges";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { fmtStopwatch, initials } from "@/lib/format";
 import { runElapsed, runGoAt, type TeamNumbers } from "@/lib/ranking";
@@ -138,7 +139,7 @@ export function TeamBars({
 export function RunClock({ now, run, className = "" }: { now: number; run: Pick<ChallengeRun, "startedAt" | "goAt">; className?: string }) {
   const go = runGoAt(run);
   if (now < go) {
-    const n = Math.min(3, Math.ceil((go - now) / 1000));
+    const n = countdownNumber(go - now);
     return (
       <span key={n} className={`inline-block animate-pop ${className}`}>
         {n}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CHALLENGES } from "@/config/challenges";
+import { CHALLENGES, countdownNumber } from "@/config/challenges";
 import { TEAM_IDS, TEAMS, type TeamId } from "@/config/teams";
 import { useEventData } from "@/lib/client/useEventData";
 import { useServerNow } from "@/lib/client/useServerClock";
@@ -219,8 +219,8 @@ export function Remote() {
             ) : runningHere && state.run && now < runGoAt(state.run) ? (
               <div className={`${big} text-white`} style={{ background: TEAMS[state.run.teamId].color, color: TEAMS[state.run.teamId].ink }}>
                 <span className="text-2xl">{TEAMS[state.run.teamId].article} si preparano…</span>
-                <span key={Math.min(3, Math.ceil((runGoAt(state.run) - now) / 1000))} className="animate-pop text-[10rem] leading-none">
-                  {Math.min(3, Math.ceil((runGoAt(state.run) - now) / 1000))}
+                <span key={countdownNumber(runGoAt(state.run) - now)} className="animate-pop text-[10rem] leading-none">
+                  {countdownNumber(runGoAt(state.run) - now)}
                 </span>
               </div>
             ) : runningHere && state.run ? (

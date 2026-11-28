@@ -2,8 +2,19 @@
 // vince chi ne ha di più (a parità di punti: duello del bottle flip). La descrizione compare sui telefoni e sulla TV
 // quando il regista mostra il gioco.
 
-/** Conto alla rovescia 3-2-1 prima di ogni Via (non quando si riprende dopo uno Stop): il cronometro parte alla fine. */
-export const COUNTDOWN_MS = 3000;
+/**
+ * Conto alla rovescia 3-2-1 prima di ogni Via e di ogni Riprendi: il cronometro parte alla fine.
+ * I tempi seguono il suono public/audio/via.m4a (misurati sul file): "3" all'inizio, "2" a 1,008 s,
+ * "1" a 1,990 s, "VIA" a 3,016 s.
+ */
+export const COUNTDOWN_MS = 3016;
+const COUNTDOWN_STEPS_MS = [1008, 1990];
+
+/** Il numero da mostrare quando mancano `remainingMs` al VIA (3, 2 o 1), al tempo col suono. */
+export function countdownNumber(remainingMs: number): number {
+  const elapsed = COUNTDOWN_MS - remainingMs;
+  return elapsed < COUNTDOWN_STEPS_MS[0] ? 3 : elapsed < COUNTDOWN_STEPS_MS[1] ? 2 : 1;
+}
 
 export interface Challenge {
   id: string;
